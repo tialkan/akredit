@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ciktiKodlari, hesapla, matrisSatiriOku, sonucCsv, tabloyuHazirla } from "./olcme.ts";
+import {
+  ciktiKodlari,
+  hesapla,
+  matrisSatiriOku,
+  programDersi,
+  programSatirlari,
+  sonucCsv,
+  tabloyuHazirla,
+} from "./olcme.ts";
 
 // Uydurma ad ve numaralar (gerçek kişi değildir).
 const TABLO = [
@@ -81,5 +89,32 @@ describe("girdi yardımcıları", () => {
   it("ÇK kodları ve matris satırı", () => {
     expect(ciktiKodlari("ÇK1, Ö2 3")).toEqual(["Ö1", "Ö2", "Ö3"]);
     expect(matrisSatiriOku("P1:3, PÇ2=5, P3:9")).toEqual({ P1: 3, P2: 5 });
+  });
+});
+
+describe("program düzeyi (tarayıcı)", () => {
+  // İki kurgu ders: A P1 = 60; B P1 = 80, P2 = 50. Eşit ağırlık: P1 = 70, P2 = 50. AKTS 3 ve 5: P1 = 72,5.
+  const ders = (pc: Record<string, number>, n = 2) =>
+    ({
+      ogrenciSayisi: n,
+      pcSaglanmasi: Object.entries(pc).map(([pcKod, deger]) => ({ pcKod, deger, katkiToplami: 3, ckSayisi: 1 })),
+    }) as unknown as Parameters<typeof programDersi>[0];
+
+  it("hesaplanmış dersten özet ve program tablosu", () => {
+    const a = programDersi(ders({ P1: 60 }), "ORN101", 3);
+    const b = programDersi(ders({ P1: 80, P2: 50 }), "ORN202", 5);
+    if (!a || !b) throw new Error("özet yok");
+    expect(programSatirlari([a, b], "esit", 65).satirlar).toEqual([
+      ["P1", "70,0", "2", "karşılandı"],
+      ["P2", "50,0", "1", "altında"],
+    ]);
+    expect(programSatirlari([a, b], "akts", null).satirlar[0]?.[1]).toBe("72,5");
+  });
+
+  it("PÇ değeri olmayan ders eklenmez; AKTS'siz derste AKTS ağırlığı Türkçe hata verir", () => {
+    expect(programDersi(ders({}), "ORN101")).toBeNull();
+    const a = programDersi(ders({ P1: 60 }), "ORN101");
+    if (!a) throw new Error("özet yok");
+    expect(programSatirlari([a], "akts", null).hata).toMatch(/AKTS/u);
   });
 });

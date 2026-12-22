@@ -103,9 +103,11 @@ export function blokEslesmeleri(
   const E = etiketSonlari(s);
   const kapanisArama = new Map<string, (from: number) => number>();
   const kapanisBul = (k: string) => {
-    let f = kapanisArama.get(k);
-    if (!f) kapanisArama.set(k, (f = sonrakiGecis(kucuk, k, false)));
-    return f;
+    const onceki = kapanisArama.get(k);
+    if (onceki) return onceki;
+    const yeni = sonrakiGecis(kucuk, k, false);
+    kapanisArama.set(k, yeni);
+    return yeni;
   };
   const yasakBul = yasak ? sonrakiGecis(kucuk, `<${yasak}`, true) : undefined;
   const sonuc: BlokEslesmesi[] = [];

@@ -49,6 +49,8 @@ açılmadan önce bağlanmaları ya da ilgili İP raporunda "bağlı değil" diy
 Ayrıntı ve öteki askıdaki uçlar: `review/2026-11-11/3-uygulamalar.md`. Bu ek kararı değiştirmez; yalnız geri açma
 koşuluna yapılacak işleri ekler.
 
+Not (2026-12-23): Karar 3'ün yerine [ADR 0010](0010-sentetik-demo-askida.md) geçer (sentetik demo askıda).
+
 Not (2026-12-22): Karar 3'teki demo bugün `/kurum-demosu` adresindedir (`/deneyin` artık tarayıcı içi araçlar). Coolify
 dağıtımında `AKREDIT_DEMO` varsayılanı 0'dır (`infra/coolify/docker-compose.yml`). Tarayıcı araçları ve MCP bayraktan
 etkilenmez.

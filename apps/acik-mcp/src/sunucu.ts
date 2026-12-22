@@ -21,7 +21,7 @@ import { ACIK_ISTEMLER, type AcikIstem, AKILLI_DOLDURMA_KURALI, istemSemasi } fr
 z.config(z.locales.tr());
 
 export const SUNUCU_ADI = "akredit-acik";
-export const SUNUCU_SURUMU = "0.9.0";
+export const SUNUCU_SURUMU = "0.9.1";
 
 export const SUNUCU_TALIMATI = [
   "Akredit açık araçları öğretim elemanlarına kalite ve akreditasyon işlerinde yardım eder: Bologna ders paketi denetimi ve doldurma, öğrenme çıktısı yazma, ÇK/PÇ hesabı, YÖKAK ve program akreditasyonu (MÜDEK, FEDEK, SABAK, EPDAD) ölçüt ve kanıt rehberi, rapor dil denetimi, kaynak doğrulama.",

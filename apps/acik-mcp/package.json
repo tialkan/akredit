@@ -1,6 +1,6 @@
 {
   "name": "@akredit/acik-mcp",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "type": "module",
   "license": "Apache-2.0",
   "description": "Herkese açık Akredit MCP sunucusu: hesapsız, salt okuma araçlar (ölçüt, Bologna denetimi, ÇK/PÇ hesabı, rapor dil denetimi, kaynak doğrulama). Kaynak doğrulama dışındakiler deterministiktir. Kurum verisine erişmez, model çağırmaz.",
