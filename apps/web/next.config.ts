@@ -42,6 +42,7 @@ const config: NextConfig = {
   // kullanılır; Next öykünmeyi kendi adıyla eklediği için o ad da yönlendirilir. Yalnız tarayıcı paketi etkilenir.
   turbopack: {
     resolveAlias: {
+      "@aws-sdk/client-s3": "./src/bos-modul.ts",
       "@akredit/yz": { browser: "./src/deneyin/yz-tarayici.ts" },
       "node:crypto": { browser: "./src/deneyin/crypto-tarayici.ts" },
       crypto: { browser: "./src/deneyin/crypto-tarayici.ts" },
