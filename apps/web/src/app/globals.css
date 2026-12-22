@@ -328,6 +328,12 @@ dialog::backdrop {
     0 18px 40px -28px rgb(16 50 91 / 0.35);
 }
 
+/* Dekupe kolaj parçaları (site/kolaj.tsx): saydam zeminli kesik kâğıt; masaya konmuş gibi iki katlı gölge. */
+.kolaj-parcasi {
+  z-index: 0;
+  filter: drop-shadow(0 1px 1px rgb(16 50 91 / 0.22)) drop-shadow(0 12px 16px rgb(16 50 91 / 0.2));
+}
+
 /* İlk ekran zemini: Ankara tepeleri panoraması (Midjourney, 12.11.2026, docs/tasarim/gorseller.md), her ekranda
    (19 KB). Alta yaslıdır ve yukarı doğru silinir: tepeler ilk ekranın altında net görünür, metnin durduğu üst
    yarıda zemin neredeyse düz kalır (kontrast AA). */

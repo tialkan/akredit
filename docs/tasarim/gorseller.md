@@ -48,6 +48,27 @@ koddan çağrılmaz (2026-12-22 incelemesi).
   warm sand and soft terracotta accents, calm and clean composition, simplified geometric shapes, no text`.
   Yeni görsel bu sonla üretilirse seri tutarlı kalır.
 
+## Kolaj parçaları (23.12.2026)
+
+- Üretim: Midjourney v9, raw, kurucunun hesabı. Her istem "decoupage paper collage element hand cut out with scissors
+  from a vintage engraving print, slightly uneven cut edge, isolated on a plain pure white background, muted deep navy,
+  teal, warm sand and soft terracotta tints, subtle paper grain, no shadow, no text, no letters --ar 1:1 --raw" sonuyla.
+- İşleme (tarayıcıda, canvas): 560 piksele küçültüldü; kenardan erişilen açık ve doygunluğu düşük pikseller taşma
+  dolgusuyla saydam yapıldı (iç beyazlar korunur), kenar yumuşatıldı, boş kenar kırpıldı; WebP 0,82, saydam.
+  Gölge CSS'te (`.kolaj-parcasi`).
+- Bileşen: `apps/web/src/site/kolaj.tsx` (`KolajParcasi`). Yalnız en az 1440 piksellik ekranda, metin sütununun
+  yanındaki boşlukta görünür; dar ekranda dosya hiç istenmez (`<picture>` medya koşulu). Süs: `alt=""`, `aria-hidden`.
+
+| Dosya | Boyut | İçerik | Kullanıldığı yer |
+|---|---|---|---|
+| `kolaj/kalem.webp` | 477×456 | Dolma kalem ve kesik kâğıt onay işareti | Ana sayfa, 1. adım (sol) |
+| `kolaj/buyutec.webp` | 505×303 | Yırtık kâğıt üzerinde pirinç büyüteç | Ana sayfa, 2. adım (sağ) |
+| `kolaj/belge.webp` | 485×342 | Kurdeleyle bağlı belge demeti | Ana sayfa, 3. adım (sol) |
+| `kolaj/muhur.webp` | 459×493 | Yazısız mum mühürlü eski kâğıt | Ana sayfa, 4. adım (sağ) |
+| `kolaj/kitap.webp` | 487×417 | Üstünde çınar yaprağı olan kitap yığını | Ana sayfa, "Takıldınız mı?" (sol) |
+| `kolaj/kale.webp` | 524×328 | Ankara Kalesi ve eski evler | Ana sayfa, ilke cümlesi (sol) |
+| `kolaj/keci.webp` | 461×430 | Ankara keçisi | Ana sayfa, ilke cümlesi (sağ) |
+
 ## Kaldırılanlar (12.11.2026)
 
 Gravür serisinden kullanılmayan `calisma-masasi`, `araclar` ve `kagit-dokusu` depodan kaldırıldı (git geçmişinde durur).
