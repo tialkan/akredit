@@ -118,6 +118,11 @@ Ayrıntı: `docs/mimari.md`. Özet:
 
 Tarihler hedeftir. Yazılım işleri ajanlarla hızlı ilerler; hız sınırını insan işleri (hukuk incelemesi, sızma testi, pilot izni, uzman doğrulaması) belirler.
 
+> **Not (2026-12-23):** Aşağıdaki takvim askıdan önce (ADR 0008, 2026-11-01) yazıldı. M1-M5'in barındırılan hizmete
+> bağlı kısımları (pilot, kapalı beta, değerlendirici portalı, üretim) askıdadır; geri açma koşulu ADR 0008'dedir.
+> Askıdan sonraki asıl ilerleme açık MCP'dedir (İP-49): Bologna doldurma ve kayıt, ÇK/PÇ ve program düzeyi PÇ
+> (0.9), ölçüt rehberi, rapor dil denetimi, kaynak doğrulama.
+
 | Kilometre taşı | Hedef tarih | Çıkış ölçütü |
 |---|---|---|
 | M0 Hazırlık | 2026-10-23 | Depo, plan, sözleşmeler, CI; 1. dalga başladı |

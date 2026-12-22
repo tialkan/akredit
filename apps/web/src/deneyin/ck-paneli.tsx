@@ -12,6 +12,10 @@ import {
   hesapla,
   matrisSatiriOku,
   PC_BASLIKLARI,
+  PROGRAM_BASLIKLARI,
+  type ProgramDersi,
+  programDersi,
+  programSatirlari,
   sonucCsv,
   sonucSatirlari,
   tabloyuHazirla,
@@ -39,6 +43,36 @@ export default function CkPaneli() {
   const [matris, setMatris] = useState<Record<string, string>>({});
   const [esik, setEsik] = useState("60");
   const [sonuc, setSonuc] = useState<HesapSonucu | null>(null);
+  // Program düzeyi: bu oturumda hesaplanan derslerin özeti (yalnız bellekte; sayfa yenilenince silinir).
+  const [dersKodu, setDersKodu] = useState("");
+  const [akts, setAkts] = useState("");
+  const [programDersleri, setProgramDersleri] = useState<ProgramDersi[]>([]);
+  const [programAgirlik, setProgramAgirlik] = useState<"esit" | "akts">("esit");
+  const [hedef, setHedef] = useState("");
+  const [programIletisi, setProgramIletisi] = useState("");
+
+  function programaEkle() {
+    if (!sonuc?.tamam) return;
+    const kod = dersKodu.trim();
+    if (!kod) {
+      setProgramIletisi("Ders kodunu yazın, sonra yeniden ekleyin.");
+      return;
+    }
+    if (programDersleri.some((d) => d.dersKodu === kod)) {
+      setProgramIletisi(`${kod} zaten listede. Başka bir dersin tablosunu hesaplayıp ekleyin.`);
+      return;
+    }
+    const a = Number(akts.replace(",", "."));
+    const d = programDersi(sonuc.sonuc, kod, Number.isFinite(a) ? a : undefined);
+    if (!d) {
+      setProgramIletisi("Bu derste program çıktısı değeri yok. Önce ÇK'ların PÇ katkılarını yazıp hesaplayın.");
+      return;
+    }
+    setProgramDersleri([...programDersleri, d]);
+    setProgramIletisi(`${kod} program hesabına eklendi. Sıradaki dersin tablosunu yukarıya yapıştırın.`);
+    setDersKodu("");
+    setAkts("");
+  }
 
   function oku(metin: string) {
     setSonuc(null);
@@ -302,6 +336,89 @@ export default function CkPaneli() {
               Sonucu CSV olarak indir
             </button>
           </div>
+          {sonuc.sonuc.pcSaglanmasi.length ? (
+            <fieldset className="grid gap-3 rounded-sm border border-cizgi p-4" data-programa-ekle>
+              <legend className="px-1 text-lg text-vurgu">Program düzeyi hesaba ekle</legend>
+              <p className={NOT}>
+                Programın bütün derslerini birer birer hesaplayıp ekleyin; aşağıda programın her çıktısı için tek tablo
+                oluşur. Liste yalnız bu sayfada durur, sayfa yenilenince silinir.
+              </p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="grid gap-1">
+                  <span className={ETIKET}>Ders kodu</span>
+                  <input value={dersKodu} onChange={(e) => setDersKodu(e.target.value)} className={ALAN} />
+                </label>
+                <label className="grid gap-1">
+                  <span className={ETIKET}>AKTS (isteğe bağlı)</span>
+                  <input inputMode="decimal" value={akts} onChange={(e) => setAkts(e.target.value)} className={ALAN} />
+                </label>
+              </div>
+              <div>
+                <button type="button" className={IKINCIL} onClick={programaEkle}>
+                  Program hesabına ekle
+                </button>
+              </div>
+            </fieldset>
+          ) : null}
+        </section>
+      ) : null}
+
+      {programIletisi ? (
+        <p role="status" className={NOT}>
+          {programIletisi}
+        </p>
+      ) : null}
+
+      {programDersleri.length ? (
+        <section aria-labelledby={`${k}-program`} className="grid gap-4" data-program-sonuc>
+          <h3 id={`${k}-program`} className="text-2xl text-vurgu">
+            Program düzeyi PÇ sağlanması
+          </h3>
+          <p>
+            {programDersleri.length} ders: {programDersleri.map((d) => d.dersKodu).join(", ")}.{" "}
+            <button
+              type="button"
+              className="min-h-11 text-vurgu underline underline-offset-4"
+              onClick={() => {
+                setProgramDersleri([]);
+                setProgramIletisi("Program listesi temizlendi.");
+              }}
+            >
+              Listeyi temizle
+            </button>
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="grid gap-1">
+              <span className={ETIKET}>Ders ağırlığı</span>
+              <select
+                value={programAgirlik}
+                onChange={(e) => setProgramAgirlik(e.target.value as "esit" | "akts")}
+                className={ALAN}
+              >
+                <option value="esit">Eşit</option>
+                <option value="akts">AKTS</option>
+              </select>
+            </label>
+            <label className="grid gap-1">
+              <span className={ETIKET}>Programın hedef düzeyi (isteğe bağlı, 0-100)</span>
+              <input inputMode="decimal" value={hedef} onChange={(e) => setHedef(e.target.value)} className={ALAN} />
+            </label>
+          </div>
+          {(() => {
+            const h = Number(hedef.replace(",", "."));
+            const p = programSatirlari(programDersleri, programAgirlik, hedef.trim() && Number.isFinite(h) ? h : null);
+            return p.hata ? (
+              <div role="alert">
+                <Kutu tur="uyari">{p.hata}</Kutu>
+              </div>
+            ) : (
+              <Tablo baslik="Program düzeyi PÇ sağlanması" sutunlar={PROGRAM_BASLIKLARI} satirlar={p.satirlar} />
+            );
+          })()}
+          <p className={NOT}>
+            Program değeri, derslerin PÇ değerlerinin ağırlıklı ortalamasıdır; aynı öğrenci birden çok derste sayılır.
+            Değerlendirme ve karar program kurulunundur.
+          </p>
         </section>
       ) : null}
     </div>

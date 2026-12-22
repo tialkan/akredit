@@ -220,3 +220,43 @@ yorumlarının 12.11 sonrası metni kapsamaması, iki ayrı Proliz düz metin al
   Cloudflare 522 / zaman aşımı veriyor; dağıtım başlamadı. Site ve `/mcp` eski sürümle çalışmayı sürdürüyor.
 - `apps/acik-mcp` sürümü 0.8.2'de bırakıldı: MCP davranışı değişti (6 hata düzeltmesi), yeni sürüm npm'e kendiliğinden
   yayınlanacağı için kararı kurucuya bırakıldı. Canlı `/mcp` her dağıtımda depodaki kodla çalışır; npm paketi 0.8.2'de kalır.
+
+## Uygulanan kararlar (2026-12-23)
+
+Kurucu: "hallet, en iyi şekilde." Aşağıdakiler testleriyle uygulandı (MCP 0.9.1). Her biri yukarıdaki listenin
+maddesidir; numaralar o listeye göredir.
+
+| # | Ne yapıldı | Doğrulama |
+|---|---|---|
+| 1 | Proliz ayrıştırıcısı doğrusal tarayıcıya geçti (`packages/baglayicilar/src/bologna-proliz/html-tarama.ts`): öznitelik sonu sağdan sola tek geçişte, kapanış etiketi önbellekli aramayla. Çıktı eskisiyle birebir aynı (CLI eşdeğerliği korunur). 120 bin karakterlik bozuk HTML: 14,4 sn → 61 ms. | Eski düzenli ifadelerle 5.000 rastgele + 3.000 tablo yapılı (bozulmuş) girdide birebir aynı; 400 bin karakter 1 sn altında (`test/html-tarama.test.ts`). MCP'deki `bolognaSatirAyikla` aynı yolla (`satirlariDegistir`, 3.000 girdi eşdeğerlik). |
+| 2 | Düz metin Proliz sayfasında "Kaynaklar" değeri kişisel veri denetiminden önce künye alanına taşınır (`prolizKaynaklariAyir`); tiresiz ISBN-10 sayfayı reddettirmez, aynı sayı künye dışında yine reddedilir. | `test/proliz-metin.test.ts` (3 test). |
+| 3 | Kodu bilinmeyen ders ("DERS" yer tutucusu) OBS'ye yazılmaz: yazma paketi kodsuz döner, peşin onay olsa da durdurulur; `obs_karsilastir` yer tutucu kodla her zaman durur; toplu özette kodsuz dersler çakışmaz. | `test/inceleme-2026-12.test.ts` (4 test). |
+| 8 | `olcmeGirdiSorunlari`: sorusuz araçta "*" dışı numara ve tam puanı aşan toplam puan reddedilir; yinelenen araçta ilk tanım geçerli (yapay sorun yok). | `packages/olcme/test/girdi.test.ts` (3 test). |
+| 11 | Künye şeması: sayfadan ayıklanan künye 2.000 karaktere, 60 satıra kadar kabul edilir (kısaltılmaz); şema iletileri Türkçe (`z.config(z.locales.tr())`). | Var olan şema testi + Türkçe ileti testi. |
+| 12 | `kaynak_dogrula`: her katalog için "ulaşılamadı" izlenir; 404 "katalogda yok"tur. Ulaşılamayan katalogda "bulunamadı" denmez; hiçbirine ulaşılamazsa "katalogda olup olmadığı bilinmiyor". | `test/kaynak-dogrula.test.ts` (3 test). |
+| 13 | CLI Türkçe karakter denetimi düzeltildi: çekirdek iki kural setinde de aynı ifadeyi kullanır, CLI başvuru uygulaması da. | CLI 41 test (3 yeni, 2'si eşdeğerlik), çekirdek testi güncellendi. |
+| 14 | Kurum demosunun durumu demo bayrağına bağlı (`gecerliDurum(s, barindirma, demo)`); örnek oturum açılabiliyorsa sayfa "askıda" demez. | `site.test.ts` + e2e beklentisi. |
+| 6 | ADR 0010 (sentetik demo askıda; ADR 0008 karar 3'ün yerine geçer). | — |
+| 17 | Üç sayfada (`/cerceveler`, `/yol-haritasi`, `/yapay-zeka`) başlık görseli artık öncelikli değil. Çağrılmayan dört görsel (~425 KB) silindi. | — |
+| 18 | `verify:canli` süzgecine `@akredit/yetki` eklendi. | — |
+| 23 | `plan.md` kilometre taşlarına askı notu. | — |
+| — | Program düzeyi PÇ: kayıttaki değer iki ondalığa yuvarlanıp imzalanır (elle taşınan kayıt bozulmaz); hedef yuvarlanmamış değerle karşılaştırılır; "P1"/"PÇ1" yazım farkı uyarılır. `/deneyin` ÇK paneline program düzeyi hesap eklendi (aynı oturumda hesaplanan dersler; ağ yok). | `test/program-pc.test.ts` (12), `deneyin/olcme.test.ts` (2), tarayıcıda elle denendi. |
+| — | Kullanılmayan `Iskelet` bileşeni ve `@fontsource/oswald` bağımlılığı kaldırıldı (yazı tipi dosyaları depoda). | — |
+
+### Hâlâ kurucunun (dış hesap, hukuk ya da canlı altyapı)
+
+- **Cloudflare e-posta gizleme** (madde 5): Cloudflare › Scrape Shield › Email Address Obfuscation kapatılmalı. Hesap
+  ayarıdır; Akredit kodunda değişiklik gerekmez.
+- **Canlı veritabanı yedeği ve askıdaki servisler** (madde 4): üretim compose değişikliği. Veritabanında yalnız askıdaki
+  hizmetin verisi var; öneri: barındırma geri açılmadan önce yedek kurulsun (ADR 0008 geri açma koşulu).
+- **Ücretli plan sözü** (madde 15): ana sayfa SSS "aylık 20 dolar ücretli plan gerekir" diyor, MCP rehberi "ücretsiz
+  planda tek özel bağdaştırıcı" diyor. Sağlayıcının güncel sayfasıyla doğrulanmalı: DOĞRULANMADI.
+- **Codex kurulum yolu** (madde 16): ChatGPT masaüstündeki düğme adlarının Türkçe karşılığı DOĞRULANMADI.
+- **`CLAUDE.md` ilke 7 metni** (madde 20): "maskelenmeden gönderilmez" yerine kod ve sitedeki "izin yoksa gönderilmez".
+- **Hukuk metinleri**: "avukat incelemesi" yorumları 12.11 sonrası metni kapsamıyor; gizlilik sayfası katalog sorgusunu
+  anmıyor.
+- **Büyük sürüm Dependabot PR'ları** (#4 TypeScript 7, #5 @types/node 26, #10 postgres 4) ve #17, #21. Açık güvenlik
+  uyarısı yok (23.12.2026, #20 birleştirildikten sonra).
+- **Kişisel veri: e-posta satırının altındaki adres** (madde 9) maskeleme çıktısını değiştirir; ayrı karar.
+- **Gerçek doğrulama**: hiçbir gerçek hoca uçtan uca kullanmadı, ölçüt içeriği uzman gözünden geçmedi. Reklamdan önce
+  2-3 meslektaşla yumuşak açılış önerilir.

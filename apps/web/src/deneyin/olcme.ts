@@ -5,7 +5,15 @@
 // hocaya sorulur.
 
 import type { MatrisDegeri } from "@akredit/cekirdek";
-import { type CkPcMatrisi, type DersOlcmeSonucu, dersiOlc, olcmeGirdiSorunlari } from "@akredit/olcme";
+import {
+  type CkPcMatrisi,
+  type DersOlcmeSonucu,
+  dersiOlc,
+  olcmeGirdiSorunlari,
+  type ProgramAgirligi,
+  type ProgramDersGirdisi,
+  programPcHesapla,
+} from "@akredit/olcme";
 import { notTablosuAyikla, notTablosuAyristirAraci, sutunCoz, tabloOku } from "../../../acik-mcp/src/not-tablosu.ts";
 
 export interface SutunTaslagi {
@@ -176,4 +184,41 @@ export function sonucCsv(s: DersOlcmeSonucu): string {
   ];
   if (pc.length) satirlar.push([], PC_BASLIKLARI, ...pc);
   return `﻿${satirlar.map((r) => r.map(csvHucre).join(";")).join("\r\n")}\r\n`;
+}
+
+// ---------------------------------------------------------------- Program düzeyi (inceleme 2026-12)
+// MCP'deki program_pc_hesapla'nın tarayıcı karşılığı. Sunucu imzası yoktur: dersler bu sayfada, aynı oturumda
+// hesaplanıp listeye eklenir; sayılar dersiOlc ve programPcHesapla'dan gelir, elle yazılmaz. Liste yalnız bellekte
+// durur (sayfa yenilenince silinir), hiçbir yere gönderilmez.
+
+export type ProgramDersi = ProgramDersGirdisi & { dersKodu: string };
+
+/** Hesaplanmış dersin program hesabına girecek özeti; PÇ değeri yoksa null. */
+export function programDersi(s: DersOlcmeSonucu, dersKodu: string, akts?: number): ProgramDersi | null {
+  const pc = s.pcSaglanmasi.filter((p) => p.deger !== null);
+  if (!pc.length) return null;
+  return { dersKodu, ogrenciSayisi: s.ogrenciSayisi, pcSaglanmasi: pc, ...(akts && akts > 0 ? { akts } : {}) };
+}
+
+export const PROGRAM_BASLIKLARI = ["Program çıktısı", "Program düzeyi (100)", "Ders sayısı", "Hedef"];
+
+/** Program tablosu satırları: değer bir ondalık; hedef karşılaştırması yuvarlanmamış değerle. */
+export function programSatirlari(
+  dersler: readonly ProgramDersi[],
+  agirlik: ProgramAgirligi,
+  hedef: number | null,
+): { satirlar: string[][]; hata?: string } {
+  try {
+    const sonuc = programPcHesapla(dersler, { agirlik });
+    return {
+      satirlar: sonuc.map((p) => [
+        p.pcKod,
+        sayi(p.deger),
+        String(p.dersSayisi),
+        hedef === null || p.deger === null ? "" : p.deger >= hedef ? "karşılandı" : "altında",
+      ]),
+    };
+  } catch (e) {
+    return { satirlar: [], hata: e instanceof Error ? e.message : "Program hesabı yapılamadı." };
+  }
 }

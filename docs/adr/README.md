@@ -13,3 +13,4 @@ Her önemli teknik ya da ürün kararı kısa bir kayıtla yazılır: bağlam, k
 | [0007](0007-sessiz-devir-ve-varsayilan-onay.md) | Sessiz devir ve süreli varsayılan onay |
 | [0008](0008-mcp-odagi-barindirma-askida.md) | Herkese açık MCP odağı, barındırılan hizmetin askıya alınması |
 | [0009](0009-pesin-onay-tam-otonom-kip.md) | Peşin onay ile tam otonom Bologna kipi |
+| [0010](0010-sentetik-demo-askida.md) | Sentetik demonun askıya alınması (ADR 0008 karar 3'ün yerine geçer) |
