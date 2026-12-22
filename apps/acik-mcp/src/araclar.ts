@@ -28,6 +28,7 @@ import { BOLOGNA_ARACLARI, bolognaDenetleAraci } from "./bologna.ts";
 import { kaynakBicimleAraci } from "./kaynak.ts";
 import { kaynakDogrulaAraci } from "./kaynak-dogrula.ts";
 import { notTablosuAyristirAraci } from "./not-tablosu.ts";
+import { programKaydiUret, programPcBirlestir } from "./program-pc.ts";
 import { akreditBaslaAraci } from "./promptlar.ts";
 import { type AcikArac, AracHatasi, arac, DEPO, type Kaynak, KOD_KAYNAGI } from "./temel.ts";
 import { engelCozAraci, kurulumYardimiAraci } from "./yardim.ts";
@@ -378,7 +379,7 @@ const ckPcHesapla = arac({
   aciklama:
     "Takma adlı puan tablosundan ders öğrenme çıktısı (ÇK) başarısını ve program çıktısı (PÇ) sağlanma düzeyini hesaplar. Öğrenci adı ve numarası kabul edilmez; yalnız toplu sonuç döner.",
   sonrakiAdim:
-    "Sonucu tablo olarak gösterin, sayıları yalnız bu yanıttan alın. Eşiğin altında kalan çıktılar için aynı mesajda kısa iyileştirme notu taslağı verin (sayı uydurmadan); ayrıca soru sormayın.",
+    "Sonucu tablo olarak gösterin, sayıları yalnız bu yanıttan alın. Eşiğin altında kalan çıktılar için aynı mesajda kısa iyileştirme notu taslağı verin (sayı uydurmadan); ayrıca soru sormayın. Yanıtta programKaydi varsa onu değiştirmeden, mesajın sonunda kopyalanabilir tek kod bloğu olarak verin ve 'program düzeyi hesap için saklayın ya da program koordinatörüne iletin' deyin: program_pc_hesapla bu kayıtları birleştirir.",
   girdi: z.object({
     dersKodu: kimlik,
     donem: z.string().trim().min(1).max(40).describe("ör. '2025-2026 Güz'"),
@@ -477,6 +478,11 @@ const ckPcHesapla = arac({
         bulgular: s.bulgular,
         hesapSurumu: s.hesapSurumu,
         girdiOzeti: s.girdiOzeti,
+        // Program düzeyi hesap için imzalı özet (program_pc_hesapla). PÇ değeri yoksa (matris verilmediyse) yok.
+        ...(() => {
+          const k = programKaydiUret(s);
+          return k ? { programKaydi: k } : {};
+        })(),
         not: "Sayılar belirlenimci hesaptır; aynı girdi her zaman aynı sonucu verir. Harf tablosu örnektir, kurumun tablosu değildir.",
       },
       kaynak: [
@@ -485,6 +491,85 @@ const ckPcHesapla = arac({
       ],
     };
   },
+});
+
+// ---------------------------------------------------------------- Program düzeyi PÇ
+
+const pcDegeri = z.number().min(0).max(100);
+const programPcHesaplaAraci = arac({
+  ad: "program_pc_hesapla",
+  baslik: "Program düzeyi PÇ sağlanması",
+  aciklama:
+    "Derslerin ÇK/PÇ sonuçlarını birleştirip programın her çıktısının (PÇ) program düzeyindeki sağlanma düzeyini hesaplar (eşit, AKTS ya da katkı ağırlıklı ortalama). Ders sonucu ck_pc_hesapla'nın imzalı programKaydi'dir; eski dönem ya da başka sistemin sonucu, sayıları kanıt metninde aynen geçen beyan olarak girer. Hedef altı, ölçülmeyen ve tek derste ölçülen PÇ'leri sayar.",
+  sonrakiAdim:
+    "Sonucu tek tablo olarak gösterin: PÇ, program düzeyi değer, ders sayısı, hedef karşılandı mı (hedef verildiyse); altına PÇ başına katkı veren dersleri. Sayıları yalnız bu yanıttan alın, kendiniz toplamayın ya da ortalamayın. Beyanlı dersleri 'beyan' diye belirtin. Bulgulardaki hedef altı ve ölçülmeyen PÇ'ler için kısa iyileştirme önerisi taslağı yazın (sayı uydurmadan); karar program kurulunundur. Ayrıca soru sormayın.",
+  girdi: z.object({
+    program: z.string().trim().min(1).max(200).optional().describe("Program adı (gösterim için)"),
+    agirlik: z
+      .enum(["esit", "akts", "katki"])
+      .default("esit")
+      .describe("Derslerin ağırlığı: eşit, AKTS ya da dersin o PÇ'ye katkı toplamı"),
+    hedef: pcDegeri.optional().describe("Programın PÇ hedef düzeyi (0-100). Verilmezse karşılaştırma yapılmaz."),
+    programCiktilari: z
+      .array(kimlik)
+      .max(60)
+      .optional()
+      .describe("Programın bütün PÇ kodları; verilirse hiçbir derste ölçülmeyen PÇ bulunur"),
+    dersler: z
+      .array(
+        z.union([
+          z.object({
+            kayit: z.object({
+              dersKodu: kimlik,
+              donem: z.string().trim().min(1).max(40),
+              ogrenciSayisi: z.number().int().min(0).max(100_000),
+              hesapSurumu: z.string().min(1).max(40),
+              pcSaglanmasi: z
+                .array(
+                  z.object({
+                    pcKod: kimlik,
+                    deger: pcDegeri,
+                    katkiToplami: z.number().min(0).max(10_000),
+                    ckSayisi: z.number().int().min(0).max(100),
+                  }),
+                )
+                .min(1)
+                .max(60),
+              imza: z.string().min(1).max(64),
+            }),
+            akts: z.number().positive().max(60).optional(),
+          }),
+          z.object({
+            beyan: z.object({
+              dersKodu: kimlik,
+              donem: z.string().trim().min(1).max(40),
+              ogrenciSayisi: z.number().int().min(0).max(100_000),
+              pcDegerleri: z.record(kimlik, pcDegeri),
+              kanit: z
+                .string()
+                .min(10)
+                .max(8000)
+                .describe("Sayıların alındığı metin (kurum raporundaki tablo); her sayı ve PÇ kodu burada geçmeli"),
+            }),
+            akts: z.number().positive().max(60).optional(),
+          }),
+        ]),
+      )
+      .min(1)
+      .max(150)
+      .describe("Her ders için ck_pc_hesapla'nın programKaydi'si ({ kayit }) ya da kanıtlı beyan ({ beyan })"),
+  }),
+  calistir: (g) => ({
+    sonuc: {
+      ...programPcBirlestir(g),
+      hesapSurumu: HESAP_SURUMU,
+      not: "Program düzeyi değer, derslerin PÇ değerlerinin ağırlıklı ortalamasıdır (aynı öğrenci birden çok derste sayılır). Hesaplı dersler ck_pc_hesapla'nın imzalı kaydından gelir; beyanlı dersleri Akredit hesaplamadı. Değerlendirme ve karar programındır.",
+    },
+    kaynak: [
+      KOD_KAYNAGI("packages/olcme/src/program.ts", `Akredit ölçme motoru ${HESAP_SURUMU}, program PÇ`),
+      KOD_KAYNAGI("docs/olcme-yontemi.md", "Ölçme yöntemi"),
+    ],
+  }),
 });
 
 // ---------------------------------------------------------------- Rapor dil denetimi
@@ -534,6 +619,7 @@ export const ACIK_ARACLAR: readonly AcikArac[] = [
   kaynakDogrulaAraci,
   notTablosuAyristirAraci,
   ckPcHesapla,
+  programPcHesaplaAraci,
   raporDilDenetle,
   kurulumYardimiAraci,
   engelCozAraci,

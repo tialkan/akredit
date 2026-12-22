@@ -71,7 +71,7 @@ jobs:
         working-directory: apps/acik-mcp
         run: pnpm pack --pack-destination "$RUNNER_TEMP"
 
-      - name: Paketi temiz klasörde dene (22 araç)
+      - name: Paketi temiz klasörde dene (23 araç)
         if: steps.surum.outputs.yayinla == 'evet'
         run: |
           cd "$RUNNER_TEMP" && mkdir dene && cd dene && npm init -y >/dev/null
@@ -82,7 +82,7 @@ jobs:
             | timeout 20 ./node_modules/.bin/akredit-acik-mcp > cikti.txt || true
           sayi=$(grep -o '"name":"[a-z_]*"' cikti.txt | sort -u | wc -l)
           echo "Araç sayısı: $sayi"
-          test "$sayi" -ge 22
+          test "$sayi" -ge 23
 
       - name: Yayınla (anahtarsız, kaynak kanıtlı)
         if: steps.surum.outputs.yayinla == 'evet'

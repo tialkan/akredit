@@ -1,0 +1,196 @@
+// Program düzeyi PÇ aracı (program_pc_hesapla) ve ck_pc_hesapla'nın imzalı programKaydi'si. Örnek veriler uydurmadır.
+
+import { describe, expect, it } from "vitest";
+import { ACIK_ARACLAR, aracCalistir } from "../src/index.ts";
+
+const SIMDI = () => new Date("2026-12-23T10:00:00Z");
+const calistir = (ad: string, girdi: unknown) => {
+  const a = ACIK_ARACLAR.find((x) => x.ad === ad);
+  if (!a) throw new Error(ad);
+  return aracCalistir(a, girdi, { simdi: SIMDI });
+};
+
+type Kayit = {
+  dersKodu: string;
+  donem: string;
+  ogrenciSayisi: number;
+  pcSaglanmasi: { pcKod: string; deger: number }[];
+  imza: string;
+};
+type PcSonuc = {
+  pcKod: string;
+  deger: number;
+  dersSayisi: number;
+  hedefKarsilandi?: boolean;
+  dersler: { dersKodu: string; dayanak: string }[];
+};
+type Sonuc = {
+  pcSonuclari: PcSonuc[];
+  olculmeyenPcler: string[];
+  bulgular: { tur: string; pcKod?: string }[];
+  kapsam: { hesapliDers: number; beyanliDers: number };
+};
+
+/** Tek sorulu araçlarla iki öğrencilik ders. puanlar: ÇK kodu → [o1, o2] puanı (tam puan 10). */
+function dersHesapla(
+  dersKodu: string,
+  puanlar: Record<string, [number, number]>,
+  matris: Record<string, Record<string, number>>,
+) {
+  const ckler = Object.keys(puanlar);
+  const r = calistir("ck_pc_hesapla", {
+    dersKodu,
+    donem: "2025-2026 Güz",
+    ciktilar: ckler.map((kod) => ({ kod })),
+    araclar: [
+      {
+        id: "f",
+        agirlik: 100,
+        sorular: ckler.map((ck, i) => ({ no: String(i + 1), tamPuan: 10, eslemeler: [{ ciktiKod: ck, agirlik: 1 }] })),
+      },
+    ],
+    puanlar: ckler.flatMap((ck, i) => [
+      { ogrenci: "o1", aracId: "f", soruNo: String(i + 1), puan: puanlar[ck]?.[0] ?? null },
+      { ogrenci: "o2", aracId: "f", soruNo: String(i + 1), puan: puanlar[ck]?.[1] ?? null },
+    ]),
+    matris,
+  });
+  expect(r.hata).toBe(false);
+  return (r.veri.sonuc as { programKaydi: Kayit }).programKaydi;
+}
+
+// A: Ö1 = (8+4)/2·10 = %60 → P1 = 60.
+const kayitA = () => dersHesapla("ORN101", { Ö1: [8, 4] }, { Ö1: { P1: 3 } });
+// B: Ö1 = (9+7)/2·10 = %80 → P1 = 80; Ö2 = (6+4)/2·10 = %50 → P2 = 50.
+const kayitB = () => dersHesapla("ORN202", { Ö1: [9, 7], Ö2: [6, 4] }, { Ö1: { P1: 3 }, Ö2: { P2: 4 } });
+
+describe("ck_pc_hesapla programKaydi", () => {
+  it("PÇ değerlerini taşır; imzada rakam yok (kişisel veri taraması kimlik sanmasın)", () => {
+    const k = kayitA();
+    expect(k).toMatchObject({ dersKodu: "ORN101", ogrenciSayisi: 2, pcSaglanmasi: [{ pcKod: "P1", deger: 60 }] });
+    expect(k.imza).toMatch(/^[g-v]{32}$/u);
+  });
+
+  it("matris yoksa kayıt yok", () => {
+    const r = calistir("ck_pc_hesapla", {
+      dersKodu: "ORN101",
+      donem: "2025-2026 Güz",
+      ciktilar: [{ kod: "Ö1" }],
+      araclar: [
+        { id: "f", agirlik: 100, sorular: [{ no: "1", tamPuan: 10, eslemeler: [{ ciktiKod: "Ö1", agirlik: 1 }] }] },
+      ],
+      puanlar: [{ ogrenci: "o1", aracId: "f", soruNo: "1", puan: 8 }],
+    });
+    expect(r.veri.sonuc).not.toHaveProperty("programKaydi");
+  });
+});
+
+describe("program_pc_hesapla", () => {
+  it("eşit ağırlık: P1 = (60 + 80) / 2 = 70; P2 yalnız B'de = 50", () => {
+    const r = calistir("program_pc_hesapla", { dersler: [{ kayit: kayitA() }, { kayit: kayitB() }] });
+    expect(r.hata).toBe(false);
+    const s = r.veri.sonuc as Sonuc;
+    expect(s.pcSonuclari.map((p) => [p.pcKod, p.deger, p.dersSayisi])).toEqual([
+      ["P1", 70, 2],
+      ["P2", 50, 1],
+    ]);
+    expect(s.kapsam).toMatchObject({ hesapliDers: 2, beyanliDers: 0 });
+  });
+
+  it("AKTS ağırlığı: P1 = (60·3 + 80·5) / 8 = 72,5", () => {
+    const r = calistir("program_pc_hesapla", {
+      agirlik: "akts",
+      dersler: [
+        { kayit: kayitA(), akts: 3 },
+        { kayit: kayitB(), akts: 5 },
+      ],
+    });
+    expect((r.veri.sonuc as Sonuc).pcSonuclari[0]?.deger).toBe(72.5);
+  });
+
+  it("hedef, ölçülmeyen ve tek derste ölçülen PÇ'yi bulur", () => {
+    const r = calistir("program_pc_hesapla", {
+      hedef: 65,
+      programCiktilari: ["P1", "P2", "P3"],
+      dersler: [{ kayit: kayitA() }, { kayit: kayitB() }],
+    });
+    const s = r.veri.sonuc as Sonuc;
+    // P1 = 70 ≥ 65 karşılandı; P2 = 50 < 65 karşılanmadı ve tek derste; P3 hiçbir derste yok.
+    expect(s.pcSonuclari.map((p) => p.hedefKarsilandi)).toEqual([true, false]);
+    expect(s.olculmeyenPcler).toEqual(["P3"]);
+    const turler = s.bulgular.map((b) => `${b.tur}:${b.pcKod ?? ""}`);
+    expect(turler).toEqual(expect.arrayContaining(["hedef_alti:P2", "tek_ders:P2", "olculmedi:P3"]));
+    expect(turler).not.toContain("hedef_alti:P1");
+  });
+
+  it("sayısı değiştirilmiş kaydı reddeder", () => {
+    const k = kayitA();
+    const sahte = { ...k, pcSaglanmasi: [{ ...k.pcSaglanmasi[0], deger: 95 }] };
+    const r = calistir("program_pc_hesapla", { dersler: [{ kayit: sahte }, { kayit: kayitB() }] });
+    expect(r.hata).toBe(true);
+    expect(String(r.veri.hata)).toMatch(/ORN101.*doğrulanamadı/u);
+  });
+
+  it("beyan: sayılar kanıtta geçerse girer ve 'beyan' diye işaretlenir", () => {
+    // P1 = (60 + 72,5) / 2 = 66,25 → 66,3 (bir ondalık).
+    const r = calistir("program_pc_hesapla", {
+      dersler: [
+        { kayit: kayitA() },
+        {
+          beyan: {
+            dersKodu: "ESK301",
+            donem: "2024-2025 Bahar",
+            ogrenciSayisi: 41,
+            pcDegerleri: { P1: 72.5 },
+            kanit: "2024-2025 Bahar ESK301 PÇ raporu: öğrenci sayısı 41. P1 sağlanma düzeyi %72,5.",
+          },
+        },
+      ],
+    });
+    expect(r.hata).toBe(false);
+    const s = r.veri.sonuc as Sonuc;
+    expect(s.pcSonuclari[0]?.deger).toBe(66.3);
+    expect(s.pcSonuclari[0]?.dersler.map((d) => d.dayanak).sort()).toEqual(["beyan", "hesap"]);
+    expect(s.kapsam).toMatchObject({ hesapliDers: 1, beyanliDers: 1 });
+    expect(s.bulgular.some((b) => b.tur === "beyan")).toBe(true);
+  });
+
+  it("beyan: kanıtta geçmeyen sayı reddedilir", () => {
+    const r = calistir("program_pc_hesapla", {
+      dersler: [
+        {
+          beyan: {
+            dersKodu: "ESK301",
+            donem: "2024-2025 Bahar",
+            ogrenciSayisi: 41,
+            pcDegerleri: { P1: 88 },
+            kanit: "ESK301 PÇ raporu: öğrenci sayısı 41. P1 sağlanma düzeyi %72,5.",
+          },
+        },
+      ],
+    });
+    expect(r.hata).toBe(true);
+    expect(String(r.veri.hata)).toMatch(/P1 değeri \(88\)/u);
+  });
+
+  it("aynı ders iki kez, beyanlı derste katkı ağırlığı ve eksik AKTS reddedilir", () => {
+    const a = kayitA();
+    expect(calistir("program_pc_hesapla", { dersler: [{ kayit: a }, { kayit: a }] }).hata).toBe(true);
+    const beyan = {
+      beyan: {
+        dersKodu: "ESK301",
+        donem: "2024-2025 Bahar",
+        ogrenciSayisi: 41,
+        pcDegerleri: { P1: 72.5 },
+        kanit: "öğrenci sayısı 41, P1 %72,5",
+      },
+    };
+    const katki = calistir("program_pc_hesapla", { agirlik: "katki", dersler: [{ kayit: a }, beyan] });
+    expect(String(katki.veri.hata)).toMatch(/katkı ağırlığı/u);
+    const akts = calistir("program_pc_hesapla", {
+      agirlik: "akts",
+      dersler: [{ kayit: a, akts: 3 }, { kayit: kayitB() }],
+    });
+    expect(String(akts.veri.hata)).toMatch(/ORN202.*AKTS yok/u);
+  });
+});

@@ -113,7 +113,7 @@ const BASKA = "Başka bir şey: tüm araçları kısaca listele";
 const ODAKLAR = [
   ["1", "Bologna ders paketini denetle ve boş alanları doldur", "bologna_doldur"],
   ["2", "Ders öğrenme çıktısı yaz ya da iyileştir", "cikti_yaz"],
-  ["3", "ÇK ve PÇ sağlanma düzeyini hesapla", "ck_pc_hesabi"],
+  ["3", "ÇK ve PÇ sağlanma düzeyini hesapla (ders ya da program)", "ck_pc_hesabi"],
   ["4", "YÖKAK, MÜDEK, FEDEK, EPDAD ya da SABAK ölçüt ve kanıt rehberi", "olcut_rehberi"],
   ["5", "Öz değerlendirme metninin dil denetimi", "dil_denetimi"],
 ] as const;
@@ -213,12 +213,16 @@ const ckPcAkisi = (dersKodu: string) =>
     `Odak: ÇK ve PÇ sağlanma düzeyi hesabı.${dersKodu ? ` Ders: ${dersKodu}.` : ""}`,
     "",
     "Akış:",
+    "0. Hoca program düzeyi hesap istiyorsa ya da ck_pc_hesapla'nın programKaydi kod bloklarını yapıştırdıysa 1-5'i atla, doğrudan 6'ya geç.",
     '1. Hocaya önce şunu söyle: "Kişisel veriyi yapay zekâ sohbetine yapıştırmayın: Excel\'de Ad, Soyad, Numara sütunlarını silip yalnız not sütunlarını yapıştırın ya da verinin tarayıcınızdan çıkmadığı hesaplayıcıyı kullanın: https://akredit.org/deneyin"',
     "   Sonra yalnız not sütunlarını yapıştırmasını iste. İlk satır başlık, her soru bir sütun; başlıkta sınav, soru, ÇK ve tam puan olursa iş biter (ör. Vize S1 (ÇK1) /20). Öğrenciler o1, o2 takma adı alır.",
     "2. Tabloyu not_tablosu_ayristir'e ver.",
     "3. Eşleme tamamsa SORMA, doğrudan hesapla (eşik 60). Başlıkta olmayan soru-çıktı eşlemesi, tam puan ya da sınav ağırlığı varsa tahmin etme; hepsini TEK mesajda sor.",
     "4. Hazır olunca ck_pc_hesapla'yı çağır. Sonucu tablo olarak göster; sayıları yalnız yanıttan al.",
-    "5. Tek mesaj: kullanılan eşleme ve eşik, sonuç tablosu, eşiğin altındaki çıktılar için kısa iyileştirme notu taslağı (sayı uydurmadan). Ayrıca soru sorma.",
+    "5. Tek mesaj: kullanılan eşleme ve eşik, sonuç tablosu, eşiğin altındaki çıktılar için kısa iyileştirme notu taslağı (sayı uydurmadan). Yanıtta programKaydi varsa mesajın sonunda değiştirmeden tek kod bloğu olarak ver: program düzeyi hesap için saklanır ya da koordinatöre iletilir. Ayrıca soru sorma.",
+    "6. Program düzeyi: program_pc_hesapla'yı çağır. Her dersin programKaydi'sini { kayit } olarak aynen ver; kaydı olmayan ders için hocadan kurum raporundaki PÇ tablosunu yapıştırmasını iste ve { beyan } olarak ver (sayıları yalnız o metinden al, metni kanit'e aynen koy).",
+    "   Programın PÇ kodlarını programCiktilari olarak ver (tarayıcın varsa Bologna program çıktıları sayfasından oku; yoksa kayıtlardaki kodlarla yetin, uydurma). Kurumun PÇ hedef düzeyi biliniyorsa hedef olarak ver; bilinmiyorsa sorma, hedefsiz hesapla. Ağırlık varsayılanı eşittir; hoca AKTS ya da katkı derse onu ver.",
+    "   Sonucu tek tabloyla göster (PÇ, değer, ders sayısı, hedef); beyanlı dersleri belirt; hedef altı ve ölçülmeyen PÇ'ler için iyileştirme önerisi taslağı yaz. Bu tablo öz değerlendirme raporunda PÇ kanıtıdır; karar program kurulunundur.",
   ].join("\n");
 
 const olcutAkisi = (cerceve: string) =>

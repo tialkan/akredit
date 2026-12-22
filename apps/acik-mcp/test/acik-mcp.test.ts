@@ -34,7 +34,7 @@ const calistir = (ad: string, girdi: unknown) => {
 };
 
 describe("uçtan uca (SDK istemcisi)", () => {
-  it("araç listesi yirmi iki salt okuma aracı döner; yalnız kaynak_dogrula dış kataloğa sorar", async () => {
+  it("araç listesi yirmi üç salt okuma aracı döner; yalnız kaynak_dogrula dış kataloğa sorar", async () => {
     const c = await baglan();
     const { tools } = await c.listTools();
     expect(tools.map((t) => t.name).sort()).toEqual(
@@ -60,6 +60,7 @@ describe("uçtan uca (SDK istemcisi)", () => {
         "olcut_getir",
         "olgunluk_duzeyleri",
         "oz_degerlendirme_iskeleti",
+        "program_pc_hesapla",
         "rapor_dil_denetle",
       ].sort(),
     );

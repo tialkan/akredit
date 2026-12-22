@@ -64,6 +64,23 @@ export function kaynakImzasi(kunye: string, baglanti: string): string {
   return createHmac("sha256", anahtar()).update(`${kunye}\n${baglanti}`).digest("hex").slice(0, 32);
 }
 
+/**
+ * Başka bir aracın çıktısı için imza (ör. ÇK/PÇ program kaydı). Aynı anahtar, alan adıyla ayrılmış HMAC: bir alanın
+ * imzası öbür alanda geçmez. Çıktıda rakam yoktur (onaltılık haneler g-v harflerine çevrilir): rakam dizisi kişisel
+ * veri taramasında kimlik ya da öğrenci numarası sanılabilirdi.
+ */
+export function surecImzasi(alan: string, metin: string): string {
+  const hex = createHmac("sha256", anahtar()).update(`${alan}\n${metin}`).digest("hex").slice(0, 32);
+  return hex.replace(/[0-9a-f]/gu, (h) => String.fromCharCode(103 + Number.parseInt(h, 16)));
+}
+
+/** surecImzasi'nın sabit zamanlı denetimi. */
+export function surecImzasiDogru(alan: string, metin: string, imza: string): boolean {
+  const beklenen = Buffer.from(surecImzasi(alan, metin));
+  const verilen = Buffer.from(String(imza));
+  return beklenen.length === verilen.length && timingSafeEqual(beklenen, verilen);
+}
+
 /** İmza bu sürecin kaynak_dogrula çıktısına mı ait? */
 export function kaynakImzasiDogru(kunye: string, baglanti: string, imza: string): boolean {
   const beklenen = Buffer.from(kaynakImzasi(kunye, baglanti));
