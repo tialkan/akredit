@@ -5,8 +5,10 @@
 const kelime = (s) => String(s ?? "").trim().split(/\s+/).filter(Boolean).length;
 const bos = (s) => /^\s*(-|\.|yok|)\s*$/i.test(String(s ?? ""));
 
-// ASCII'ye düşürülmüş Türkçe kelimeler (talimat bölüm 6).
-const ASCII_TURKCE = /\b(icin|haftalik|ogrenme|ogrenci|ciktilar[ıi]?|ciktisi|bilisim|kaynag[ıi]|devam[ıi]|uygulamali|notlar[ıi]n[ıi]|incelenmesi|gelistirme|yazilim|programlamanin|tasarim[ıi]?|olusturma|degerlendirme|sinav[ıi]?|calisma|donem|guvenlik|baglant[ıi])\b/i;
+// ASCII'ye düşürülmüş Türkçe kelimeler (talimat bölüm 6). Sınırlar Türkçe harfleri de kelime harfi sayar: eski
+// `\b` ASCII dışı harfi sınır sayıyor, doğru yazılmış "devamını", "notlarının" içinde "devamı", "notlarını"yı
+// yakalıyordu (inceleme 2026-12). @akredit/cekirdek taslak.ts ile aynı ifade.
+const ASCII_TURKCE = /(?<![\p{L}\p{N}_])(icin|haftalik|ogrenme|ogrenci|ciktilar[ıi]?|ciktisi|bilisim|kaynag[ıi]|devami|uygulamali|notlarini|gelistirme|yazilim|programlamanin|tasarim[ıi]?|olusturma|degerlendirme|sinav[ıi]?|calisma|donem|guvenlik|baglant[ıi])(?![\p{L}\p{N}_])/giu;
 // Ölçülemeyen çıktı kalıpları (K4).
 // Ayrı kelime olarak aranır: "gösterebilir", "açıklayabilir" geçerlidir.
 const OLCULEMEZ = /(bilgi sahibi olur|hakkında bilgi|fikir sahibi olur|(^|\s)(öğrenir|kavrar|anlar|bilir))\.?\s*$/i;
@@ -119,7 +121,7 @@ export function taslakDenetle(t, { bolen = 30 } = {}) {
     t.amac?.tr, t.icerik?.tr, t.yontem?.tr, t.notlar?.tr,
     ...cik.map((c) => c.tr), ...haftalar.flatMap((h) => [h.konu?.tr, h.onHazirlik, h.dokuman]),
   ].filter(Boolean);
-  const ascii = [...new Set(trMetinler.flatMap((m) => [...String(m).matchAll(new RegExp(ASCII_TURKCE, "gi"))].map((x) => x[0])))];
+  const ascii = [...new Set(trMetinler.flatMap((m) => [...String(m).matchAll(ASCII_TURKCE)].map((x) => x[0])))];
   if (ascii.length) hata("Türkçe", `Türkçe karakteri düşürülmüş kelimeler: ${ascii.slice(0, 10).join(", ")}.`);
 
   return { hatalar, uyarilar, isToplam, hedef };

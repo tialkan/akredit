@@ -2,15 +2,19 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { dugmeSinifi } from "../../bilesenler/dugme.tsx";
 import { Logo } from "../../bilesenler/logo.tsx";
+import { demoAcikMi } from "../../demo/yonlendirme.ts";
 import { barindirmaAcik } from "../../site/barindirma.ts";
 import { DEPO_ADRESI, SAYFALAR, UST_MENU } from "../../site/icerik.ts";
 import { HATA_BILDIRIM_ADRESI } from "../../site/iletisim.ts";
 import { SayfaDurumu } from "../../site/sayfa-durumu.tsx";
+import { ORNEK_VERI } from "../../veri/kip.ts";
 
 const ALT_BAG = "inline-flex min-h-11 items-center text-metin underline underline-offset-4 hover:text-vurgu";
 
 export default function SiteYerlesimi({ children }: { children: ReactNode }) {
   const barindirma = barindirmaAcik();
+  // Kurum demosunun şerit durumu: örnek oturum açılabiliyorsa çalışıyor (kurum-demosu/page.tsx ile aynı koşul).
+  const demo = ORNEK_VERI || demoAcikMi(process.env);
   return (
     <div className="flex min-h-screen flex-col bg-yuzey">
       <header className="border-b border-cizgi bg-yuzey">
@@ -44,7 +48,7 @@ export default function SiteYerlesimi({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main id="icerik" className="flex-1">
-        <SayfaDurumu barindirma={barindirma} />
+        <SayfaDurumu barindirma={barindirma} demo={demo} />
         {children}
       </main>
       <footer className="border-t border-cizgi bg-zemin">

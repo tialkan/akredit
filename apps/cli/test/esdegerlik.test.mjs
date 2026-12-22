@@ -69,6 +69,9 @@ const taslakDegisiklikleri = [
   ["numaralandırma", (t) => { t.ciktilar[2].kod = "Ö9"; }],
   ["boş alanlar", (t) => { t.amac = { tr: "" }; t.kod = ""; delete t.haftalar; }],
   ["bölen 25", (t) => { t.__bolen = 25; }],
+  // İkinci tur 2026-12: doğru yazılmış Türkçe kelimeler iki uygulamada da hata sayılmaz, düşürülmüş olan sayılır.
+  ["Türkçe doğru yazım", (t) => { t.notlar = { tr: "Dersin devamını izlemek için haftalık ders notlarının incelenmesi önerilir." }; }],
+  ["Türkçe düşürülmüş yazım", (t) => { t.notlar = { tr: "Ders notlarini haftalik izler, devami zorunludur. Şicin değildir." }; }],
 ];
 
 for (const [ad, degistir] of taslakDegisiklikleri) {

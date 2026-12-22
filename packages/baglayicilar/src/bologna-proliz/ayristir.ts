@@ -8,10 +8,9 @@ import type {
   BolognaProgramCiktisi,
   BolognaProgramMatrisi,
 } from "@akredit/cekirdek";
+import { betikleriSil, blokEslesmeleri, etiketleriBosluklaDegistir } from "./html-tarama.ts";
 
 const VARLIKLAR: Record<string, string> = { nbsp: " ", amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
-const ETIKET = /<(?:[^>"']|"[^"]*"|'[^']*')*>/g;
-const BETIK = /<(script|style)\b(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1>/gi;
 
 /** Sayısal karakter başvurusu; geçersiz kod noktası (ör. `&#99999999;`) hata atmaz, olduğu gibi kalır. */
 const kodNoktasi = (n: number, ham: string): string =>
@@ -19,10 +18,8 @@ const kodNoktasi = (n: number, ham: string): string =>
 
 /** HTML parçasını düz metne çevirir. */
 export function metin(html: string): string {
-  return html
-    .replace(BETIK, "")
-    .replace(/<br\s*\/?>/gi, " ")
-    .replace(ETIKET, " ")
+  // Etiket ve betik silme doğrusal tarayıcıyla (html-tarama.ts); eski düzenli ifadelerle birebir aynı sonuç.
+  return etiketleriBosluklaDegistir(betikleriSil(html).replace(/<br\s*\/?>/gi, " "))
     .replace(/&#(\d+);/g, (m, n: string) => kodNoktasi(Number(n), m))
     .replace(/&#x([0-9a-f]+);/gi, (m, n: string) => kodNoktasi(Number.parseInt(n, 16), m))
     .replace(/&([a-z]+);/gi, (m, a: string) => VARLIKLAR[a.toLowerCase()] ?? m)
@@ -34,15 +31,15 @@ export type HtmlTablosu = string[][];
 
 /** Sayfadaki en içteki tabloları satır ve hücre dizisine çevirir. */
 export function tablolar(html: string): HtmlTablosu[] {
-  const temiz = html.replace(BETIK, "");
+  const temiz = betikleriSil(html);
   const sonuc: HtmlTablosu[] = [];
-  const re = /<table\b(?:[^>"']|"[^"]*"|'[^']*')*>((?:(?!<table\b)[\s\S])*?)<\/table>/gi;
-  for (let m = re.exec(temiz); m; m = re.exec(temiz)) {
-    const satirlar = [...(m[1] ?? "").matchAll(/<tr\b(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/tr>/gi)].map((r) =>
-      [...(r[1] ?? "").matchAll(/<t[dh]\b(?:[^>"']|"[^"]*"|'[^']*')*>([\s\S]*?)<\/t[dh]>/gi)].map((c) =>
-        metin(c[1] ?? ""),
-      ),
-    );
+  const ic = (s: string, b: { icBas: number; icSon: number }) => s.slice(b.icBas, b.icSon);
+  for (const t of blokEslesmeleri(temiz, ["table"], () => ["</table>"], "table")) {
+    const tablo = ic(temiz, t);
+    const satirlar = blokEslesmeleri(tablo, ["tr"], () => ["</tr>"]).map((r) => {
+      const satir = ic(tablo, r);
+      return blokEslesmeleri(satir, ["td", "th"], () => ["</td>", "</th>"]).map((c) => metin(ic(satir, c)));
+    });
     if (satirlar.some((s) => s.length)) sonuc.push(satirlar);
   }
   return sonuc;

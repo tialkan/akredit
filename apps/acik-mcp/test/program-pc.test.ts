@@ -193,4 +193,50 @@ describe("program_pc_hesapla", () => {
     });
     expect(String(akts.veri.hata)).toMatch(/ORN202.*AKTS yok/u);
   });
+
+  it("tekrarlayan ondalık iki haneye yuvarlanıp imzalanır; hedef yuvarlanmamış değerle karşılaştırılır", () => {
+    // Ö1 = (7+6+7)/3·10 = 66,666… → kayıtta 66,67 (iki ondalık); program değeri bu kayıttan 66,67, gösterimde 66,7.
+    const r = calistir("ck_pc_hesapla", {
+      dersKodu: "ORN303",
+      donem: "2025-2026 Güz",
+      ciktilar: [{ kod: "Ö1" }],
+      araclar: [
+        { id: "f", agirlik: 100, sorular: [{ no: "1", tamPuan: 10, eslemeler: [{ ciktiKod: "Ö1", agirlik: 1 }] }] },
+      ],
+      puanlar: ["o1", "o2", "o3"].map((o, i) => ({ ogrenci: o, aracId: "f", soruNo: "1", puan: [7, 6, 7][i] })),
+      matris: { Ö1: { P1: 2 } },
+    });
+    const k = (r.veri.sonuc as { programKaydi: Kayit }).programKaydi;
+    expect(k.pcSaglanmasi[0]?.deger).toBe(66.67);
+    // JSON gidiş-dönüşünden sonra da imza geçer (kopyalanıp yapıştırılan kayıt).
+    const p = calistir("program_pc_hesapla", { hedef: 66.67, dersler: [{ kayit: JSON.parse(JSON.stringify(k)) }] });
+    expect(p.hata).toBe(false);
+    const s = p.veri.sonuc as Sonuc;
+    expect(s.pcSonuclari[0]?.deger).toBe(66.7);
+    expect(s.pcSonuclari[0]?.hedefKarsilandi).toBe(true);
+  });
+
+  it("hedef yuvarlanmamış değerle karşılaştırılır: 64,965 gösterimde 65 ama hedef 65'i karşılamaz", () => {
+    // (64,95 + 64,98) / 2 = 64,965 → bir ondalık 65; 64,965 < 65.
+    const beyan = (kod: string, v: number) => ({
+      beyan: {
+        dersKodu: kod,
+        donem: "2024-2025 Bahar",
+        ogrenciSayisi: 30,
+        pcDegerleri: { P1: v },
+        kanit: `${kod}: öğrenci 30, P1 ${v}`,
+      },
+    });
+    const s = calistir("program_pc_hesapla", { hedef: 65, dersler: [beyan("A1", 64.95), beyan("B1", 64.98)] }).veri
+      .sonuc as Sonuc;
+    expect(s.pcSonuclari[0]?.deger).toBe(65);
+    expect(s.pcSonuclari[0]?.hedefKarsilandi).toBe(false);
+  });
+
+  it("aynı çıktının farklı yazımı uyarılır", () => {
+    const a = dersHesapla("ORN101", { Ö1: [8, 4] }, { Ö1: { P1: 3 } });
+    const b = dersHesapla("ORN202", { Ö1: [9, 7] }, { Ö1: { PÇ1: 3 } });
+    const s = calistir("program_pc_hesapla", { dersler: [{ kayit: a }, { kayit: b }] }).veri.sonuc as Sonuc;
+    expect(s.bulgular.some((x) => x.tur === "kod_yazimi")).toBe(true);
+  });
 });

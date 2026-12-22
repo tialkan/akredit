@@ -214,10 +214,10 @@ test.describe("deneyin kurum demosu", () => {
     const serit = page.locator("[data-sayfa-durumu]");
     await expect(serit.locator("[data-durum]")).toHaveText("Çalışıyor");
     await expect(page.locator("[data-demo-notu]")).toHaveCount(0);
+    // Örnek veri derlemesinde örnek oturum açılır: sayfa "askıda" demez (inceleme 2026-12). Kapalı kipteki askı notu
+    // (DEMO_NOTU) üretim varsayılanıdır; src/site/site.test.ts ve barindirma.spec.ts sınar.
     await page.goto("/kurum-demosu");
-    await expect(page.locator("[data-demo-notu]")).toContainText(
-      "Demo hazır ve çalışır durumda, ancak askıda: sunucu ve yapay zekâ maliyeti var. Bu masrafı karşılayacak sponsor aranıyor.",
-    );
+    await expect(page.locator("[data-demo-notu]")).toContainText("Bu kurulumda örnek oturum açılıyor.");
   });
 
   test("proje ayrıntılarından rol seçerek panele, şerit ve rehber turuyla", async ({ page }) => {

@@ -156,7 +156,23 @@ export function yazarEslesir(sorgu: string, yazarlar: string[]): boolean {
 
 // ---------------------------------------------------------------- Güvenli istek
 
-async function getir(f: typeof fetch, adres: URL, hata?: () => void): Promise<unknown | null> {
+type Katalog = "Crossref" | "Open Library" | "Google Books";
+const KATALOG_ADI: Record<string, Katalog> = {
+  "api.crossref.org": "Crossref",
+  "openlibrary.org": "Open Library",
+  "www.googleapis.com": "Google Books",
+};
+
+/**
+ * Katalog isteği. `ulasilamayan` verilirse bağlantı hatası, zaman aşımı ve 404 dışındaki HTTP hatası (kota, sunucu
+ * hatası) o kataloğun adıyla kaydedilir: "bulunamadı" yalnız katalog gerçekten yanıt verdiyse denir (ilke 1,
+ * inceleme 2026-12). 404 "katalogda yok" demektir, ulaşılamadı değil.
+ */
+async function getir(f: typeof fetch, adres: URL, ulasilamayan?: Set<Katalog>): Promise<unknown | null> {
+  const hata = () => {
+    const k = KATALOG_ADI[adres.hostname];
+    if (ulasilamayan && k) ulasilamayan.add(k);
+  };
   if (adres.protocol !== "https:" || !(IZINLI_HOSTLAR as readonly string[]).includes(adres.hostname))
     throw new Error("İzinsiz host");
   if (adres.hostname === "www.googleapis.com" && !adres.pathname.startsWith("/books/")) throw new Error("İzinsiz yol");
@@ -171,11 +187,11 @@ async function getir(f: typeof fetch, adres: URL, hata?: () => void): Promise<un
         headers: { accept: "application/json", "user-agent": "akredit-acik-mcp (https://akredit.org)" },
       });
     } catch {
-      hata?.();
+      hata();
       return null;
     }
     if (!y.ok) {
-      hata?.();
+      if (y.status !== 404) hata();
       return null;
     }
     const uzunluk = Number(y.headers.get("content-length") ?? "0");
@@ -447,17 +463,17 @@ function sonla(
   return { ...k, kimlik_eslesmesi: { yontem, denetlenen } };
 }
 
-async function doiIle(f: typeof fetch, doi: string): Promise<Dogrulanmis | null> {
-  const y = CrossrefTek.safeParse(await getir(f, new URL(`${CROSSREF}/${encodeURIComponent(doi)}`)));
+async function doiIle(f: typeof fetch, doi: string, iz: Set<Katalog>): Promise<Dogrulanmis | null> {
+  const y = CrossrefTek.safeParse(await getir(f, new URL(`${CROSSREF}/${encodeURIComponent(doi)}`), iz));
   return y.success ? crossrefKunye(y.data.message) : null;
 }
 
-async function isbnIle(f: typeof fetch, isbn: string): Promise<Dogrulanmis | null> {
+async function isbnIle(f: typeof fetch, isbn: string, iz: Set<Katalog>): Promise<Dogrulanmis | null> {
   const ol = new URL(OPENLIBRARY);
   ol.searchParams.set("bibkeys", `ISBN:${isbn}`);
   ol.searchParams.set("format", "json");
   ol.searchParams.set("jscmd", "data");
-  const o = OpenLibraryYanit.safeParse(await getir(f, ol));
+  const o = OpenLibraryYanit.safeParse(await getir(f, ol, iz));
   const kitap = o.success ? o.data[`ISBN:${isbn}`] : undefined;
   if (kitap) {
     const yil = yilAl(kitap.publish_date);
@@ -479,7 +495,7 @@ async function isbnIle(f: typeof fetch, isbn: string): Promise<Dogrulanmis | nul
   }
   const g = new URL(GOOGLE);
   g.searchParams.set("q", `isbn:${isbn}`);
-  const gy = GoogleYanit.safeParse(await getir(f, g));
+  const gy = GoogleYanit.safeParse(await getir(f, g, iz));
   const c = gy.success
     ? gy.data.items?.find((x) =>
         (x.volumeInfo.industryIdentifiers ?? []).some((i) => i.identifier.replace(/-/gu, "") === isbn),
@@ -499,7 +515,8 @@ async function baslikIle(
   baslik: string,
   yazar: string,
   s: { tur?: AranTur | undefined; yil?: number | undefined },
-): Promise<{ k: Dogrulanmis | null; googleUlasilamadi: boolean; aranan: Dogrulanmis["katalog"][] }> {
+  iz: Set<Katalog>,
+): Promise<{ k: Dogrulanmis | null; aranan: Katalog[] }> {
   const kitapAranir = s.tur === undefined || s.tur === "kitap" || s.tur === "herhangi";
   const aranan: Dogrulanmis["katalog"][] = kitapAranir ? ["Crossref", "Open Library", "Google Books"] : ["Crossref"];
   const uygun = (k: Dogrulanmis) =>
@@ -508,19 +525,19 @@ async function baslikIle(
   cr.searchParams.set("query.bibliographic", baslik);
   cr.searchParams.set("query.author", yazar);
   cr.searchParams.set("rows", "5");
-  const cy = CrossrefListe.safeParse(await getir(f, cr));
+  const cy = CrossrefListe.safeParse(await getir(f, cr, iz));
   if (cy.success)
     for (const e of cy.data.message.items) {
       const k = crossrefKunye(e);
-      if (k && uygun(k)) return { k, googleUlasilamadi: false, aranan };
+      if (k && uygun(k)) return { k, aranan };
     }
-  if (!kitapAranir) return { k: null, googleUlasilamadi: false, aranan };
+  if (!kitapAranir) return { k: null, aranan };
   const ol = new URL(OPENLIBRARY_ARAMA);
   ol.searchParams.set("title", baslik);
   ol.searchParams.set("author", yazar);
   ol.searchParams.set("limit", "10");
   ol.searchParams.set("fields", "key,title,author_name,publish_year,publisher,isbn");
-  const oy = OpenLibraryAramaYanit.safeParse(await getir(f, ol));
+  const oy = OpenLibraryAramaYanit.safeParse(await getir(f, ol, iz));
   if (oy.success)
     for (const d of oy.data.docs ?? []) {
       // Yıl verildiyse kaydın baskı yılları (publish_year) arasında geçmeli; ilk yayın yılı tek başına yetmez.
@@ -538,23 +555,18 @@ async function baslikIle(
         `https://openlibrary.org${d.key}`,
         "Open Library",
       );
-      if (uygun(k)) return { k, googleUlasilamadi: false, aranan };
+      if (uygun(k)) return { k, aranan };
     }
-  let googleUlasilamadi = false;
   const g = new URL(GOOGLE);
   g.searchParams.set("q", `intitle:${baslik} inauthor:${yazar}`);
   g.searchParams.set("maxResults", "5");
-  const gy = GoogleYanit.safeParse(
-    await getir(f, g, () => {
-      googleUlasilamadi = true;
-    }),
-  );
+  const gy = GoogleYanit.safeParse(await getir(f, g, iz));
   if (gy.success)
     for (const x of gy.data.items ?? []) {
       const k = googleKunye(x);
-      if (baslikEslesir(baslik, x.volumeInfo.title) && uygun(k)) return { k, googleUlasilamadi: false, aranan };
+      if (baslikEslesir(baslik, x.volumeInfo.title) && uygun(k)) return { k, aranan };
     }
-  return { k: null, googleUlasilamadi, aranan };
+  return { k: null, aranan };
 }
 
 const KaynakSorgusu = z
@@ -574,34 +586,66 @@ const KaynakSorgusu = z
   });
 type KaynakSorgusuT = z.infer<typeof KaynakSorgusu>;
 
+const listele = (xs: readonly string[]) =>
+  xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} ve ${xs.at(-1)}`;
+
+/**
+ * "Bulunamadı" nedeni yalnız yanıt veren kataloglar için söylenir; ulaşılamayan katalog ayrıca ve açıkça yazılır.
+ * Hiçbirine ulaşılamadıysa "bulunamadı" denmez (eserin var ya da yok olduğu bilinmez). `ek` yalnız bütün
+ * kataloglar yanıt verdiyse eklenir.
+ */
+function bulunamadiNedeni(ne: string, aranan: readonly Katalog[], iz: ReadonlySet<Katalog>, ek = ""): string {
+  const ulasilan = aranan.filter((k) => !iz.has(k));
+  const ulasilamayan = aranan.filter((k) => iz.has(k));
+  const ekKatalog = (xs: readonly string[], tek: string, cok: string) => `${listele(xs)} ${xs.length > 1 ? cok : tek}`;
+  // Yönelme eki son adın ünlüsüne göre: Crossref'e, Open Library'ye, Google Books'a.
+  const YONELME: Record<Katalog, string> = {
+    Crossref: "Crossref'e",
+    "Open Library": "Open Library'ye",
+    "Google Books": "Google Books'a",
+  };
+  const ulasilamadi = ulasilamayan.length
+    ? `${listele([...ulasilamayan.slice(0, -1), YONELME[ulasilamayan.at(-1) as Katalog]])} ulaşılamadı (bağlantı ya da kota sorunu)`
+    : "";
+  if (!ulasilan.length)
+    return `${ulasilamadi}; eser aranamadı, katalogda olup olmadığı bilinmiyor. Daha sonra yeniden deneyin.`;
+  const bulunamadi = `${ne} ${ekKatalog(ulasilan, "kataloğunda", "kataloglarında")} bulunamadı`;
+  return ulasilamadi
+    ? `${bulunamadi}; ${ulasilamadi}, orada aranamadı. Daha sonra yeniden deneyin.`
+    : `${bulunamadi}.${ek ? ` ${ek}` : ""}`;
+}
+
 /** Tek kaynağı doğrular. DOI önce, sonra ISBN, sonra başlık+yazar. */
 export async function kaynakDogrula(f: typeof fetch, k: KaynakSorgusuT): Promise<DogrulamaSonucu> {
   const ek = { tur: k.tur, yil: k.yil };
+  const iz = new Set<Katalog>();
   if (k.doi) {
     const d = doiTemizle(k.doi);
     if (!d) return bulunamadi("DOI biçimi geçersiz (10.xxxx/... olmalı).");
-    return sonla(await doiIle(f, d), "doi", ek, "Bu DOI Crossref kataloğunda bulunamadı.");
+    return sonla(await doiIle(f, d, iz), "doi", ek, bulunamadiNedeni("Bu DOI", ["Crossref"], iz));
   }
   if (k.isbn) {
     const i = isbnTemizle(k.isbn);
     if (!i) return bulunamadi("ISBN geçersiz (sağlama basamağı tutmuyor).");
     return sonla(
-      await isbnIle(f, i),
+      await isbnIle(f, i, iz),
       "isbn",
       { ...ek, tur: k.tur ?? "kitap" },
-      "Bu ISBN Open Library ve Google Books'ta bulunamadı.",
+      bulunamadiNedeni("Bu ISBN", ["Open Library", "Google Books"], iz),
     );
   }
-  const b = await baslikIle(f, k.baslik ?? "", k.yazar ?? "", ek);
+  const b = await baslikIle(f, k.baslik ?? "", k.yazar ?? "", ek, iz);
+  const tek = b.aranan.length === 1;
   return sonla(
     b.k,
     "baslik_yazar",
     ek,
-    b.googleUlasilamadi
-      ? "Bu başlık ve yazarla (tam soyad, verildiyse tür ve yıl) eşleşen eser Crossref ve Open Library kataloglarında bulunamadı; Google Books'a ulaşılamadı (kota ya da bağlantı sorunu), orada aranamadı. Daha sonra yeniden deneyin ya da ISBN ile arayın."
-      : b.aranan.length === 1
-        ? "Bu başlık ve yazarla (tam soyad, tür ve verildiyse yıl) eşleşen eser Crossref kataloğunda bulunamadı. Makale ve kitap bölümü yalnız Crossref'te aranır."
-        : "Bu başlık ve yazarla (tam soyad, verildiyse tür ve yıl) eşleşen eser Crossref, Open Library ve Google Books kataloglarında bulunamadı. Türkçe kitapların çoğu bu kataloglarda yoktur.",
+    bulunamadiNedeni(
+      `Bu başlık ve yazarla (tam soyad, ${tek ? "tür ve verildiyse yıl" : "verildiyse tür ve yıl"}) eşleşen eser`,
+      b.aranan,
+      iz,
+      tek ? "Makale ve kitap bölümü yalnız Crossref'te aranır." : "Türkçe kitapların çoğu bu kataloglarda yoktur.",
+    ),
   );
 }
 

@@ -3,6 +3,7 @@
 
 import type { Metadata } from "next";
 import Link from "next/link";
+import { demoAcikMi } from "../../../demo/yonlendirme.ts";
 import { barindirmaAcik } from "../../../site/barindirma.ts";
 import { YapisalVeri } from "../../../site/bilesenler.tsx";
 import { DurumEtiketi } from "../../../site/durum-etiketi.tsx";
@@ -10,6 +11,7 @@ import { GORSELLER, Gorsel } from "../../../site/gorsel.tsx";
 import { DEPO_ADRESI, gecerliDurum, type PROJE_DURUM_ADI, PROJE_GRUPLARI, SAYFALAR } from "../../../site/icerik.ts";
 import { PlatformDurumu } from "../../../site/platform-durumu.tsx";
 import { sayfaUstVerisi } from "../../../site/yapisal.ts";
+import { ORNEK_VERI } from "../../../veri/kip.ts";
 
 export const metadata: Metadata = sayfaUstVerisi(SAYFALAR.proje);
 
@@ -23,6 +25,7 @@ const ANLAMLAR: { durum: keyof typeof PROJE_DURUM_ADI; anlam: string }[] = [
 
 export default function Proje() {
   const barindirma = barindirmaAcik();
+  const demo = ORNEK_VERI || demoAcikMi(process.env);
   return (
     <>
       <YapisalVeri sayfa={SAYFALAR.proje} />
@@ -95,7 +98,7 @@ export default function Proje() {
               <p className="mt-2 text-lg text-soluk">{g.not}</p>
               <ul className="mt-5 border-b border-cizgi">
                 {g.sayfalar.map((s) => {
-                  const { durum, not } = gecerliDurum(s, barindirma);
+                  const { durum, not } = gecerliDurum(s, barindirma, demo);
                   return (
                     <li key={s.yol} data-proje-sayfasi={s.yol} className="border-t border-cizgi py-4">
                       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">

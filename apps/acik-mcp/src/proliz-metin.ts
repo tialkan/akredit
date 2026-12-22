@@ -124,8 +124,54 @@ const sayiOku = (s: string | undefined): number | null => {
 };
 const hucreler = (s: string) => s.split("\t").map((x) => x.replace(/\s+/gu, " ").trim());
 
-/** Proliz düz metnini bölüm bölüm okur. */
-export function prolizMetniCoz(girdi: string): ProlizMetinSonucu {
+/** Künye listesine bölme: satır, "; " ve baştaki madde imi ("1.", "[2]", "-"). */
+const kunyeleriBol = (deger: string) =>
+  deger
+    .split(/\n|;\s+(?=\S)/u)
+    .map((x) => x.replace(/^\s*(\[\d+\]|\d{1,2}[.)-]|[-•*–])\s*/u, "").trim())
+    .filter((x) => x.length >= 5);
+
+/**
+ * "Ders Kaynakları > Kaynaklar" değerini metinden çıkarıp künye listesine ayırır (inceleme 2026-12, review/1).
+ * Kişisel veri denetimi künye alanını ayrı kuralla değerlendirir: tiresiz ISBN-10 (`0133761312`) ya da 9-11 haneli
+ * sayı genel metinde "öğrenci numarası" sayılıp bütün sayfayı reddettiriyordu; HTML yolunda künye zaten ayrılıyordu.
+ * "Kaynaklar" etiketi metinde kalır (değeri boş); değerin devam satırları da çıkarılır. Başka hiçbir şey değişmez.
+ */
+export function prolizKaynaklariAyir(girdi: string): { metin: string; kaynaklar: string[] } {
+  const cikti: string[] = [];
+  const toplanan: string[] = [];
+  let bolum: ProlizBolum | null = null;
+  let kaynakta = false;
+  for (const ham of girdi.split(/\r?\n/u)) {
+    const b = baslikMi(ham);
+    if (b || /^\s*katkı düzeyi\s*:/iu.test(ham)) {
+      bolum = b;
+      kaynakta = false;
+      cikti.push(ham);
+      continue;
+    }
+    if (bolum === "kaynak") {
+      const sekmeli = ham.includes("\t");
+      const [ilk = "", ...kalan] = hucreler(ham);
+      const etiket = sekmeli ? ilk : ham.trim();
+      if (sekmeli || ETIKET_KUMESI.has(kucuk(ham))) kaynakta = kucuk(etiket) === "kaynaklar";
+      if (kaynakta) {
+        if (sekmeli && kucuk(ilk) === "kaynaklar") {
+          cikti.push(ilk);
+          toplanan.push(kalan.join(" ").trim());
+        } else if (!(ETIKET_KUMESI.has(kucuk(ham)) && kucuk(ham) === "kaynaklar")) toplanan.push(ham.trim());
+        else cikti.push(ham);
+        continue;
+      }
+    }
+    cikti.push(ham);
+  }
+  const deger = toplanan.filter((x) => !bosDeger(x)).join("\n");
+  return { metin: cikti.join("\n"), kaynaklar: kunyeleriBol(deger) };
+}
+
+/** Proliz düz metnini bölüm bölüm okur. `ekKaynaklar`: önceden ayrılmış künyeler (prolizKaynaklariAyir), başa eklenir. */
+export function prolizMetniCoz(girdi: string, ekKaynaklar: readonly string[] = []): ProlizMetinSonucu {
   const bolumler = new Map<ProlizBolum, string[]>();
   let aktif: string[] | null = null;
   for (const ham of girdi.split(/\r?\n/u)) {
@@ -208,10 +254,7 @@ export function prolizMetniCoz(girdi: string): ProlizMetinSonucu {
   const yetkililer = ["Dersin Koordinatörü", "Dersi Verenler", "Dersin Yardımcıları"]
     .filter((e) => al(e))
     .map((rol) => ({ rol, deger: al(rol).replace(/\n/gu, ", ") }));
-  const kaynaklar = al("Kaynaklar")
-    .split(/\n|;\s+(?=\S)/u)
-    .map((x) => x.replace(/^\s*(\[\d+\]|\d{1,2}[.)-]|[-•*–])\s*/u, "").trim())
-    .filter((x) => x.length >= 5);
+  const kaynaklar = [...ekKaynaklar, ...kunyeleriBol(al("Kaynaklar"))];
 
   // Tablo bölümleri: başlık satırı (rakamsız) atlanır, "Toplam" satırı sayılmaz.
   const tabloSatirlari = (b: ProlizBolum) =>

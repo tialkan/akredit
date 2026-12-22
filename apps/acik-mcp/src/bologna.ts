@@ -23,7 +23,7 @@ import { z } from "zod";
 import { GENEL_ALAN_ADLARI, genelAyikla, genelAyristir, ingilizceAlanVar, prolizMetniMi } from "./genel-ayristir.ts";
 import { kaynakImzasiDogru } from "./kaynak-dogrula.ts";
 import { girisBilgisiAyikla } from "./kisisel-veri.ts";
-import { prolizMetniCoz, prolizSayfaMetniMi } from "./proliz-metin.ts";
+import { prolizKaynaklariAyir, prolizMetniCoz, prolizSayfaMetniMi } from "./proliz-metin.ts";
 import {
   type AcikArac,
   type AracBaglami,
@@ -1118,13 +1118,36 @@ export function prolizMi(html: string): boolean {
 }
 
 /**
+ * `html.replace(/<tr\b[\s\S]*?<\/tr>/giu, f)` ile aynı sonuç, doğrusal sürede (inceleme 2026-12: kapanmayan çok
+ * sayıda `<tr` her başlangıçta metnin sonuna kadar taranıyordu). Küçültme yalnız ASCII'dir: "İ" konum kaydırmaz.
+ */
+export function satirlariDegistir(html: string, f: (tr: string) => string): string {
+  const kucuk = html.replace(/[A-Z]/g, (c) => c.toLowerCase());
+  const kelime = (c: number) => (c >= 48 && c <= 57) || (c >= 97 && c <= 122) || c === 95;
+  let cikti = "";
+  let parca = 0;
+  let ara = 0;
+  for (;;) {
+    let i = kucuk.indexOf("<tr", ara);
+    while (i >= 0 && kelime(kucuk.charCodeAt(i + 3))) i = kucuk.indexOf("<tr", i + 1);
+    if (i < 0) break;
+    const c = kucuk.indexOf("</tr>", i + 3);
+    if (c < 0) break; // Sonrasında kapanış yoksa sonraki hiçbir <tr de eşleşmez.
+    cikti += html.slice(parca, i) + f(html.slice(i, c + 5));
+    parca = c + 5;
+    ara = c + 5;
+  }
+  return cikti + html.slice(parca);
+}
+
+/**
  * Yapıştırılan HTML'den görev satırlarını (Dersi Verenler, Yardımcılar, Koordinatör) yetkililer listesine, kaynak
  * satırlarını künye listesine ayırır. Değerler olduğu gibi korunur; hiçbir şey atılmaz.
  */
 export function bolognaSatirAyikla(html: string): { html: string; yetkililer: Yetkili[]; kaynaklar: string[] } {
   const yetkililer: Yetkili[] = [];
   const kaynaklar: string[] = [];
-  const h = html.replace(/<tr\b[\s\S]*?<\/tr>/giu, (tr) => {
+  const h = satirlariDegistir(html, (tr) => {
     const hucreler = [...tr.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/giu)].map((m) => m[1] ?? "");
     const etiket = hucreler[0] ? hucreMetni(hucreler[0]) : "";
     if (YETKILI_SATIRI.test(etiket) && hucreler.length > 1) {
@@ -1180,18 +1203,22 @@ export function ayristirOnAyikla(g: unknown): { girdi: unknown; atilan: string[]
       ...ek,
     };
   // Proliz ders sayfasının düz metni: bölüm bölüm ayrıştırıcı ham metni okur (görev ve kaynak satırları dahil).
-  if (prolizSayfaMetniMi(giris.metin))
+  // Künye değeri metinden künye alanına taşınır: kişisel veri denetimi onu künye kuralıyla değerlendirir.
+  if (prolizSayfaMetniMi(giris.metin)) {
+    const ayrik = prolizKaynaklariAyir(giris.metin);
+    const kaynaklar = [...onceki, ...ayrik.kaynaklar];
     return {
       girdi: {
         ...kalan,
         sayfaIpucu: { ...sayfaIpucu, prolizMetni: true },
-        metin: giris.metin,
-        ...(onceki.length ? { kaynaklar: onceki } : {}),
+        metin: ayrik.metin,
+        ...(kaynaklar.length ? { kaynaklar } : {}),
         ...(oncekiY.length ? { yetkililer: oncekiY } : {}),
       },
       atilan,
       ...ek,
     };
+  }
   // Proliz dışı: önce tablo satırları, sonra etiketli bölümler.
   const r = genelAyikla(satir.html);
   return {
@@ -1301,9 +1328,10 @@ function prolizMetniSonucu(
   ek: { kaynaklar: string[]; yetkililer: Yetkili[]; dersIpucu?: DersIpucu | undefined },
   b: AracBaglami,
 ) {
-  const p = prolizMetniCoz(ham);
+  // Ön ayıklamanın metinden ayırdığı künyeler (ek.kaynaklar) "bulunan" hesabına da girsin diye ayrıştırıcıya verilir.
+  const p = prolizMetniCoz(ham, ek.kaynaklar);
   const d = p.ders;
-  const kaynaklar = [...ek.kaynaklar, ...p.kaynaklar];
+  const kaynaklar = p.kaynaklar;
   const yetkililer = [...ek.yetkililer, ...p.yetkililer];
   const t = ipucuIleTamamla(d, ek.dersIpucu);
   // 0+0+0 kayıt yok demektir: sayfadaki ya da ipucundaki sıfırdan büyük T+U+L kullanılır, yoksa alan boş kalır.
@@ -1398,7 +1426,10 @@ const ayristirAraci = arac({
       .optional()
       .describe("Sayfanın HTML kaynağı ya da sayfadan kopyalanan metin (Ctrl+A, Ctrl+C)"),
     metin: z.string().min(20).max(400_000).optional().describe("Sayfadan kopyalanan düz metin; html yerine"),
-    kaynaklar: z.array(z.string().max(600)).max(30).optional().describe("Ayrıca verilen künyeler"),
+    // Sayfadan ayıklanan künyeler buraya gelir; sayfadaki metin kısaltılmaz (inceleme 2026-12, review/1: 600
+    // karakteri aşan tek künye bütün çağrıyı düşürüyordu). Denetim girdisinin 600 sınırını aşan künyede denetim
+    // dönmez ve bologna_denetle önerilir (aşağıda).
+    kaynaklar: z.array(z.string().max(2000)).max(60).optional().describe("Ayrıca verilen künyeler"),
     yetkililer: z.array(YetkiliSemasi).max(20).optional().describe("Sayfadaki görev satırları, olduğu gibi"),
     tur: z.enum(["otomatik", "ders", "program_ciktilari"]).default("otomatik"),
     dersIpucu: z
@@ -1877,7 +1908,9 @@ export function obsKarsilastir(g: {
   const sayfa = sadeMetin(g.geriOkunan.metin);
   const nedenler: string[] = [];
   const kod = sadeMetin(g.dersKodu);
-  if (g.geriOkunan.dersKodu !== undefined && sadeMetin(g.geriOkunan.dersKodu) !== kod)
+  if (kodBilinmiyor(g.dersKodu))
+    nedenler.push("Ders kodu bilinmiyor (yer tutucu); hangi derse yazıldığı doğrulanamaz.");
+  else if (g.geriOkunan.dersKodu !== undefined && sadeMetin(g.geriOkunan.dersKodu) !== kod)
     nedenler.push(`Geri okunan sayfanın ders kodu (${g.geriOkunan.dersKodu}) beklenenden (${g.dersKodu}) farklı.`);
   else if (!sayfa.includes(kod)) nedenler.push(`Geri okunan sayfada ders kodu (${g.dersKodu}) görünmüyor.`);
   if (g.donem) {
@@ -1985,6 +2018,16 @@ export function degerlendirmeTeyitli(a: {
 }
 
 /** Peşin onay varken yazma adımı: durak yok, sonda tek rapor. */
+/**
+ * Kod bulunamayınca ders verisinde yer tutucu (ayrıştırma ve denetim için). OBS'ye yazmada kullanılmaz: "ders"
+ * sözcüğü her Bologna sayfasında geçtiği için yanlış derse yazma koruması (obs_karsilastir) bununla hep geçerdi
+ * (inceleme 2026-12, review/1). Kod bilinmiyorsa yazma paketi kodsuz döner ve yazma durdurulur.
+ */
+export const KOD_YER_TUTUCU = "DERS";
+const kodBilinmiyor = (kod: string | undefined) => !kod?.trim() || kod.trim().toUpperCase() === KOD_YER_TUTUCU;
+const KOD_BILINMIYOR_ADIMI =
+  "OBS'ye yazmayın: dersin kodu bilinmiyor, kod olmadan yanlış derse yazma koruması çalışmaz. Ders listesindeki kodu (obs_ders_listesi) dersIpucu ile verip sayfayı bologna_ayristir ile yeniden ayrıştırın; sonra bu adımı yineleyin. Listede de kod yoksa hocaya dersin kodunu tek soruyla sorun.";
+
 const PESIN_ONAY_YAZMA =
   "Peşin onay var (pesinOnayKaydi): hocaya sormadan yalnız bu paketteki alanları OBS'ye yazın, Kaydet'e basın, sayfayı geri okuyup obs_karsilastir ile doğrulayın. yazilamayan ve kalanEksikler'i uydurmayın, boş bırakın. Başka ders kaldıysa sormadan ona geçin. Hepsi bitince TEK rapor: ders ders yazılan alanlar, 'EKSİK' bırakılanlar (değerlendirme yüzdesi, kaynak), geri okuma sonucu, ve 'Onaya Gönder'e siz basarsınız; itirazınız olan alanı OBS'de düzeltin ya da bana numarasını yazın.' dur/fark çıkarsa o derste durun, rapora yazın.";
 
@@ -2152,8 +2195,9 @@ const kopyaPaketi = ({
       yazilamayan,
       hesap,
       kalanEksikler,
+      ...(kodBilinmiyor(ders.kod) ? { kodBilinmiyor: true } : {}),
       obsKarsilastirGirdisi: {
-        ...(ders.kod ? { dersKodu: ders.kod } : {}),
+        ...(!kodBilinmiyor(ders.kod) ? { dersKodu: ders.kod } : {}),
         ...(ders.donem ? { donem: ders.donem } : {}),
         beklenen: numarali.map((x) => ({ alan: x.alan, deger: x.deger })),
       },
@@ -2183,6 +2227,8 @@ const kopyaPaketi = ({
             "Kalan eksikleri sormadan doldurmaya dönün (bologna_alan_rehberi, bologna_taslak_denetle); yalnız hocanın bilebileceği resmî bilgi (değerlendirme, kullanılan kaynak, T+U+L yoksa haftalık ders saatleri) eksikse onu TEK mesajda, numaralı sorun. Sonra degisiklikOzeti ile kayıt onayını aynı mesajda isteyin.",
         }
       : {}),
+    // Kod bilinmiyorsa peşin onay da olsa yazılmaz: en son ve en güçlü kural.
+    ...(kodBilinmiyor(ders.kod) ? { hocayaSimdiSor: false, sonrakiAdim: KOD_BILINMIYOR_ADIMI } : {}),
   };
 };
 
@@ -2335,7 +2381,11 @@ const topluOzetAraci = arac({
         paket: s.obsKarsilastirGirdisi,
       };
     });
-    const paketler = Object.fromEntries(satirlar.map((s) => [s.kod, s.paket]));
+    // Kodsuz derslerin paketi aynı anahtarda çakışmasın: kod bilinmiyorsa "kodsuz-<no>" (yazılmaz, aşağıda).
+    const paketler = Object.fromEntries(
+      satirlar.map((s) => [kodBilinmiyor(s.kod) ? `kodsuz-${s.no}` : s.kod, s.paket]),
+    );
+    const kodsuz = satirlar.filter((s) => kodBilinmiyor(s.kod));
     const tablo = satirlar.map(({ paket: _p, ...kalan }) => kalan);
     const sorunlu = satirlar.filter((s) => s.yazilamayan.length || s.kalanEksik);
     return {
@@ -2371,6 +2421,12 @@ const topluOzetAraci = arac({
       },
       kaynak: [KAYNAK_KURALLAR],
       ...(pesin ? { hocayaSimdiSor: false, sonrakiAdim: PESIN_ONAY_YAZMA } : {}),
+      // Kodu bilinmeyen ders yazılmaz (yanlış derse yazma koruması); öbür dersler yazılabilir.
+      ...(kodsuz.length
+        ? {
+            sonrakiAdim: `${kodsuz.map((s) => `${s.no}. dersin`).join(", ")} kodu bilinmiyor: bu dersleri OBS'ye yazmayın. ${KOD_BILINMIYOR_ADIMI} Öbür dersler için: ${pesin ? PESIN_ONAY_YAZMA : "tablo'yu gösterip tek onay alın."}`,
+          }
+        : {}),
     };
   },
 });
