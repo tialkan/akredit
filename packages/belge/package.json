@@ -14,9 +14,9 @@
   },
   "dependencies": {
     "@akredit/cekirdek": "workspace:*",
-    "docx": "^9.15.1",
+    "docx": "^9.18.0",
     "exceljs": "^4.4.0",
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "unpdf": "^1.9.1"
   }
 }
