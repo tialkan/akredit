@@ -124,7 +124,7 @@ bağımlılıklar değişmedi.
 
 | Yer | Hata |
 |---|---|
-| `packages/yz/src/guvence/kvkk.ts` (orkestratör) | Kişisel veri taramasında e-posta ve adres desenleri boşluksuz uzun metinde karesel süre alıyordu: 100 bin karakter ~7 sn; tarama canlı `/mcp`'de her ham girdiye yapıldığı için sunucuyu (ve aynı süreçteki siteyi) kilitleyebiliyordu. Uzunluk sınırı kondu (e-posta sınırları 64/253/63, sözcük 50); 200 bin karakter artık milisaniyeler. Olağan e-posta ve adres aynı yakalanıyor; başarım testi eklendi (yz 163 → 167). |
+| `packages/yz/src/guvence/kvkk.ts` (orkestratör) | Kişisel veri taramasında e-posta ve adres desenleri boşluksuz uzun metinde karesel süre alıyordu. Ölçüm (`maskele`, geliştirici makinesi): 25 bin karakter 710 ms, 50 bin karakter 3 sn; gövde sınırı 512 KB olduğu için tek istek dakikalarca sürebilirdi (çıkarım). Tarama canlı `/mcp`'de her ham girdiye yapıldığı için sunucuyu (ve aynı süreçteki siteyi) kilitleyebiliyordu. Uzunluk sınırı kondu (e-posta sınırları 64/253/63, sözcük 50). Gerçek yol (`kisiselVeriTurleri`, "tam" kapsam) ölçüldü: 500 bin karakter 136 ms, 10 KB base64 4 ms. Olağan e-posta ve adres aynı yakalanıyor; başarım testi eklendi (yz 163 → 167). |
 | `apps/acik-mcp/src/proliz-metin.ts`, `bologna.ts` | Denetim dönmediği hâlde "denetim hazır, `bologna_denetle`'yi çağırmayın" deniyordu. |
 | `apps/acik-mcp/src/bologna.ts` | Öğrenme çıktısı kodu sıra indeksinden alınıyordu; boş satırda katkı matrisi kayıyordu. Artık sayfadaki numara. |
 | `apps/acik-mcp/src/bologna.ts` | `dersIpucu` Proliz HTML ve genel ayrıştırıcıda okunmuyordu (kod "DERS" kalıyordu). |
@@ -174,23 +174,32 @@ ADR 0008'e olgusal not), "deterministik" sözü `kaynak_dogrula` için düzeltil
 9. Kişisel veri: e-posta satırının hemen altındaki adres maskelenmiyor. Adres deseninin önündeki sözcükler satır sonunu
    aşıp e-postayla çakışıyor, çakışmada önce başlayan kalıyor (`kvkk.ts` ADRES, `\s+` yerine satır içi boşluk). Eski
    davranış; düzeltme gizliliği artırır ama maskeleme çıktısını değiştirir. (orkestratör)
-10. Künye şeması sunucunun kendi çıkardığı uzun künyeye takılıyor; hata iletisi İngilizce zod metni. (review/1)
-11. `kaynak_dogrula`: Crossref ya da Open Library çökünce de "bulunamadı" deniyor (kanıtsız iddia). (review/1)
-12. CLI Türkçe karakter denetimi "devamını, notlarının, incelenmesi"yi hata sayıyor. Düzeltme `cekirdek/taslak.ts`,
+10. Yeni e-posta sınırının yan etkisi: yerel kısmı 64 karakterden uzun (geçersiz) bir e-postanın yalnız son 64
+    karakteri maskelenir, baş kısmı açıkta kalır. Gerçek adreste olmaz; istenirse ön sınır da eklenebilir. (orkestratör)
+11. Künye şeması sunucunun kendi çıkardığı uzun künyeye takılıyor; hata iletisi İngilizce zod metni. (review/1)
+12. `kaynak_dogrula`: Crossref ya da Open Library çökünce de "bulunamadı" deniyor (kanıtsız iddia). (review/1)
+13. CLI Türkçe karakter denetimi "devamını, notlarının, incelenmesi"yi hata sayıyor. Düzeltme `cekirdek/taslak.ts`,
     `apps/cli/lib/bologna-taslak.mjs` ve eşdeğerlik testinin birlikte değişmesini, yani CLI çıktısının değişmesini ister. (review/3)
-13. Kurum demosunun `/proje` durumu `AKREDIT_BARINDIRMA`'ya bağlı, demo ise `AKREDIT_DEMO`'ya; sayfa koşulsuz "Askıda". (review/2, 3, 6)
-14. Ana sayfa SSS "ücretli plan (aylık 20 dolar) gerekir", MCP rehberi "ücretsiz planda tek bağdaştırıcı eklenebilir"
+14. Kurum demosunun `/proje` durumu `AKREDIT_BARINDIRMA`'ya bağlı, demo ise `AKREDIT_DEMO`'ya; sayfa koşulsuz "Askıda". (review/2, 3, 6)
+15. Ana sayfa SSS "ücretli plan (aylık 20 dolar) gerekir", MCP rehberi "ücretsiz planda tek bağdaştırıcı eklenebilir"
     diyor. Hangisi doğru, DOĞRULANMADI. (review/2, 6)
-15. Codex kurulum yolu: site "Ayarlar › Eklentiler" diyor, `kurulum_yardimi` yalnız ChatGPT web yolunu anlatıyor. (review/1, 6)
-16. Sekiz sayfa görseli telefonda üçünde (`/cerceveler`, `/yol-haritasi`, `/yapay-zeka`) ilk ekranda değil ama öncelikli
+16. Codex kurulum yolu: site "Ayarlar › Eklentiler" diyor, `kurulum_yardimi` yalnız ChatGPT web yolunu anlatıyor. (review/1, 6)
+17. Sekiz sayfa görseli telefonda üçünde (`/cerceveler`, `/yol-haritasi`, `/yapay-zeka`) ilk ekranda değil ama öncelikli
     iniyor; telefonlar hep 1280'lik kopyayı alıyor. Öneri: o üçünde öncelik kalksın, 960'lık ara kopya. (review/2)
-17. Çağrılmayan görseller (~425 KB): `ankara-{amfi,avlu,arsiv}.webp` asılları, `tasarim/paylasim.webp`. Öneri: silinsin. (review/2, 5)
-18. npm yayını CI'ı beklemiyor ve gömülü paketlerin testini koşmuyor; `verify:canli`'da `@akredit/yetki` yok. (review/5)
-19. Yayındaki işçi imajı (`infra/uretim`) CI'da taranmıyor; CI `infra/gelistirme`'yi tarıyor. (review/5)
-20. `CLAUDE.md` ilke 7 "maskelenmeden gönderilmez" diyor; kod ve site "izin yoksa hiç gönderilmez". İlke metni sıkılaşmalı. (review/5, 6)
-21. `/panel/onaylar` ağır (42 kart tek istemci bileşeni, açılışta iki ek çizim); gerçek veri derlemesinde de istemci
+18. Çağrılmayan görseller (~425 KB): `ankara-{amfi,avlu,arsiv}.webp` asılları, `tasarim/paylasim.webp`. Öneri: silinsin. (review/2, 5)
+19. npm yayını CI'ı beklemiyor ve gömülü paketlerin testini koşmuyor; `verify:canli`'da `@akredit/yetki` yok. (review/5)
+20. Yayındaki işçi imajı (`infra/uretim`) CI'da taranmıyor; CI `infra/gelistirme`'yi tarıyor. (review/5)
+21. `CLAUDE.md` ilke 7 "maskelenmeden gönderilmez" diyor; kod ve site "izin yoksa hiç gönderilmez". İlke metni sıkılaşmalı. (review/5, 6)
+22. `/panel/onaylar` ağır (42 kart tek istemci bileşeni, açılışta iki ek çizim); gerçek veri derlemesinde de istemci
     paketi örnek veri setini taşıyor. Askıdaki kod; öneriler review/3'te.
-22. `plan.md` kilometre taşları askıdan önceki takvimi gösteriyor (M2 "2026-12 sonu pilot hazır"). (review/5)
+23. `plan.md` kilometre taşları askıdan önceki takvimi gösteriyor (M2 "2026-12 sonu pilot hazır"). (review/5)
+
+24. **Dependabot: 23 açık uyarı (1 kritik, 3 yüksek), altı Dependabot PR'ı birleştirilmeyi bekliyor; #19 CI'ı yeşil.**
+    İlk turun 17. kararı ("Dependabot ile kapanır") PR'lar birleştirilmediği için işlemiyor. Canlı yola etkisi
+    (orkestratör, `pnpm why -r`): kritik `vite` yalnız test aracı (vitest), geliştirme sunucusu açılmıyor; `cross-spawn`
+    MCP SDK'sının süreç başlatan istemci parçasından, açık yalnız Windows'ta ve sunucu süreç başlatmıyor; `unzipper`
+    `exceljs` üzerinden `@akredit/belge`'de, XLSX bellekte okunuyor (diske açılmıyor), web'de yalnız askıdaki panel
+    yolunda. Üçü de canlı hocaya düşük risk; yine de PR'ların birleştirilmesi kurucu işi.
 
 **Düşük** (parça dosyalarında): ağırlıklar 0 iken yanıltıcı bulgu iletisi, ISO tarihte çift dil bulgusu, servis ve
 işçide aynı milisaniye sıralama varsayımı, SHA'sız üç çerçeve kaydı, kullanılmayan `@fontsource/oswald` ve `Iskelet`,
@@ -204,6 +213,10 @@ yorumlarının 12.11 sonrası metni kapsamaması, iki ayrı Proliz düz metin al
 - Testler: paketler 1.306 (`yz` 163 → 167, öbürleri aynı), `acik-mcp` 162 (149'dan; 13 yeni), `web` 398, `isci` 70,
   `mcp` 23; `cli` 38 (3. alan, `node --test`). Hiçbir test silinmedi, atlanmadı, beklentisi gevşetilmedi.
 - `servis` testi bu kez tam koşuda da geçti (kararsızlığın nedeni giderildi).
-- e2e yerelde koşmaz; `workers: 1`, yeni yedi `/belgeler` sayfası ve 404 ön yüklemesinin kalkması CI'da sınanacak.
+- CI (`8dbaf46`): yeşil. Uçtan uca 270 test geçti; `/` ve `/panel/onaylar` performans bütçeleri geçti (önceki
+  kırmızının nedeni olan eşzamanlı ölçüm `workers: 1` ile giderildi); yeni eklenen yedi `/belgeler` sayfası klavye,
+  ekran okuyucu ve erişilebilirlik taramalarından geçti. CodeQL, imaj yayını ve npm iş akışı (sürüm aynı, yayın yok) yeşil.
+- Canlı dağıtım: `8dbaf46` main'de ama 22.12.2026 akşamı canlı hâlâ `03a4f4e`'te. Coolify paneli (coolify.modelbes.com)
+  Cloudflare 522 / zaman aşımı veriyor; dağıtım başlamadı. Site ve `/mcp` eski sürümle çalışmayı sürdürüyor.
 - `apps/acik-mcp` sürümü 0.8.2'de bırakıldı: MCP davranışı değişti (6 hata düzeltmesi), yeni sürüm npm'e kendiliğinden
   yayınlanacağı için kararı kurucuya bırakıldı. Canlı `/mcp` her dağıtımda depodaki kodla çalışır; npm paketi 0.8.2'de kalır.

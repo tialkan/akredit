@@ -125,8 +125,9 @@ describe("sabit hat telefonu (İP-27, inceleme dalga 1 #5)", () => {
 });
 
 describe("başarım: boşluksuz uzun metin (inceleme 2026-12)", () => {
-  // Önceden EPOSTA ve ADRES desenlerinde sınırsız `+` boşluksuz metinde karesel süre alıyordu: 10.000 karakter
-  // ~70 ms, 100.000 karakter ~7 sn (ölçüm 22.12.2026). Sınırlı desenle 100.000 karakter ~25 ms. Eşik bilerek geniş:
+  // Önceden EPOSTA ve ADRES desenlerinde sınırsız `+` boşluksuz metinde karesel süre alıyordu. Ölçüm (22.12.2026,
+  // geliştirici makinesi, maskele): 10.000 karakter 115 ms, 25.000 karakter 710 ms, 50.000 karakter 3 sn. Sınırlı
+  // desenle 50.000 karakter 13 ms, 200.000 karakter ~50 ms. Eşik bilerek geniş:
   // yük altındaki CI'da da kararlı kalsın, karesel davranışa dönüşü ise (saniyeler) kesin yakalasın.
   it.each([
     ["harf", "a".repeat(200_000)],
