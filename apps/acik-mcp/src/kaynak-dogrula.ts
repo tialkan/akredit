@@ -473,14 +473,18 @@ async function isbnIle(f: typeof fetch, isbn: string): Promise<Dogrulanmis | nul
 
 /**
  * Başlık+yazar araması. Sıra: Crossref (makale), Open Library (kitap), Google Books (son çare).
- * Google'a ulaşılamazsa (kota, HTTP hatası) o katalog atlanır ve bu durum bildirilir.
+ * Google'a ulaşılamazsa (kota, HTTP hatası) o katalog atlanır ve bu durum bildirilir. Makale ya da kitap bölümü
+ * aranırken kitap katalogları (Open Library, Google Books) sorulmaz: oradan gelen kayıt hep "kitap"tır, tür
+ * denetiminden geçemez (Google'ın kıt anahtarsız kotası boşa gitmesin). aranan, gerçekten sorulan kataloglardır.
  */
 async function baslikIle(
   f: typeof fetch,
   baslik: string,
   yazar: string,
   s: { tur?: AranTur | undefined; yil?: number | undefined },
-): Promise<{ k: Dogrulanmis | null; googleUlasilamadi: boolean }> {
+): Promise<{ k: Dogrulanmis | null; googleUlasilamadi: boolean; aranan: Dogrulanmis["katalog"][] }> {
+  const kitapAranir = s.tur === undefined || s.tur === "kitap" || s.tur === "herhangi";
+  const aranan: Dogrulanmis["katalog"][] = kitapAranir ? ["Crossref", "Open Library", "Google Books"] : ["Crossref"];
   const uygun = (k: Dogrulanmis) =>
     baslikEslesir(baslik, k.baslik) && yazarEslesir(yazar, k.yazarlar) && ekDenetim(k, s) === null;
   const cr = new URL(CROSSREF);
@@ -491,35 +495,34 @@ async function baslikIle(
   if (cy.success)
     for (const e of cy.data.message.items) {
       const k = crossrefKunye(e);
-      if (k && uygun(k)) return { k, googleUlasilamadi: false };
+      if (k && uygun(k)) return { k, googleUlasilamadi: false, aranan };
     }
-  if (s.tur === undefined || s.tur === "kitap" || s.tur === "herhangi") {
-    const ol = new URL(OPENLIBRARY_ARAMA);
-    ol.searchParams.set("title", baslik);
-    ol.searchParams.set("author", yazar);
-    ol.searchParams.set("limit", "10");
-    ol.searchParams.set("fields", "key,title,author_name,publish_year,publisher,isbn");
-    const oy = OpenLibraryAramaYanit.safeParse(await getir(f, ol));
-    if (oy.success)
-      for (const d of oy.data.docs ?? []) {
-        // Yıl verildiyse kaydın baskı yılları (publish_year) arasında geçmeli; ilk yayın yılı tek başına yetmez.
-        // Yıl verilmediyse künyeye yıl yazılmaz (hangi baskı olduğu bilinmez).
-        const yil = s.yil !== undefined && (d.publish_year ?? []).includes(s.yil) ? s.yil : undefined;
-        if (s.yil !== undefined && yil === undefined) continue;
-        const k = kur(
-          {
-            tur: "kitap",
-            yazarlar: d.author_name ?? [],
-            baslik: d.title,
-            ...(yil ? { yil } : {}),
-            ...(d.publisher?.length === 1 && d.publisher[0] ? { yayinevi: d.publisher[0] } : {}),
-          },
-          `https://openlibrary.org${d.key}`,
-          "Open Library",
-        );
-        if (uygun(k)) return { k, googleUlasilamadi: false };
-      }
-  }
+  if (!kitapAranir) return { k: null, googleUlasilamadi: false, aranan };
+  const ol = new URL(OPENLIBRARY_ARAMA);
+  ol.searchParams.set("title", baslik);
+  ol.searchParams.set("author", yazar);
+  ol.searchParams.set("limit", "10");
+  ol.searchParams.set("fields", "key,title,author_name,publish_year,publisher,isbn");
+  const oy = OpenLibraryAramaYanit.safeParse(await getir(f, ol));
+  if (oy.success)
+    for (const d of oy.data.docs ?? []) {
+      // Yıl verildiyse kaydın baskı yılları (publish_year) arasında geçmeli; ilk yayın yılı tek başına yetmez.
+      // Yıl verilmediyse künyeye yıl yazılmaz (hangi baskı olduğu bilinmez).
+      const yil = s.yil !== undefined && (d.publish_year ?? []).includes(s.yil) ? s.yil : undefined;
+      if (s.yil !== undefined && yil === undefined) continue;
+      const k = kur(
+        {
+          tur: "kitap",
+          yazarlar: d.author_name ?? [],
+          baslik: d.title,
+          ...(yil ? { yil } : {}),
+          ...(d.publisher?.length === 1 && d.publisher[0] ? { yayinevi: d.publisher[0] } : {}),
+        },
+        `https://openlibrary.org${d.key}`,
+        "Open Library",
+      );
+      if (uygun(k)) return { k, googleUlasilamadi: false, aranan };
+    }
   let googleUlasilamadi = false;
   const g = new URL(GOOGLE);
   g.searchParams.set("q", `intitle:${baslik} inauthor:${yazar}`);
@@ -532,9 +535,9 @@ async function baslikIle(
   if (gy.success)
     for (const x of gy.data.items ?? []) {
       const k = googleKunye(x);
-      if (baslikEslesir(baslik, x.volumeInfo.title) && uygun(k)) return { k, googleUlasilamadi: false };
+      if (baslikEslesir(baslik, x.volumeInfo.title) && uygun(k)) return { k, googleUlasilamadi: false, aranan };
     }
-  return { k: null, googleUlasilamadi };
+  return { k: null, googleUlasilamadi, aranan };
 }
 
 const KaynakSorgusu = z
@@ -579,7 +582,9 @@ export async function kaynakDogrula(f: typeof fetch, k: KaynakSorgusuT): Promise
     ek,
     b.googleUlasilamadi
       ? "Bu başlık ve yazarla (tam soyad, verildiyse tür ve yıl) eşleşen eser Crossref ve Open Library kataloglarında bulunamadı; Google Books'a ulaşılamadı (kota ya da bağlantı sorunu), orada aranamadı. Daha sonra yeniden deneyin ya da ISBN ile arayın."
-      : "Bu başlık ve yazarla (tam soyad, verildiyse tür ve yıl) eşleşen eser Crossref, Open Library ve Google Books kataloglarında bulunamadı. Türkçe kitapların çoğu bu kataloglarda yoktur.",
+      : b.aranan.length === 1
+        ? "Bu başlık ve yazarla (tam soyad, tür ve verildiyse yıl) eşleşen eser Crossref kataloğunda bulunamadı. Makale ve kitap bölümü yalnız Crossref'te aranır."
+        : "Bu başlık ve yazarla (tam soyad, verildiyse tür ve yıl) eşleşen eser Crossref, Open Library ve Google Books kataloglarında bulunamadı. Türkçe kitapların çoğu bu kataloglarda yoktur.",
   );
 }
 

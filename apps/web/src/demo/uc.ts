@@ -11,7 +11,8 @@ import { KIMLIK_YOLU, type KimlikSunucusu } from "../kimlik/sunucu.ts";
 import { DemoHatasi, demoOturumuAc } from "./oturum.ts";
 import { DEMO_ROLLERI } from "./roller.ts";
 
-export const demoAcikMi = (ortam: Record<string, string | undefined>): boolean => ortam.AKREDIT_DEMO === "1";
+// Bayrak sunucu paketi çekmeyen `yonlendirme.ts`'te tanımlıdır; eski içe aktarmalar için buradan da verilir.
+export { demoAcikMi } from "./yonlendirme.ts";
 
 export interface DemoUcSecenekleri {
   /** IP başına: 6 oturum, sonra 10 dakikada bir. */
@@ -35,6 +36,13 @@ async function govdeOku(istek: Request): Promise<unknown> {
   }
 }
 
+/** Köken denetimi (CSRF): istek bu siteden ya da izinli bir kökenden gelmeli. Açma ve çıkış ucu aynı kuralı kullanır. */
+const kokenIzinli = (k: KimlikSunucusu, koken: string | null): koken is string =>
+  koken !== null && [new URL(k.ayar.temelAdres).origin, ...k.ayar.izinliKokenler].includes(koken);
+
+const kokenHatasi = () =>
+  Response.json({ hata: "İstek bu siteden gelmedi. Sayfayı yenileyip yeniden deneyin." }, { status: 403 });
+
 const hataSayfasi = (k: KimlikSunucusu, kod: string) =>
   new Response(null, {
     status: 303,
@@ -46,9 +54,7 @@ export function demoUcu(k: KimlikSunucusu, s: DemoUcSecenekleri = {}) {
   const genel = s.genel ?? new HizSiniri({ kapasite: 120, saniyede: 1 });
   return async (istek: Request): Promise<Response> => {
     const koken = istek.headers.get("origin");
-    const izinli = [new URL(k.ayar.temelAdres).origin, ...k.ayar.izinliKokenler];
-    if (!koken || !izinli.includes(koken))
-      return Response.json({ hata: "İstek bu siteden gelmedi. Sayfayı yenileyip yeniden deneyin." }, { status: 403 });
+    if (!kokenIzinli(k, koken)) return kokenHatasi();
     const ip = ipBasina.al(istemciIp(istek));
     const g = ip.izin ? genel.al("genel") : ip;
     if (!g.izin)
@@ -85,9 +91,7 @@ export function demoUcu(k: KimlikSunucusu, s: DemoUcSecenekleri = {}) {
 export function demoCikisUcu(k: KimlikSunucusu) {
   return async (istek: Request): Promise<Response> => {
     const koken = istek.headers.get("origin");
-    const izinli = [new URL(k.ayar.temelAdres).origin, ...k.ayar.izinliKokenler];
-    if (!koken || !izinli.includes(koken))
-      return Response.json({ hata: "İstek bu siteden gelmedi. Sayfayı yenileyip yeniden deneyin." }, { status: 403 });
+    if (!kokenIzinli(k, koken)) return kokenHatasi();
     const basliklar = new Headers({ "content-type": "application/json", origin: koken });
     const cerez = istek.headers.get("cookie");
     if (cerez) basliklar.set("cookie", cerez);

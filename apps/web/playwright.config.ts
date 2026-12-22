@@ -64,12 +64,16 @@ export default defineConfig({
       testMatch: /telefon\.spec\.ts/,
     },
     // Performans ölçümleri işlemciyi yavaşlattığı için öteki testlerle aynı anda koşarsa TBT gürültülenir.
-    // Bu yüzden diğer projeler bitince, tek çalışanda sırayla koşar (dosya içinde mode: "default").
+    // Bu yüzden diğer projeler bitince, tek çalışanda sırayla koşar. Dosya içindeki mode: "default" yalnız her
+    // describe'ı kendi içinde sıraya koyar; "yavaş 3G" ile bütçe describe'ları fullyParallel altında iki çalışana
+    // dağılıp aynı anda koşuyordu (CI 03a4f4e: /panel/onaylar TBT 314 > 300, 3G /panel/onaylar ile eşzamanlı).
+    // workers: 1 (proje düzeyi; kurulu Playwright 1.64.1 tip tanımında var) projeyi tek çalışana indirir; bütçe değişmez.
     {
       name: "performans",
       use: { ...devices["Desktop Chrome"] },
       testMatch: /performans\.spec\.ts/,
       dependencies: ["masaustu", "telefon"],
+      workers: 1,
     },
   ],
 });

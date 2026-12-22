@@ -1,6 +1,8 @@
 # Kontrol listesi denetimi
 
 Kaynak: [`kontrol-listesi.md`](kontrol-listesi.md). Tarih: 2026-10-28, dal `site/yeniden-tasarim`.
+
+> Güncelleme (2026-12-22): 25 ve 116. maddelerin kanıtındaki `og.png` bugün `apps/web/public/marka/og.jpg`. 120. maddedeki "Raster görsel sitede yok" 12.11.2026'dan beri geçerli değil. Bugün sitede WebP görseller var; en ve boyları verili, ilk ekran dışındakiler tembel yükleniyor, yani madde yine karşılanıyor ([`gorseller.md`](gorseller.md)).
 Durumlar: Karşılandı, Kısmen, Karşılanmadı, Kapsam dışı (bu depoda doğrulanamayan işletme ya da yayın sonrası iş).
 
 | Madde | Konu | Durum | Kanıt |
@@ -112,7 +114,7 @@ Durumlar: Karşılandı, Kısmen, Karşılanmadı, Kapsam dışı (bu depoda do�
 | 105 | Garanti dili yok: "Google'da birinci sıra", "tam uyum garantisi", "kesin sonuç". | Karşılandı | /sinirlar: garanti yok |
 | 106 | Reklam kısıtı olan mesleklerde (avukat, hekim, eczacı) ilgili düzenlemeye uy. | Kapsam dışı | Reklam kısıtlı meslek değil |
 | 107 | Yabancı dildeki hukuki metinde bağlayıcı sürüm belirtilsin. | Kapsam dışı | Yabancı dil metni yok |
-| 108 | Hukuki metinlerde sürüm ve güncelleme tarihi görünür. | Kısmen | SON_GUNCELLEME tarihi var; hukuk sayfalarında sürüm numarası yok |
+| 108 | Hukuki metinlerde sürüm ve güncelleme tarihi görünür. | Karşılanmadı | Hukuk sayfaları (`/kvkk`, `/gizlilik`, `/kosullar`) ne tarih ne sürüm gösterir; `SON_GUNCELLEME` (`site/icerik.ts`) yalnız site haritasının `lastModified` alanında kullanılır (2026-12-22'de düzeltildi; önceki kayıt "Kısmen") |
 | 109 | Her sayfaya özgün başlık ve açıklama | Karşılandı | site.test.ts özgün başlık ve açıklama |
 | 110 | Canonical her sayfada. | Karşılandı | site.test.ts canonical |
 | 111 | Site haritası tüm dilleri ve içerikleri kapsar, `lastModified` gerçek değişiklik tarihi. | Karşılandı | sitemap.ts, lastModified SON_GUNCELLEME |

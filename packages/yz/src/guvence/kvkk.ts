@@ -97,7 +97,9 @@ interface Bulgu {
 }
 
 const IBAN = /\bTR\d{2}(?:\s?[0-9A-Z]{4}){5}\s?\d{2}\b/giu;
-const EPOSTA = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}/gu;
+// Uzunluklar e-posta sınırlarıyla (yerel kısım 64, alan adı 253, üst alan 63) sınırlı: sınırsız `+`, boşluksuz uzun
+// metinde her başlangıçta sona kadar tarayıp karesel süre alıyordu (canlı /mcp'yi kilitleyebilirdi, inceleme 2026-12).
+const EPOSTA = /[\p{L}\p{N}._%+-]{1,64}@[\p{L}\p{N}.-]{1,253}\.\p{L}{2,63}/gu;
 // Cep (5xx), sabit hat (2xx-4xx alan kodu) ve 850 numaraları.
 const TELEFON = /(?<![\d+])(?:\+90[\s-]?|0[\s-]?)\(?(?:[2-5]\d{2}|850)\)?[\s-]?\d{3}[\s-]?\d{2}[\s-]?\d{2}(?!\d)/gu;
 const TCKN = /(?<!\d)\d{11}(?!\d)/gu;
@@ -109,8 +111,9 @@ const OGRENCI_NO_ETIKETLI =
 // Etiketsiz uzun sayı (8-12 hane): kimlik ya da öğrenci numarası olabilir; varsayılan olarak maskelenir.
 const UZUN_SAYI = /(?<![\p{L}\p{N}\-.,/])\d{8,12}(?![\p{L}\p{N}\-/]|[.,]\d)/gu;
 // Adres: sokak/cadde/mahalle sözcüğü, önündeki en çok üç sözcük ve satırın kalanı (en çok 100 karakter).
+// Sözcük uzunluğu 50 ile sınırlı: aynı karesel tarama nedeniyle (EPOSTA'ya bakın).
 const ADRES =
-  /(?:[\p{L}\d.'’-]+\s+){0,3}(?:Mahallesi|Mah\.|MAH\.|Caddesi|Cad\.|CAD\.|Sokağı|Sokak|Sok\.|SOK\.|Bulvarı|Blv\.|Apartmanı|Apt\.)[^\n]{0,100}/gu;
+  /(?:[\p{L}\d.'’-]{1,50}\s+){0,3}(?:Mahallesi|Mah\.|MAH\.|Caddesi|Cad\.|CAD\.|Sokağı|Sokak|Sok\.|SOK\.|Bulvarı|Blv\.|Apartmanı|Apt\.)[^\n]{0,100}/gu;
 // İmza alanı: "İmza:" etiketinden sonra satırın kalanı.
 const IMZA = /(?<=(?:İmza|İMZA|Imza|İmzası)\s*[:：]\s*)[^\s][^\n]*/gu;
 // "Adı Soyadı:" ve benzeri etiketten sonra gelen değer.

@@ -82,10 +82,7 @@ const BAGLAYICI: Record<Istemci, HamAdim[]> = {
       "Akredit'in yanında açık anahtar.",
       true,
     ],
-    [
-      "akredit yazın. Menü gelmezse Akredit araçlarıyla Bologna paketimi denetle yazın.",
-      "Odak menüsü: numaralı seçenekler.",
-    ],
+    ["akredit yazın. Menü gelmezse Akredit ile başlayalım yazın.", "Odak menüsü: numaralı seçenekler."],
   ],
   claude_masaustu: [
     ["Claude masaüstü uygulamasını açın ve oturum açın.", "claude.ai ile aynı görünüm."],
@@ -97,7 +94,7 @@ const BAGLAYICI: Record<Istemci, HamAdim[]> = {
       `+ Ekle, Özel bağdaştırıcı ekle (Add custom connector) ile ad Akredit, adres ${MCP_ADRESI} yazın; Devam et, sonra Oturum açma olmadan (No sign in) ile Ekle deyin.`,
       "Listede Akredit görünür.",
     ],
-    ["Yeni sohbette akredit yazın. Menü gelmezse Akredit araçlarıyla Bologna paketimi denetle yazın.", "Odak menüsü."],
+    ["Yeni sohbette akredit yazın. Menü gelmezse Akredit ile başlayalım yazın.", "Odak menüsü."],
   ],
   claude_chrome: [
     ["Önce Claude'a Akredit bağdaştırıcısını ekleyin (Claude web adımları).", "Sohbette Akredit açık."],
@@ -357,7 +354,7 @@ const ENGEL_ADIMLARI: Record<Engel, { ad: string; adimlar: HamAdim[]; yedek: boo
     ad: "Kaydet ya da Gönder",
     adimlar: [
       [
-        "Kaydet'e siz basarsınız; isterseniz asistan sizin açık izninizle (evet ya da bir kez hepsini kaydet) basar. Onaya Gönder düğmesine yalnız siz basarsınız.",
+        "Kaydet'e siz basarsınız; isterseniz asistan sizin açık izninizle basar: özetin altındaki 1 ya da 'kaydet' yanıtınızla, ya da baştan 'hepsini yap ve kaydet' dediyseniz. Onaya Gönder düğmesine yalnız siz basarsınız.",
         undefined,
       ],
       ["Basmadan önce alanları gözle denetleyin.", undefined],

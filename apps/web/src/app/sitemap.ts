@@ -3,7 +3,9 @@ import { SAYFALAR, SON_GUNCELLEME } from "../site/icerik.ts";
 import { tamAdres } from "../site/yapisal.ts";
 import { KILAVUZLAR } from "./(site)/belgeler/icerik.ts";
 
-// Askıdaki sayfa site haritasına girmez (ADR 0008): arama sonucunda çalışmayan bir hizmet öne çıkmasın.
+// Askıdaki hizmetin kendisi olan ekran (kurum demosu: canlıda oturum açılamaz) site haritasına girmez; arama
+// sonucunda çalışmayan bir ekran öne çıkmasın. Askıda etiketli tanıtım sayfaları (kurum açma, pilot vb.) durumunu
+// anlattığı için haritada kalır. Bu ayrım ADR 0008'de değil, bu dosyadadır.
 const HARITA_DISI = new Set(["/kurum-demosu"]);
 
 // lastModified: içeriğin son gerçek değişikliği (icerik.ts SON_GUNCELLEME); her derlemede değişmez.

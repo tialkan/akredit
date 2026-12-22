@@ -65,18 +65,19 @@ export type KimlikAyari = z.infer<typeof KimlikAyari>;
 
 /**
  * Coolify SERVICE_FQDN_* değişkeni bazen yalnız alan adını verir ("akredit.org"); şema tam adres ister. Şeması
- * yoksa https:// eklenir. Boşsa olduğu gibi kalır (şema açık hatayla reddeder).
+ * yoksa https:// eklenir (şema büyük harfle yazılmışsa da tanınır). Boşsa olduğu gibi kalır (şema açık hatayla
+ * reddeder). Adı `site/yapisal.ts` `tamAdres`'ten (yol → site adresi) ayırmak için farklıdır.
  */
-export function tamAdres(adres: string | undefined): string | undefined {
+export function semaliAdres(adres: string | undefined): string | undefined {
   const a = adres?.trim();
   if (!a) return a;
-  return /^https?:\/\//u.test(a) ? a : `https://${a}`;
+  return /^https?:\/\//iu.test(a) ? a : `https://${a}`;
 }
 
 /** Ortam değişkenlerinden ayar: AKREDIT_ADRES, AKREDIT_KIMLIK_GIZLI, AKREDIT_SSO (JSON). */
 export function ortamdanAyar(ortam: Record<string, string | undefined>): KimlikAyari {
   return KimlikAyari.parse({
-    temelAdres: tamAdres(ortam.AKREDIT_ADRES),
+    temelAdres: semaliAdres(ortam.AKREDIT_ADRES),
     gizli: ortam.AKREDIT_KIMLIK_GIZLI,
     uretim: ortam.NODE_ENV === "production",
     ssoSaglayicilari: ortam.AKREDIT_SSO ? JSON.parse(ortam.AKREDIT_SSO) : [],

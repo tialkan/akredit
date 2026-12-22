@@ -79,14 +79,19 @@ export function Gorsel({
   );
 }
 
-/** Bilgi sayfası başlığının yanındaki süs görseli (SayfaBasi gorsel). */
-export function SayfaGorseli({ gorsel }: { gorsel: GorselBilgisi }) {
-  return (
-    <Gorsel
-      gorsel={gorsel}
-      alt=""
-      boyutlar="(min-width: 64rem) 32rem, (min-width: 28rem) 28rem, calc(100vw - 2rem)"
-      oncelikli
-    />
-  );
+/** SayfaBasi'nın görsel sütunu: geniş ekranda en çok 32rem, dar ekranda en çok 28rem (max-w-md). */
+const SAYFA_BASI_BOYUTLARI = "(min-width: 64rem) 32rem, (min-width: 28rem) 28rem, calc(100vw - 2rem)";
+
+/**
+ * Bilgi sayfası başlığının yanındaki süs görseli (SayfaBasi gorsel). Başka bir sütunda duruyorsa (ör. MetinSayfasi)
+ * `boyutlar` o sütunun genişliğiyle verilir; yoksa tarayıcı küçük kopyayı seçip büyütür, görsel bulanıklaşır.
+ */
+export function SayfaGorseli({
+  gorsel,
+  boyutlar = SAYFA_BASI_BOYUTLARI,
+}: {
+  gorsel: GorselBilgisi;
+  boyutlar?: string;
+}) {
+  return <Gorsel gorsel={gorsel} alt="" boyutlar={boyutlar} oncelikli />;
 }

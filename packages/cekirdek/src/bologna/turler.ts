@@ -88,7 +88,7 @@ export function okunamadiMi(d: BolognaDersi): d is BolognaOkunamayanDers {
   return "hata" in d;
 }
 
-// ---------- Ders sayfası taslağı (OBS'ye yazılmadan önce K1-K12 denetiminden geçer) ----------
+// ---------- Ders sayfası taslağı (OBS'ye yazılmadan önce taslak denetiminden geçer: K2-K10, K12) ----------
 
 export interface IkiDilliMetin {
   tr: string;

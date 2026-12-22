@@ -16,8 +16,10 @@ export type ProlizBolum =
   | "konular"
   | "katki";
 
-/** Bölüm başlıkları; satırın tamamı (iki nokta ve sonrası hariç) eşleşir. */
-/** Başlıklar küçük harfle (tr) yazılır; satır da küçültülerek eşlenir ("İ" büyük-küçük eşlemesi için). */
+/**
+ * Bölüm başlıkları: satırın tamamı eşleşir ("Dersin Öğrenme Çıktıları"nda iki nokta ve sonrası da olabilir).
+ * Başlıklar küçük harfle (tr) yazılır; satır da küçültülerek eşlenir ("İ" büyük-küçük eşlemesi için).
+ */
 const BASLIKLAR: [RegExp, ProlizBolum][] = [
   [/^dersin ayrıntıları$/iu, "ayrinti"],
   [/^dersin detayları$/iu, "detay"],
@@ -63,7 +65,7 @@ function baslikMi(satir: string): ProlizBolum | null {
 }
 
 /** Sayfada yazan ama içi boş değer. */
-export const bosDeger = (s: string | undefined) => {
+const bosDeger = (s: string | undefined) => {
   const t = (s ?? "").replace(/\s+/gu, " ").trim();
   return !t || /^(veri yok|kayıt yok|yok kayıt)\.*$/iu.test(t) || /^[.\-–]+$/u.test(t);
 };
@@ -204,7 +206,7 @@ export function prolizMetniCoz(girdi: string): ProlizMetinSonucu {
   if (onKosul) bilgiler.onKosul = onKosul;
 
   const yetkililer = ["Dersin Koordinatörü", "Dersi Verenler", "Dersin Yardımcıları"]
-    .filter((e) => kv.has(kucuk(e)) && al(e))
+    .filter((e) => al(e))
     .map((rol) => ({ rol, deger: al(rol).replace(/\n/gu, ", ") }));
   const kaynaklar = al("Kaynaklar")
     .split(/\n|;\s+(?=\S)/u)
@@ -230,20 +232,23 @@ export function prolizMetniCoz(girdi: string): ProlizMetinSonucu {
     .filter((h) => h.length >= 2 && h[0] && /\d/u.test(h[1] ?? ""))
     .map((h) => ({ alan: h[0] ?? "", yuzde: sayiOku(h[1]) }));
 
+  // Numaralı satırlar sayfadaki numarasıyla okunur: boş ("Veri yok") satır atlanınca sonrakiler kaymaz.
   const numarali = (b: ProlizBolum) =>
     satirlar(b)
       .map(hucreler)
       .filter((h) => /^\d{1,2}$/u.test(h[0] ?? "") && h.slice(1).join(" ").trim())
-      .map((h) =>
-        h
+      .map((h) => ({
+        no: Number(h[0]),
+        metin: h
           .slice(1)
           .filter((x) => !bosDeger(x))
           .join(" ")
           .trim(),
-      )
-      .filter(Boolean);
-  const ciktilar = numarali("ciktilar").map((metin, i) => ({ kod: `Ö${i + 1}`, metin }));
-  const haftaKonulari = numarali("konular");
+      }))
+      .filter((x) => x.metin);
+  // Ö kodu sayfadaki sıra numarasıdır; katkı matrisinin satır kodlarıyla (Ö1, Ö2...) aynı kalır.
+  const ciktilar = numarali("ciktilar").map(({ no, metin }) => ({ kod: `Ö${no}`, metin }));
+  const haftaKonulari = numarali("konular").map((x) => x.metin);
 
   // Katkı matrisi: başlıkta P kodları; satır başı Ö kodu ya da "Tüm".
   const katki: Record<string, Record<string, number>> = {};

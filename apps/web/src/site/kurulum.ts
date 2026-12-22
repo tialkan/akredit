@@ -26,7 +26,7 @@ export const UYGULAMALAR: Uygulama[] = [
     istemci: "claude_web",
     adet: 5,
     acik: true,
-    ek: "Masaüstü uygulamasında da aynı menüler vardır. Ücretsiz planda tek özel bağlayıcı eklenebilir; Team ve Enterprise planlarında bağlayıcıyı kuruluş sahibi ekler.",
+    ek: "Masaüstü uygulamasında da aynı menüler vardır. Ücretsiz planda tek özel bağdaştırıcı eklenebilir; Team ve Enterprise planlarında bağdaştırıcıyı kuruluş sahibi ekler.",
   },
   { kimlik: "chatgpt", ad: "ChatGPT", istemci: "chatgpt", adet: 5 },
 ];

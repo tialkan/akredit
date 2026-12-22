@@ -13,7 +13,9 @@ export function HataSusu({ kod }: { kod?: string }) {
     <div aria-hidden className="flex items-end gap-6 lg:flex-col lg:items-start">
       {kod ? <p className="paragraf-no text-5xl">{kod}</p> : null}
       <div className="gravur-levha w-28 sm:w-36 lg:w-52">
-        <Gorsel gorsel={GORSELLER.arsiv} alt="" boyutlar="(min-width: 64rem) 13rem, 9rem" oncelikli />
+        {/* Öncelikli değil: not-found bileşeni her sayfanın HTML'inde bu görselin yüksek öncelikli ön yüklemesini
+            doğuruyordu (canlıda 13.11.2026 sürümünde bütün site sayfalarında). Tembel görsel ön yüklenmez. */}
+        <Gorsel gorsel={GORSELLER.arsiv} alt="" boyutlar="(min-width: 64rem) 13rem, 9rem" />
       </div>
     </div>
   );

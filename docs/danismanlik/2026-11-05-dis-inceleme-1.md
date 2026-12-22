@@ -1,3 +1,5 @@
+> Not (2026-12-22): kod bağlantıları yerel mutlak yoldan depo köküne göreli yola çevrildi, metin değişmedi. Satır numaraları incelemenin yapıldığı günün kodunu gösterir (commit `b36d301`).
+
 Tarık hocam, **“yazılım tamamlandı” iddiası, incelediğim açık MCP akışının güvence düzeyiyle uyuşmuyor.** En büyük sorun, matematiksel ve biçimsel denetimden geçen bir taslağın, dersin gerçek uygulamasını doğrulayan içerik gibi OBS’ye kaydedilebilmesi. “Uydurma yok” ilkesi burada kodla tam uygulanmıyor.
 
 İnceleme 5 Kasım 2026 tarihinde yapıldı. Yerel depo commit’i `b36d301`, GitHub’ın herkese açık HEAD’iyle eşleşiyor. Canlı ana sayfayı tarayıcıda, kurulum sayfasını HTTP üzerinden açtım; `/mcp` uç noktasından gerçek `initialize` yanıtı aldım. Aşağıdaki kod bağlantıları incelediğim yerel dosyalara gidiyor.
@@ -8,7 +10,7 @@ Test çalıştırma girişimi `vitest: command not found` nedeniyle başlamadı;
 
 **F1 — Yüksek: “Akredit’i ekle, OBS’yi doldur” akışında ikinci bir kurulum bağımlılığı saklı.**
 
-**Kanıt:** [promptlar.ts:94](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/promptlar.ts:94), [kurulum sayfası:123](</Users/baris/Documents/GitHub/akredit/apps/web/src/app/(site)/mcp-kullan/page.tsx:123>).
+**Kanıt:** [promptlar.ts:94](../../apps/acik-mcp/src/promptlar.ts#L94), [kurulum sayfası:123](<../../apps/web/src/app/(site)/mcp-kullan/page.tsx#L123>).
 
 MCP bağlantısı, asistana OBS tarayıcısını kontrol etme yeteneği kazandırmıyor. Akış ayrıca tarayıcı kontrolü, oturum açma, sayfa okuma ve form yazma yeteneği gerektiriyor. Teknik bilgisi olmayan hoca MCP’yi başarıyla ekledikten sonra asıl işte takılabilir.
 
@@ -16,7 +18,7 @@ MCP bağlantısı, asistana OBS tarayıcısını kontrol etme yeteneği kazandı
 
 **F2 — Orta: Kurulum rehberleri tek bir güncel kullanıcı yolunda birleşmiyor.**
 
-**Kanıt:** Canlı [ana sayfa](https://akredit.org/), [ayrıntılı kurulum:203](</Users/baris/Documents/GitHub/akredit/apps/web/src/app/(site)/mcp-kullan/page.tsx:203>).
+**Kanıt:** Canlı [ana sayfa](https://akredit.org/), [ayrıntılı kurulum:203](<../../apps/web/src/app/(site)/mcp-kullan/page.tsx#L203>).
 
 Ana sayfa Claude için Settings → Connectors anlatırken ayrıntılı rehber Customize → Connectors diyor. Güncel Anthropic belgesi bireysel hesaplar için Customize → Connectors yolunu veriyor; kurum hesaplarının ayrı yönetici adımları var. [Anthropic kurulum belgesi](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp)
 
@@ -26,7 +28,7 @@ ChatGPT rehberi geliştirici kipini anlatıyor; ancak **bağlayıcı + tarayıc�
 
 **F3 — Orta: “akredit” kelimesi güvenilir bir uygulama başlatıcısı değil.**
 
-**Kanıt:** [sunucu.ts:174](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/sunucu.ts:174), [kurulum sayfası:119](</Users/baris/Documents/GitHub/akredit/apps/web/src/app/(site)/mcp-kullan/page.tsx:119>).
+**Kanıt:** [sunucu.ts:174](../../apps/acik-mcp/src/sunucu.ts#L174), [kurulum sayfası:119](<../../apps/web/src/app/(site)/mcp-kullan/page.tsx#L119>).
 
 Başlangıç bir MCP prompt’u olarak kayıtlı. Sohbete aynı kelimeyi yazmak, her istemcide bu prompt’un gerçekten çağrılmasını garanti etmez. Kullanıcı normal sohbet cevabı alabilir.
 
@@ -36,7 +38,7 @@ Başlangıç bir MCP prompt’u olarak kayıtlı. Sohbete aynı kelimeyi yazmak,
 
 **F4 — Kritik: Deterministik hesap, gerçek iş yükünün kanıtı yerine kullanılabiliyor.**
 
-**Kanıt:** [bologna.ts:1226](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/bologna.ts:1226), [promptlar.ts:143](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/promptlar.ts:143).
+**Kanıt:** [bologna.ts:1226](../../apps/acik-mcp/src/bologna.ts#L1226), [promptlar.ts:143](../../apps/acik-mcp/src/promptlar.ts#L143).
 
 Kod, kalan saatleri önceden belirlenmiş oranlarla dağıtıyor; son satıra artığı vererek toplamı AKTS hedefine eşitliyor. Bu işlem matematiksel olarak tutarlı bir **öneri** üretir. Öğrencinin gerçekten o kadar çalıştığını, dersin proje içerdiğini veya sınav hazırlığının bu dağılımda olduğunu doğrulamaz.
 
@@ -46,7 +48,7 @@ Kod, kalan saatleri önceden belirlenmiş oranlarla dağıtıyor; son satıra ar
 
 **F5 — Yüksek: Dersin gerçek içeriği yerine ders adından üretilmiş içerik geçebilir.**
 
-**Kanıt:** [promptlar.ts:138](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/promptlar.ts:138), [promptlar.ts:39](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/promptlar.ts:39).
+**Kanıt:** [promptlar.ts:138](../../apps/acik-mcp/src/promptlar.ts#L138), [promptlar.ts:39](../../apps/acik-mcp/src/promptlar.ts#L39).
 
 Amaç veya içerik yoksa dersin odağı ders adından çıkarılıyor; akıllı doldurmada soru sorulmaması isteniyor. Sonra haftalar, çıktılar ve değerlendirme önerileri oluşturuluyor. Biçim denetimi bunların o derste gerçekten uygulanacağını göstermez.
 
@@ -54,7 +56,7 @@ Amaç veya içerik yoksa dersin odağı ders adından çıkarılıyor; akıllı 
 
 **F6 — Yüksek: OBS’ye yazma güvenliği açık MCP tarafından uygulanmıyor.**
 
-**Kanıt:** [promptlar.ts:114](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/promptlar.ts:114), [sunucu.ts:152](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/sunucu.ts:152).
+**Kanıt:** [promptlar.ts:114](../../apps/acik-mcp/src/promptlar.ts#L114), [sunucu.ts:152](../../apps/acik-mcp/src/sunucu.ts#L152).
 
 Açık MCP araçları salt okuma/hesaplama olarak tanıtılıyor; OBS’ye yazmayı ayrı tarayıcı aracı yapıyor. Dolayısıyla MCP, yazılacak içeriğin denetlenen içerikle aynı olduğunu, doğru derse yazıldığını veya izin kapsamını teknik olarak kontrol etmiyor. “Hepsini kaydet” talimatı bu açığı kapatmıyor.
 
@@ -62,7 +64,7 @@ Açık MCP araçları salt okuma/hesaplama olarak tanıtılıyor; OBS’ye yazma
 
 **F7 — Yüksek: Kaynak doğrulama etiketi olduğundan güçlü.**
 
-**Kanıt:** [kaynak-dogrula.ts:58](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/kaynak-dogrula.ts:58), [aynı dosya:67](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/kaynak-dogrula.ts:67).
+**Kanıt:** [kaynak-dogrula.ts:58](../../apps/acik-mcp/src/kaynak-dogrula.ts#L58), [aynı dosya:67](../../apps/acik-mcp/src/kaynak-dogrula.ts#L67).
 
 Başlık sözcük benzerliğiyle, yazar ise soyadının bulunan yazar metninde geçmesiyle eşleşiyor. Bu; doğru baskıyı, doğru kişiyi veya kaynağın dersle uygunluğunu doğrulamaz. Soyadı alt dize eşleşmesi yanlış kişiyi kabul edebilir.
 
@@ -72,7 +74,7 @@ Başlık sözcük benzerliğiyle, yazar ise soyadının bulunan yazar metninde g
 
 **F8 — Yüksek: İç kurallar evrensel Bologna zorunluluğuna dönüşebiliyor.**
 
-**Kanıt:** [bologna.ts:118](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/bologna.ts:118), [promptlar.ts:142](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/promptlar.ts:142), [bologna.ts:412](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/bologna.ts:412).
+**Kanıt:** [bologna.ts:118](../../apps/acik-mcp/src/bologna.ts#L118), [promptlar.ts:142](../../apps/acik-mcp/src/promptlar.ts#L142), [bologna.ts:412](../../apps/acik-mcp/src/bologna.ts#L412).
 
 8–12 öğrenme çıktısı, 14 hafta, belirli kelime aralıkları ve 30 saatlik varsayılan aynı akışa yerleştirilmiş. Bunların bütün Türkiye yükseköğretimi için bağlayıcı olduğu **DOĞRULANMADI**. Üstelik saat böleni şemada 20–40 kabul ediyor; bu, metinde anlatılan 25–30 saat politikasıyla tutarsız.
 
@@ -82,7 +84,7 @@ ECTS, öğrenme çıktılarıyla ilişkili iş yükünü esas alır; hedef topla
 
 **F9 — Yüksek: Belge bütünlüğü ile uzman doğrulaması aynı şey değil.**
 
-**Kanıt:** [veri-resmi.ts:95](/Users/baris/Documents/GitHub/akredit/packages/cerceveler/src/veri-resmi.ts:95), [veri.ts:159](/Users/baris/Documents/GitHub/akredit/packages/cerceveler/src/veri.ts:159), [resmî kaynak envanteri](/Users/baris/Documents/GitHub/akredit/kaynaklar/resmi/kaynaklar.json).
+**Kanıt:** [veri-resmi.ts:95](../../packages/cerceveler/src/veri-resmi.ts#L95), [veri.ts:159](../../packages/cerceveler/src/veri.ts#L159), [resmî kaynak envanteri](../../kaynaklar/resmi/kaynaklar.json).
 
 Envanterdeki 29 indirilen dosyanın SHA-256 değerlerini yeniden hesapladım; eşleşti. Ancak çerçevelerde `dogrulandi: false` kayıtları var. Ölçütlerin ve kanıt listelerinin tamamının doğru aktarılması, güncel sürümlerin seçilmesi ve kapsamların doğru yorumlanması **DOĞRULANMADI**.
 
@@ -92,7 +94,7 @@ Envanterdeki 29 indirilen dosyanın SHA-256 değerlerini yeniden hesapladım; e�
 
 **F10 — Yüksek: Maskeleme sunucuda yapıldığında ilk aktarım zaten gerçekleşmiş oluyor.**
 
-**Kanıt:** [not-tablosu.ts:1](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/not-tablosu.ts:1), [promptlar.ts:60](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/promptlar.ts:60), [kurulum sayfası:191](</Users/baris/Documents/GitHub/akredit/apps/web/src/app/(site)/mcp-kullan/page.tsx:191>).
+**Kanıt:** [not-tablosu.ts:1](../../apps/acik-mcp/src/not-tablosu.ts#L1), [promptlar.ts:60](../../apps/acik-mcp/src/promptlar.ts#L60), [kurulum sayfası:191](<../../apps/web/src/app/(site)/mcp-kullan/page.tsx#L191>).
 
 Kimlik sütunlarının sunucuda atılması, ham tablonun önce kullanıcının yapay zekâ sağlayıcısına ve uzak MCP’ye ulaşmasını engellemez. Satır sırasına göre `o1` üretmek de tek başına anonimleştirme güvencesi değildir.
 
@@ -100,15 +102,15 @@ Kimlik sütunlarının sunucuda atılması, ham tablonun önce kullanıcının y
 
 **F11 — Yüksek: “Giriş bilgisi sunucuya hiç girmez” iddiası teknik olarak doğru değil.**
 
-**Kanıt:** [kisisel-veri.ts:14](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/kisisel-veri.ts:14), [aynı dosya:85](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/kisisel-veri.ts:85), [http.ts:139](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/http.ts:139).
+**Kanıt:** [kisisel-veri.ts:14](../../apps/acik-mcp/src/kisisel-veri.ts#L14), [aynı dosya:85](../../apps/acik-mcp/src/kisisel-veri.ts#L85), [http.ts:139](../../apps/acik-mcp/src/http.ts#L139).
 
-Gövde sunucuya alındıktan sonra etiketli parola, OTP ve bazı çerez desenleri aranıyor. Etiketsiz parola veya farklı belirteç biçimleri bu desenlerle yakalanmayabilir. Ayrıca Bologna araçlarında kişisel veri kapsamı kapatılabiliyor: [kisisel-veri.ts:67](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/kisisel-veri.ts:67).
+Gövde sunucuya alındıktan sonra etiketli parola, OTP ve bazı çerez desenleri aranıyor. Etiketsiz parola veya farklı belirteç biçimleri bu desenlerle yakalanmayabilir. Ayrıca Bologna araçlarında kişisel veri kapsamı kapatılabiliyor: [kisisel-veri.ts:67](../../apps/acik-mcp/src/kisisel-veri.ts#L67).
 
 **Düzeltme:** İddiayı daraltın; istemci tarafında aktarım öncesi ayıklama yapın. Tam HTML yerine izinli ders alanlarını çıkarın. Kamuya açık öğretim elemanı bilgisi ile rastgele kişisel veri taşıyan HTML’i aynı kapsamda kabul etmeyin.
 
 **F12 — Yüksek: İstek boyutu sınırı belleği korumak için geç uygulanıyor.**
 
-**Kanıt:** [http.ts:135](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/http.ts:135), [kaynak-dogrula.ts:90](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/kaynak-dogrula.ts:90).
+**Kanıt:** [http.ts:135](../../apps/acik-mcp/src/http.ts#L135), [kaynak-dogrula.ts:90](../../apps/acik-mcp/src/kaynak-dogrula.ts#L90).
 
 İstek bütünüyle `arrayBuffer()` ile okunuyor, ardından boyutu denetleniyor. Katalog cevabında da `text()` sonrası sınır var. Başlık yoksa veya güvenilmezse sınırı aşan içerik önce belleğe alınır.
 
@@ -116,7 +118,7 @@ Gövde sunucuya alındıktan sonra etiketli parola, OTP ve bazı çerez desenler
 
 **F13 — Yüksek: Hız sınırı dağıtık hizmet için yeterli değil.**
 
-**Kanıt:** [http.ts:50](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/http.ts:50), [aynı dosya:128](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/http.ts:128).
+**Kanıt:** [http.ts:50](../../apps/acik-mcp/src/http.ts#L50), [aynı dosya:128](../../apps/acik-mcp/src/http.ts#L128).
 
 Kova süreç belleğinde; istemci kimliği `x-forwarded-for` başlığının ilk değerinden geliyor. Yeniden başlatma/çoklu süreç limitleri böler. Vekil başlığı güvenilir biçimde yeniden yazmıyorsa kimlik değiştirilebilir. Bulut MCP istemcilerinin ortak çıkış adresi de kullanıcıları aynı kovada toplayabilir.
 
@@ -126,7 +128,7 @@ SSRF bakımından incelediğim katalog işlevi sabit hostlar ve yönlendirme red
 
 **F14 — Yüksek: İşletmeci ve başvuru kanalı belirsizken hizmet veri kabul ediyor.**
 
-**Kanıt:** [KVKK sayfası:19](</Users/baris/Documents/GitHub/akredit/apps/web/src/app/(site)/kvkk/page.tsx:19>).
+**Kanıt:** [KVKK sayfası:19](<../../apps/web/src/app/(site)/kvkk/page.tsx#L19>).
 
 Metin, kimlik, adres ve başvuru kanallarının henüz kesinleşmediğini söylüyor. Tüzel şirket kurmak tek seçenek değildir; fakat hizmeti fiilen işleten sorumlu tarafın belirlenmesi gerekir. Avukatın metni incelemesi, uygulamadaki veri akışlarının uygunluğunu kanıtlamaz. [KVKK aydınlatma yükümlülüğü](https://www.kvkk.gov.tr/Icerik/2033/Aydinlatma-Yukumlulugu-)
 
@@ -136,7 +138,7 @@ Metin, kimlik, adres ve başvuru kanallarının henüz kesinleşmediğini söyl�
 
 **F15 — Yüksek: SDK senaryosu, gerçek hocanın uçtan uca başarısını kanıtlamıyor.**
 
-**Kanıt:** [hoca-akisi-03.test.ts:536](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/test/hoca-akisi-03.test.ts:536).
+**Kanıt:** [hoca-akisi-03.test.ts:536](../../apps/acik-mcp/test/hoca-akisi-03.test.ts#L536).
 
 Test, SDK üzerinden araçları sıralı çağırıyor ve prompt metnini kontrol ediyor. Gerçek modelin yanlış yorumlamasını, OBS oturumunu, yanlış ders seçmesini veya kaydetme davranışını sınamıyor.
 
@@ -144,7 +146,7 @@ Test, SDK üzerinden araçları sıralı çağırıyor ve prompt metnini kontrol
 
 **F16 — Orta: Açık MCP, askıdaki platformun bakım yükünü taşıyor.**
 
-**Kanıt:** [CI yapılandırması](/Users/baris/Documents/GitHub/akredit/.github/workflows/ci.yml), [MCP paket bağımlılıkları](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/package.json).
+**Kanıt:** [CI yapılandırması](../../.github/workflows/ci.yml), [MCP paket bağımlılıkları](../../apps/acik-mcp/package.json).
 
 MCP odağına rağmen CI; web, işçi, PostgreSQL ve Docker yüzeylerini kapsıyor. Bunların tamamına “ölü kod” demek yanlış olur; ancak açık MCP değişikliğinin bakım ve yayın maliyetini büyütüyorlar.
 
@@ -154,7 +156,7 @@ MCP odağına rağmen CI; web, işçi, PostgreSQL ve Docker yüzeylerini kapsıy
 
 **F17 — Orta: Ana sayfa ilk değeri göstermeden kurulum yükünü kullanıcıya veriyor.**
 
-**Kanıt:** Canlı [ana sayfa](https://akredit.org/), [kurulum sayfası:170](</Users/baris/Documents/GitHub/akredit/apps/web/src/app/(site)/mcp-kullan/page.tsx:170>).
+**Kanıt:** Canlı [ana sayfa](https://akredit.org/), [kurulum sayfası:170](<../../apps/web/src/app/(site)/mcp-kullan/page.tsx#L170>).
 
 İlk ekranda büyük dekoratif görsel var; gerçek ders girdisi, bulunan hata ve düzeltilmiş çıktı görünmüyor. Ardından uygulama, bağlayıcı, tarayıcı ve geliştirici aracı seçimi geliyor. Teknik olmayan kullanıcı, ürünü anlamadan altyapı seçmek zorunda.
 
@@ -166,7 +168,7 @@ WCAG 2.2 AA, mobil taşma, ekran okuyucu ve kontrast uygunluğu **DOĞRULANMADI*
 
 **F18 — Yüksek: Ücretsiz sunucu maliyetinden çok destek ve doğrulama maliyeti belirsiz.**
 
-**Kanıt:** [proje sayfası:57](</Users/baris/Documents/GitHub/akredit/apps/web/src/app/(site)/proje/page.tsx:57>), [promptlar.ts:94](/Users/baris/Documents/GitHub/akredit/apps/acik-mcp/src/promptlar.ts:94).
+**Kanıt:** [proje sayfası:57](<../../apps/web/src/app/(site)/proje/page.tsx#L57>), [promptlar.ts:94](../../apps/acik-mcp/src/promptlar.ts#L94).
 
 Ürün; istemci arayüzleri, farklı OBS’ler, resmî ölçüt sürümleri ve kullanıcı desteğine bağımlı. Sponsor bulunmasa da bunlar değişmeye devam eder. Maliyet, kullanım, bakım kapasitesi ve devamlılık bütçesi **DOĞRULANMADI**.
 

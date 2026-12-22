@@ -247,7 +247,7 @@ export const ALANLAR: Record<AlanKodu, AlanBilgisi> = {
     ad: "Dersin yetkilileri",
     sekme: "Dersin Yetkilileri",
     kurallar: [
-      "Araç denetlemez (kişisel veri taşınmaz; hoca bakar): koordinatör ve dersi veren hocanın kendisidir; başka hocanın adı yazılmaz.",
+      "Araç denetlemez (hoca bakar): koordinatör ve dersi veren hocanın kendisidir; başka hocanın adı yazılmaz.",
       "Sayfada yayımlanmış görev bilgisi (Dersi Verenler, Yardımcılar, Koordinatör) olduğu gibi okunur ve korunur.",
     ],
     kaliplar: [],
@@ -952,7 +952,7 @@ export const bolognaDenetleAraci = arac({
   aciklama:
     "Bir dersin Bologna bilgi paketini denetler: hangi alan boş, hangisi zayıf, neden. AKTS ve iş yükü uyumu, değerlendirme toplamı, öğrenme çıktıları, haftalar ve katkı tablosu. Kurallar Akredit'in iç kurallarıdır, karar komisyonundur.",
   sonrakiAdim:
-    "Nasıl doldurulacağını hocaya sormayın; doğrudan akıllı doldurun. Sayfada değerlendirme yüzdeleri ya da kaynaklar yoksa yalnız bunları TEK mesajda sorun (yüzdeyi tahmin etmeyin). Gerisini sormadan bologna_alan_rehberi(alan='hepsi'), is_yuku_oner ve bologna_taslak_denetle ile doldurup denetleyin; sonunda bologna_kopya_metni özetini tek seferde gösterin.",
+    "Nasıl doldurulacağını hocaya sormayın; doğrudan akıllı doldurun. Sayfada değerlendirme yüzdeleri ya da kaynaklar yoksa (T+U+L yoksa haftalık ders saatleri de) yalnız bunları TEK mesajda sorun (yüzdeyi tahmin etmeyin). Gerisini sormadan bologna_alan_rehberi(alan='hepsi'), is_yuku_oner ve bologna_taslak_denetle ile doldurup denetleyin; sonunda bologna_kopya_metni özetini tek seferde gösterin.",
   kisiselVeriKapsami: BOLOGNA_KAPSAMI,
   kunyeAlanlari: BOLOGNA_KUNYE_ALANLARI,
   girdi: BolognaDenetleGirdisi,
@@ -1249,7 +1249,7 @@ function gomuluDenetim(ders: unknown, b: AracBaglami) {
 /** Ders sayfası okunduktan sonra tarayıcıda yapılacaklar; model bu turlarda sunucuya uğramaz. */
 const AYRISTIRMA_SONRASI = [
   "ADIM 1: Hocaya soru sormayın. Tarama planında ders kaldıysa ders listesine dönüp sıradakini açın.",
-  "ADIM 2: Plan bittiyse bütün derslerin denetim özetinden TEK rapor yazın (obs_ders_listesi'nin raporBicimi); sayfada olmayan değerlendirme yüzdeleri ve kaynakları aynı mesajda sorun.",
+  "ADIM 2: Plan bittiyse bütün derslerin denetim özetinden TEK rapor yazın (obs_ders_listesi'nin raporBicimi); sayfada olmayan değerlendirme yüzdeleri, kaynaklar ve (T+U+L yoksa) haftalık ders saatleri aynı mesajda sorulur (denetim.teyitSorulacak).",
   "ADIM 3: Hoca seçince taslakları bologna_alan_rehberi ve bologna_taslak_denetle ile sormadan hazırlayın; sonra bologna_kopya_metni (birden çok derste bologna_toplu_ozet) ile tek özet ve tek kayıt onayı.",
   "Peşin onay varsa ADIM 1-3 yerine obs_ders_listesi'nin peşin onay adımlarını izleyin: rapor durağı ve teyit sorusu yoktur.",
 ];
@@ -1259,33 +1259,62 @@ const gomuluDenetimAlani = (ders: unknown, b: AracBaglami) => {
   return d ? { denetim: d } : {};
 };
 
+/** Ders listesinden (obs_ders_listesi) bilinen kimlik bilgisi: bologna_ayristir'in dersIpucu girdisi. */
+type DersIpucu = { kod: string; ad?: string | undefined; akts?: number | undefined; tul?: string | undefined };
+
+/**
+ * Sayfada olmayan kod, ad, AKTS ve T+U+L'yi ders listesinden tamamlar; sayfadaki değer hep önce gelir. 0+0+0 kayıt
+ * yok demektir: yalnız sıfırdan büyük T+U+L alınır. listedenAlinan, hangi değerin sayfadan değil listeden geldiğini
+ * söyler (köken; ilke 1).
+ */
+function ipucuIleTamamla(
+  sayfa: {
+    kod?: string | undefined;
+    ad?: string | undefined;
+    akts?: number | null | undefined;
+    tul?: string | undefined;
+  },
+  ipucu: DersIpucu | undefined,
+) {
+  const tulDolu = (t: string | undefined) => (tulSaati(t) ?? 0) > 0;
+  const sayfaAkts = sayfa.akts ?? null;
+  const listedenAlinan = [
+    ...(!sayfa.kod && ipucu?.kod ? ["kod"] : []),
+    ...(!sayfa.ad && ipucu?.ad ? ["ad"] : []),
+    ...(sayfaAkts === null && ipucu?.akts !== undefined ? ["akts"] : []),
+    ...(!tulDolu(sayfa.tul) && tulDolu(ipucu?.tul) ? ["tul"] : []),
+  ];
+  return {
+    kod: sayfa.kod || ipucu?.kod,
+    ad: sayfa.ad || ipucu?.ad,
+    akts: sayfaAkts ?? ipucu?.akts ?? null,
+    tul: tulDolu(sayfa.tul) ? sayfa.tul : tulDolu(ipucu?.tul) ? ipucu?.tul : undefined,
+    listedenAlinan: listedenAlinan.map((k) => GENEL_ALAN_ADLARI[k] ?? k),
+  };
+}
+
+const listedenAlinanAlani = (xs: string[]) => (xs.length ? { listedenAlinan: xs } : {});
+
 /** Proliz ders sayfasının düz metninden ayrıştırma sonucu (dolu ya da boş paket). */
 function prolizMetniSonucu(
   ham: string,
-  ek: {
-    kaynaklar: string[];
-    yetkililer: Yetkili[];
-    dersIpucu?:
-      | { kod: string; ad?: string | undefined; akts?: number | undefined; tul?: string | undefined }
-      | undefined;
-  },
+  ek: { kaynaklar: string[]; yetkililer: Yetkili[]; dersIpucu?: DersIpucu | undefined },
   b: AracBaglami,
 ) {
   const p = prolizMetniCoz(ham);
   const d = p.ders;
   const kaynaklar = [...ek.kaynaklar, ...p.kaynaklar];
   const yetkililer = [...ek.yetkililer, ...p.yetkililer];
-  const ad = d.ad ?? ek.dersIpucu?.ad;
+  const t = ipucuIleTamamla(d, ek.dersIpucu);
   // 0+0+0 kayıt yok demektir: sayfadaki ya da ipucundaki sıfırdan büyük T+U+L kullanılır, yoksa alan boş kalır.
-  const tul = [d.tul, ek.dersIpucu?.tul].find((t) => (tulSaati(t) ?? 0) > 0);
-  const tulYok = tul === undefined;
+  const tulYok = t.tul === undefined;
   const ders = {
-    kod: d.kod ?? ek.dersIpucu?.kod ?? "DERS",
-    ...(ad ? { ad } : {}),
+    kod: t.kod ?? "DERS",
+    ...(t.ad ? { ad: t.ad } : {}),
     yariyil: d.yariyil,
-    ...(tul ? { tul } : {}),
+    ...(t.tul ? { tul: t.tul } : {}),
     kredi: d.kredi,
-    akts: d.akts ?? ek.dersIpucu?.akts ?? null,
+    akts: t.akts,
     ...(d.guncelleme ? { guncelleme: d.guncelleme } : {}),
     amac: d.amac,
     icerik: d.icerik,
@@ -1308,15 +1337,22 @@ function prolizMetniSonucu(
     ),
   };
   const bosPaket = p.bulunan.length === 0 || (!d.amac && !d.icerik && !d.ciktilar.length && !d.degerlendirme.length);
+  const denetimAlani = gomuluDenetimAlani(ders, b);
+  // Gömülü denetim yalnız ayrıştırılan veri denetim şemasından geçerse döner (ör. 600 karakteri aşan künye satırı
+  // geçmez). Yoksa "denetim hazır" denmez; aracın varsayılan adımındaki gibi bologna_denetle önerilir.
+  const denetimNotu =
+    "denetim" in denetimAlani
+      ? "Yanıttaki denetim alanı hazırdır; bologna_denetle'yi ayrıca çağırmayın."
+      : "Yanıtta denetim alanı yok (sayfadaki bir değer denetim sınırını aştı); bolognaDenetleGirdisi'ni bologna_denetle'ye verin.";
   const tulNotu = tulYok
     ? " T+U+L yok ya da 0+0+0: haftalık ders saatleri (teori + uygulama + laboratuvar) aynı TEK mesajda sorulur; peşin onayda sorulmaz, iş yükü EKSİK kalır."
     : "";
-  const sonrakiAdim = `${
+  const sonrakiAdim = `${denetimNotu} ${
     bosPaket
-      ? "Boş paket: sayfadaki bütün alanlar boş (denetim.doldurulacak). Hepsini öneriyle doldurun (bologna_alan_rehberi, bologna_taslak_denetle) ve 'öneri' etiketiyle son özette gösterin. Değerlendirme yöntem ve yüzdeleri ile kullanılan kaynaklar hocaya TEK mesajda sorulur; peşin onayda sorulmaz, EKSİK bırakılır. Uydurmayın."
+      ? "Boş paket: amaç, içerik, öğrenme çıktıları ve değerlendirme sayfada boş. Eksik alanları (denetim.doldurulacak) öneriyle doldurun (bologna_alan_rehberi, bologna_taslak_denetle) ve 'öneri' etiketiyle son özette gösterin. Yalnız denetim.teyitSorulacak'taki bilgiler hocaya TEK mesajda sorulur; peşin onayda sorulmaz, EKSİK bırakılır. Uydurmayın."
       : d.degerlendirme.length
-        ? "Yanıttaki denetim alanı hazırdır; bologna_denetle'yi ayrıca çağırmayın. Değerlendirme sayfadan okundu: hocaya sormayın; taslakta degerlendirmeDayanagi: 'sayfa' ve degerlendirmeKaniti olarak bu yanıttaki degerlendirmeKaniti metnini aynen verin. Yalnız denetim.teyitSorulacak'taki bilgiler hocaya TEK mesajda sorulur. Sonraki çağrılarda ingilizce değerini aynen verin."
-        : "Yanıttaki denetim alanı hazırdır; bologna_denetle'yi ayrıca çağırmayın. Değerlendirme yöntem ve yüzdeleri sayfada yok: hocaya TEK mesajda sorun (peşin onayda EKSİK bırakın), tahmin etmeyin. Sonraki çağrılarda ingilizce değerini aynen verin."
+        ? "Değerlendirme sayfadan okundu: hocaya sormayın; taslakta degerlendirmeDayanagi: 'sayfa' ve degerlendirmeKaniti olarak bu yanıttaki degerlendirmeKaniti metnini aynen verin. Yalnız denetim.teyitSorulacak'taki bilgiler hocaya TEK mesajda sorulur. Sonraki çağrılarda ingilizce değerini aynen verin."
+        : "Değerlendirme yöntem ve yüzdeleri sayfada yok: hocaya TEK mesajda sorun (peşin onayda EKSİK bırakın), tahmin etmeyin. Sonraki çağrılarda ingilizce değerini aynen verin."
   }${tulNotu}`;
   return {
     sonuc: {
@@ -1326,7 +1362,7 @@ function prolizMetniSonucu(
       bosPaket,
       ingilizce: ingilizceAlanVar(ham),
       bolognaDenetleGirdisi: { ders },
-      ...gomuluDenetimAlani(ders, b),
+      ...denetimAlani,
       tarayiciEylemPlani: AYRISTIRMA_SONRASI,
       bilgiler: p.bilgiler,
       haftaKonulari: d.haftaKonulari,
@@ -1335,6 +1371,7 @@ function prolizMetniSonucu(
       ...(Object.keys(d.katkiTum).length ? { katkiTum: d.katkiTum } : {}),
       ...(d.pKodlari.length ? { pKodlari: d.pKodlari } : {}),
       ...(!d.kod && ek.dersIpucu ? { dersKimligi: "dersIpucu" } : {}),
+      ...listedenAlinanAlani(t.listedenAlinan),
       bulunan: p.bulunan.map((k) => GENEL_ALAN_ADLARI[k] ?? k),
       bulunamayan: p.bulunamayan.map((k) => GENEL_ALAN_ADLARI[k] ?? k),
     },
@@ -1378,7 +1415,7 @@ const ayristirAraci = arac({
       })
       .optional()
       .describe(
-        "Ders listesinden bilinen kod, ad, AKTS ve T+U+L (obs_ders_listesi taramaPlani). Sayfada yoksa bunlar kullanılır; boş pakette ders kodu ve adı sayfada görünmez.",
+        "Ders listesinden bilinen kod ve ad (obs_ders_listesi taramaPlani); listede görünüyorsa AKTS ve T+U+L. Sayfada yoksa bunlar kullanılır ve yanıtta listedenAlinan olarak belirtilir; boş pakette ders kodu ve adı sayfada görünmez.",
       ),
     sayfaIpucu: z
       .object({ prolizMetni: z.boolean(), ingilizce: z.boolean() })
@@ -1407,13 +1444,18 @@ const ayristirAraci = arac({
       const d = dersSayfasiCoz(html);
       // Proliz sayfasında görünmeyen metin alanları genel ayrıştırıcıdan tamamlanır.
       const g = genelAyristir(html, kaynaklar.length);
+      const t = ipucuIleTamamla(
+        { kod: d.kod ?? g.ders.kod, ad: d.ad || g.ders.ad ? (d.ad ?? g.ders.ad) : undefined, akts: d.akts, tul: d.tul },
+        dersIpucu,
+      );
+      const tul = t.tul ?? d.tul;
       const ders = {
-        kod: d.kod ?? g.ders.kod ?? "DERS",
-        ...(d.ad || g.ders.ad ? { ad: d.ad ?? g.ders.ad } : {}),
+        kod: t.kod ?? "DERS",
+        ...(t.ad ? { ad: t.ad } : {}),
         yariyil: d.yariyil,
-        ...(d.tul ? { tul: d.tul } : {}),
+        ...(tul ? { tul } : {}),
         kredi: d.kredi,
-        akts: d.akts,
+        akts: t.akts,
         ...(d.guncelleme ? { guncelleme: d.guncelleme } : {}),
         ...(g.ders.amac ? { amac: g.ders.amac } : {}),
         ...(g.ders.icerik ? { icerik: g.ders.icerik } : {}),
@@ -1443,6 +1485,7 @@ const ayristirAraci = arac({
           bolognaDenetleGirdisi: { ders },
           ...gomuluDenetimAlani(ders, b),
           tarayiciEylemPlani: AYRISTIRMA_SONRASI,
+          ...listedenAlinanAlani(t.listedenAlinan),
           bulunamayan: bulunamayan.map((k) => GENEL_ALAN_ADLARI[k] ?? k),
           okunamayan: bulunamayan.length
             ? [
@@ -1461,9 +1504,14 @@ const ayristirAraci = arac({
         "Sayfa tanınmadı: ders alanlarından en çok biri bulundu. Ders bilgi paketi sayfasının tamamını yapıştırın (sayfada Ctrl+A, Ctrl+C, sonra buraya Ctrl+V) ya da alanları tek tek yazın.",
       );
     const { haftaKonulari, ...dersAlanlari } = g.ders;
+    const t = ipucuIleTamamla(g.ders, dersIpucu);
+    const tul = t.tul ?? g.ders.tul;
     const ders = {
       ...dersAlanlari,
-      kod: g.ders.kod ?? "DERS",
+      kod: t.kod ?? "DERS",
+      ...(t.ad ? { ad: t.ad } : {}),
+      akts: t.akts,
+      ...(tul ? { tul } : {}),
       ...kaynakAlani,
     };
     return {
@@ -1477,12 +1525,13 @@ const ayristirAraci = arac({
         tarayiciEylemPlani: AYRISTIRMA_SONRASI,
         bilgiler: g.bilgiler,
         haftaKonulari,
+        ...listedenAlinanAlani(t.listedenAlinan),
         bulunan: g.bulunan.map((k) => GENEL_ALAN_ADLARI[k] ?? k),
         bulunamayan: g.bulunamayan.map((k) => GENEL_ALAN_ADLARI[k] ?? k),
         not:
           g.guven === "yüksek"
             ? "Genel ayrıştırıcı alanların çoğunu buldu. Okunan değerleri son özette 'sayfa' dayanağıyla gösterin; hoca orada doğrular."
-            : "Genel ayrıştırıcı bazı alanları bulamadı. Bulunanları son özette gösterin; bulunamayanları tarayıcıyla OBS düzenleme ekranından okuyun ya da 'öneri' olarak yazıp son özette teyide sunun. Yalnız değerlendirme ve kaynaklar hocaya sorulur.",
+            : "Genel ayrıştırıcı bazı alanları bulamadı. Bulunanları son özette gösterin; bulunamayanları tarayıcıyla OBS düzenleme ekranından okuyun ya da 'öneri' olarak yazıp son özette teyide sunun. Yalnız değerlendirme, kaynaklar ve (T+U+L yoksa) haftalık ders saatleri hocaya sorulur.",
       },
       kaynak: [KOD_KAYNAGI("apps/acik-mcp/src/genel-ayristir.ts", "Akredit genel Bologna ayrıştırıcısı")],
     };
@@ -1510,7 +1559,7 @@ const durumAraci = arac({
   aciklama:
     "Hazırlanan taslak alanların bütününe bakar: hangi zorunlu alan tamam, hangisi eksik ya da kurala uymuyor, kaç alan kaldı. Eksik kalmadıysa biçim denetiminden geçti der. Bütün alanlar yazılınca, OBS'ye yazmadan önce çağrılır.",
   sonrakiAdim:
-    "Kalan alanları hocaya sormadan tamamlayın ya da düzeltin (bologna_alan_rehberi, bologna_taslak_denetle) ve yeniden denetleyin; ara rapor vermeyin. Yalnız hocanın bilebileceği resmî bilgi (değerlendirme, kullanılan kaynak) eksikse onu TEK mesajda sorun. Kalan yoksa OBS'ye yazma adımına geçin.",
+    "Kalan alanları hocaya sormadan tamamlayın ya da düzeltin (bologna_alan_rehberi, bologna_taslak_denetle) ve yeniden denetleyin; ara rapor vermeyin. Yalnız hocanın bilebileceği resmî bilgi (değerlendirme, kullanılan kaynak, T+U+L yoksa haftalık ders saatleri) eksikse onu TEK mesajda sorun. Kalan yoksa OBS'ye yazma adımına geçin.",
   kisiselVeriKapsami: BOLOGNA_KAPSAMI,
   kunyeAlanlari: BOLOGNA_KUNYE_ALANLARI,
   girdi: z.object({
@@ -2109,7 +2158,8 @@ const kopyaPaketi = ({
         beklenen: numarali.map((x) => ({ alan: x.alan, deger: x.deger })),
       },
       ...(pesin ? { pesinOnayKaydi: pesinOnay } : {}),
-      not: `Biçim denetiminden geçti; içerik teyidi: hoca. ${
+      // Kalan eksik varken "geçti" denmez (bologna_taslak_denetle'nin notuyla aynı kural).
+      not: `${kalanEksikler.length ? "Biçim denetiminden geçmeyen alanlar var (kalanEksikler); düzeltilmeden 'geçti' denmez. İçerik teyidi: hoca." : "Biçim denetiminden geçti; içerik teyidi: hoca."} ${
         pesin
           ? "Peşin onay var: degisiklikOzeti'ni sondaki tek raporda gösterin."
           : "Yazmadan önce degisiklikOzeti'ni (önceki/yeni) hocaya alan alan gösterin; hoca bir kez 'kaydet' der."
@@ -2130,7 +2180,7 @@ const kopyaPaketi = ({
     ...(kalanEksikler.length && !pesin
       ? {
           sonrakiAdim:
-            "Kalan eksikleri sormadan doldurmaya dönün (bologna_alan_rehberi, bologna_taslak_denetle); yalnız hocanın bilebileceği resmî bilgi (değerlendirme, kullanılan kaynak) eksikse onu TEK mesajda, numaralı sorun. Sonra degisiklikOzeti ile kayıt onayını aynı mesajda isteyin.",
+            "Kalan eksikleri sormadan doldurmaya dönün (bologna_alan_rehberi, bologna_taslak_denetle); yalnız hocanın bilebileceği resmî bilgi (değerlendirme, kullanılan kaynak, T+U+L yoksa haftalık ders saatleri) eksikse onu TEK mesajda, numaralı sorun. Sonra degisiklikOzeti ile kayıt onayını aynı mesajda isteyin.",
         }
       : {}),
   };
@@ -2196,7 +2246,7 @@ const dersListesiAraci = arac({
         // Model tarayıcı turlarında sunucuya uğramaz; adımlar emir kipinde verilir ki ara soru doğmasın.
         tarayiciEylemPlani: [
           `ADIM 1: Hocaya soru sormayın. Listede '${plan[0]?.kod ?? ""}' satırının düzenleme/ders bilgi paketi bağlantısına tıklayın.`,
-          "ADIM 2: Açılan sayfanın tamamını (metin ya da HTML) okuyup bologna_ayristir'a verin; yanıttaki 'denetim' alanı eksikleri sayar, bologna_denetle'yi ayrıca çağırmayın.",
+          "ADIM 2: Açılan sayfanın tamamını (metin ya da HTML) okuyup bologna_ayristir'a verin; o dersin taramaPlani'ndaki kod ve adını (listede görünüyorsa AKTS ve T+U+L'yi de) dersIpucu olarak ekleyin. Yanıttaki 'denetim' alanı eksikleri sayar, bologna_denetle'yi ayrıca çağırmayın.",
           "ADIM 3: Sayfa iframe içindeyse iframe'in src adresine gidin. Alanlar ayrı sekmelerdeyse (Ders Bilgileri, Öğrenme Çıktıları, Ders Akışı, Katkı) sırayla açıp metinleri birleştirin.",
           pesin
             ? "ADIM 4: Bu dersin eksiklerini doldurup kaydedin (sonrakiAdim'daki sıra), sonra listeye dönüp sıradaki derse geçin; bütün plan bitene kadar hocaya hiçbir şey yazmayın."
@@ -2215,7 +2265,7 @@ const dersListesiAraci = arac({
                 "Başlık: 'Şu eksiklikleri tespit ettim, önerilerim şunlar.'",
                 "Her ders bir satır, en eksikten en tamama: ders kodu, eksik ya da kurala uymayan alan sayısı, en önemli 1-2 eksik.",
                 "Eksiği olmayan dersler için: 'eksik görünmüyor' ve kaliteyi artıracak 1-2 somut öneri (zayıf alan, Bloom düzeyi, iş yükü ile AKTS uyumu, kaynak güncelliği, İngilizce alanlar).",
-                "Sayfada olmayan değerlendirme yüzdeleri ve kaynakları aynı mesajda sor (tahmin etme).",
+                "Sayfada olmayan değerlendirme yüzdeleri, kaynaklar ve (T+U+L yoksa) haftalık ders saatleri aynı mesajda sor (tahmin etme).",
                 `Altına: ${TARAMA_SECENEKLERI.join(" ")}`,
               ],
             }),
@@ -2310,7 +2360,14 @@ const topluOzetAraci = arac({
           "Onaya Gönder'e siz basarsınız.",
         ].join("\n"),
         ...(pesin ? { pesinOnayKaydi: g.pesinOnay } : {}),
-        not: "Biçim denetiminden geçti; içerik teyidi: hoca. Her ders kaydedildikten sonra geri okunup obs_karsilastir ile doğrulanır.",
+        not: `${
+          satirlar.some((x) => x.kalanEksik)
+            ? `Biçim denetiminden geçmeyen alanı olan dersler var: ${satirlar
+                .filter((x) => x.kalanEksik)
+                .map((x) => `${x.no}) ${x.kod}`)
+                .join(", ")}; onlar için 'geçti' denmez. İçerik teyidi: hoca.`
+            : "Biçim denetiminden geçti; içerik teyidi: hoca."
+        } Her ders kaydedildikten sonra geri okunup obs_karsilastir ile doğrulanır.`,
       },
       kaynak: [KAYNAK_KURALLAR],
       ...(pesin ? { hocayaSimdiSor: false, sonrakiAdim: PESIN_ONAY_YAZMA } : {}),

@@ -1,7 +1,8 @@
 // Barındırılan kurum hizmeti bayrağı (kurucu kararı 2026-11-01, docs/adr/0008-mcp-odagi-barindirma-askida.md).
 // Kurum açma, pilot başvurusu ve kurum girişi yalnız AKREDIT_BARINDIRMA=1 iken açıktır. Varsayılan kapalıdır.
 // Bütün sayfalar istek başına işlendiği için (src/app/layout.tsx, connection()) değer çalışma anında okunur.
-// Demo (/deneyin) ve herkese açık MCP (/mcp) bu bayraktan etkilenmez.
+// Tarayıcı araçları (/deneyin) ve herkese açık MCP (/mcp) bu bayraktan etkilenmez. Kurum demosunun oturumu ayrı
+// bayrağa bağlıdır (AKREDIT_DEMO=1, demo/uc.ts); askıdaki panel yönlendirmesi ikisine birden bakar.
 
 export type Ortam = Record<string, string | undefined>;
 

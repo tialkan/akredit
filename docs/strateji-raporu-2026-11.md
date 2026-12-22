@@ -9,13 +9,13 @@
 
 ## Uygulama durumu (2026-11-11)
 
-Rapor 0.6.3'e göre yazıldı ve aşağıda değiştirilmedi. Bu tablo, §7.3'teki on sorunun rapordan sonraki durumunu depodan okunan kanıtla verir (canlı sürüm 0.8.0). Gövdede "yapılacak" diye geçen işlerde bu tablo geçerlidir.
+Rapor 0.6.3'e göre yazıldı ve aşağıda değiştirilmedi. Bu tablo, §7.3'teki on sorunun rapordan sonraki durumunu depodan okunan kanıtla verir (canlı sürüm 0.8.0). Gövdede "yapılacak" diye geçen işlerde bu tablo geçerlidir. **Tablonun altındaki 2026-12-22 güncellemesi #2, #3 ve #9'u yeniler; bugün depo ve npm 0.8.2.**
 
 | # | Sorun (§7.3) | Durum | Kanıt |
 |---|---|---|---|
 | 1 | Tarayıcı içi araçlar ana sayfada yok | Yapıldı (kısmen) | Commit `2797dfa`; ana sayfa `/deneyin`'e bağlanır, askıdaki demo `/kurum-demosu` sayfasında (eski `/deneyin#kurum-demosu`). Önerilen ayrı `/araclar` adresi açılmadı; araçlar `/deneyin`'de. |
 | 2 | Gerçek Codex/Claude sohbetinde doğrulama | Yapılmadı | `plan/ip/IP-49-acik-mcp.md` 0.7.0 kaydı: "Yapılmadı … Codex denemesi". 0.8.0 için de kayıt yok. |
-| 3 | npm paketi eski | Yapılmadı (kısmen) | `npm view @akredit/acik-mcp version` 2026-11-11'de `0.6.0` döndü (raporda 0.5.0); depo 0.8.0. Güncel sürüm yayımlanmadı. |
+| 3 | npm paketi eski | Kapandı (2026-12-22 güncellemesi, aşağıda); 2026-11-11'deki durum: yapılmadı (kısmen) | `npm view @akredit/acik-mcp version` 2026-11-11'de `0.6.0` döndü (raporda 0.5.0); depo 0.8.0. Güncel sürüm yayımlanmadı. |
 | 4 | Tarayıcı turlarında kör nokta | Yapıldı | `tarayiciEylemPlani`, `apps/acik-mcp/src/bologna.ts`; commit `2797dfa` (0.7.0). |
 | 5 | Toplu özet sunucuda değil | Yapıldı | Araç `bologna_toplu_ozet`, `apps/acik-mcp/src/bologna.ts`; senaryo `test/otonomi-senaryosu.test.ts`; commit `2797dfa`. |
 | 6 | `cf-connecting-ip` güveni belgesiz | Belge yapıldı; sunucu ayarı DOĞRULANMADI | `docs/tasarim/yayin-kilavuzu.md` §10.1. Köken sunucunun güvenlik duvarında gerçekten kısıtlandığı depodan görülemez. |
@@ -25,6 +25,11 @@ Rapor 0.6.3'e göre yazıldı ve aşağıda değiştirilmedi. Bu tablo, §7.3'te
 | 10 | `sayfaJetonu` yok | Yapılmadı (ertelendi) | Kodda `sayfaJetonu` geçmiyor; günlük 0.6.2 ve 0.6.3: ertelendi, değerlendirme kanıt kapısı şimdilik yeterli görüldü. |
 
 Rapordan sonra, sorun listesinde olmayan ek: peşin onayla tam otonom kip (0.8.0, [ADR 0009](adr/0009-pesin-onay-tam-otonom-kip.md), commit `1dac082`).
+
+Güncelleme (2026-12-22): #3 kapandı. `.github/workflows/npm-yayin.yml` (commit `7a50dec`) sürüm yükseltilince paketi
+anahtarsız yayınlıyor; 0.8.0 bu yolla yayınlandı, depo ve npm bugün 0.8.2. #2 kısmen: 12.11.2026'da araçlar canlı MCP
+üzerinden, gerçek bir Proliz OBS'nin herkese açık sayfalarında bir asistan gibi denendi (OBS'ye yazma hariç; yedi bulgu
+düzeltildi, `review/2026-11-11/review.md`). #9: kurucu kararıyla CI tam seti koşmaya devam ediyor (ilk tur madde 13). Gövdedeki sayılar rapor gününündür: §1.2'deki "`bologna_*` 8 araç" yerine bugün `bologna_` önekli 7 araç ve `obs_ders_listesi`, `obs_karsilastir` var (toplam 22 araç).
 
 ---
 

@@ -1,5 +1,7 @@
 // Ana sayfa: tek amaç (kurucu isteği, İP-49). Akredit'i yapay zekânıza ekleyin, sonra akredit yazın.
-// Kurulum adımları elle yazılmaz; herkese açık MCP'nin kurulum rehberinden (kurulum_yardimi aracı) okunur.
+// "Başka bir uygulama" kutularındaki adımlar elle yazılmaz; herkese açık MCP'nin kurulum rehberinden (kurulum_yardimi
+// aracı, site/kurulum.ts) okunur. Claude ve Codex'in ekran görüntülü adımları (CLAUDE_ADIMLARI, CODEX_ADIMLARI)
+// kurucunun ekran görüntülerine göre burada elle yazılıdır; menü adları değişirse ikisi birlikte güncellenir.
 // Platform tanıtımı ve diğer her şey /proje sayfasındadır.
 
 import { AKREDIT_ODAKLARI } from "@akredit/acik-mcp";
@@ -406,7 +408,7 @@ export default function AnaSayfa() {
           </AdimBasligi>
           <ol className="mt-4 grid list-decimal gap-2 pl-7">
             <li>Yeni sohbette akredit yazın.</li>
-            <li>Menü gelmezse şunu yazın: Akredit menüsünü göster</li>
+            <li>Menü gelmezse şunu yazın: Akredit ile başlayalım</li>
             <li>Seçenekleri yalnız numarasını yazarak seçin: 1, 2, 3.</li>
           </ol>
           <figure className="mt-6 rounded-sm border border-cizgi bg-zemin p-4 sm:p-5">

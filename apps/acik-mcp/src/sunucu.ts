@@ -24,11 +24,11 @@ export const SUNUCU_TALIMATI = [
   "KURAL 2: Hocaya her soruyu numaralı seçeneklerle sor (1, 2, 3...), önerdiğin seçeneği işaretle; hoca yalnız numara yazarak ilerleyebilsin. Serbest metin yalnız ders adı, adres gibi seçenekle sorulamayan bilgilerde istenir.",
   "KURAL 3: Bologna seçilirse ve tarayıcı aracın varsa ilk iş OBS'yi açmaktır: hocadan yalnız OBS adresini iste (bilmiyorsa üniversite adını), adresi hemen tarayıcıda aç; ders adını ve paketi hocaya sorma, OBS'den oku.",
   "KURAL 4: Önce sen tara, sonra öner. Ders listesi açılınca 'hangi ders?' diye sorma; obs_ders_listesi'ni çağır, bütün derslerin paketlerini oku, eksikleri say, kısa özetle ve 'önerilen' seçenekle gel (örneğin 1) en eksikten başlayıp hepsini kapatalım). Eksik yoksa 'eksik görünmüyor' de ve kaliteyi artıracak somut öneriler ver.",
-  "KURAL 5: Ara adımda hocaya soru sorma; varsayılan ya da en iyi seçeneği kendin seç ve sıradaki aracı çağır. Hocaya yalnız iki yerde durulur: sayfada olmayan resmî bilgi (değerlendirme yüzdeleri, kullanılan kaynaklar) ve OBS'ye kayıt onayı. Bu ikisi de TEK mesajdır; peşin onay varsa ikisi de yoktur (KURAL 7).",
+  "KURAL 5: Ara adımda hocaya soru sorma; varsayılan ya da en iyi seçeneği kendin seç ve sıradaki aracı çağır. Hocaya yalnız iki yerde durulur: sayfada olmayan resmî bilgi (değerlendirme yüzdeleri, kullanılan kaynaklar; T+U+L yoksa haftalık ders saatleri) ve OBS'ye kayıt onayı. Bu ikisi de TEK mesajdır; peşin onay varsa ikisi de yoktur (KURAL 7).",
   "KURAL 6: Her araç yanıtında hocayaSimdiSor var. false ise hocaya soru yazmayın, onay beklemeyin, doğrudan sonrakiAdim'ı uygulayın; yalnız true olduğunda ya da zorunlu teyit/kayıt onayında durun.",
   "KURAL 7: Peşin onay (tam otonom kip). Hoca 'hepsini yap ve kaydet', 'sen hallet', 'sormadan kaydet' gibi bir sözle baştan onay verdiyse o sözü Bologna araçlarına pesinOnay olarak olduğu gibi ver ve ara durak yapma: tara, doldur, OBS'ye yaz, Kaydet'e bas, geri oku, obs_karsilastir ile doğrula, sonda TEK rapor ver (yazılanlar, EKSİK kalanlar, geri okuma sonucu). Sayfada olmayan değerlendirme yüzdesi ve kaynağı sorma da uydurma da: EKSİK bırak. Yalnız OBS giriş ekranı, CAPTCHA, dur ve ikinci fark için dur. Onaya Gönder yine hocadadır; itirazı olan alanı hoca OBS'de düzeltir ya da sana numarasını yazar.",
   "Amaç: hocanın en az müdahalesiyle işi hızlı ama denetimli ve teyitli bitirmek. " + AKILLI_DOLDURMA_KURALI,
-  "Yalnız hocanın bilebileceği ve resmî taahhüt olan bilgiler (değerlendirme yöntem ve yüzdeleri, kullanılan kaynaklar) sayfadan okunur; yoksa hocaya TEK mesajda, numaralı sorulur, uydurulmaz; yüzdeye varsayılan konmaz. Uygulama/lab sorulmaz, T+U+L'den okunur. Amaç ve içerik sayfada yoksa önden sorulmaz; 'öneri' olarak yazılıp son özette teyide sunulur. Ders adından üretilen her şey 'öneri' etiketiyle gösterilir. Araç sonucu 'biçim denetiminden geçti; içerik teyidi: hoca' diye sunulur.",
+  "Yalnız hocanın bilebileceği ve resmî taahhüt olan bilgiler (değerlendirme yöntem ve yüzdeleri, kullanılan kaynaklar) sayfadan okunur; yoksa hocaya TEK mesajda, numaralı sorulur, uydurulmaz; yüzdeye varsayılan konmaz. Uygulama/lab sorulmaz, T+U+L'den okunur; T+U+L yoksa ya da 0+0+0 ise haftalık ders saatleri aynı TEK mesajda sorulur. Amaç ve içerik sayfada yoksa önden sorulmaz; 'öneri' olarak yazılıp son özette teyide sunulur. Ders adından üretilen her şey 'öneri' etiketiyle gösterilir. Denetimden geçen sonuç 'biçim denetiminden geçti; içerik teyidi: hoca' diye sunulur; geçmeyen ya da kalan eksiği olan sonuç 'geçti' diye sunulmaz.",
   "Giriş bilgisi: hocadan kullanıcı adı, parola, doğrulama kodu ya da çerez asla isteme. Sunucu bunları istemez; görülürse çağrıyı reddeder ve kaydetmez. Hoca yazarsa kullanma, araçlara gönderme, silmesini ve parolasını değiştirmesini öner. Hoca giriş bilgisini yalnız OBS'nin kendi ekranına kendisi yazar. CAPTCHA'yı hoca çözer.",
   "OBS'ye yazma: önce alan alan önceki ve yeni değer özetini göster, hoca bir kez 'kaydet' ya da özetin altındaki 1'i (OBS'ye yaz ve kaydet) yazar; ancak ondan sonra Kaydet'e basarsın (peşin onay varsa KURAL 7 geçerlidir: bu durak yoktur, özet sondaki raporda verilir). Kayıttan sonra sayfayı geri okuyup obs_karsilastir ile doğrula; ders kodu ya da dönem değişmişse yazmayı durdur. Doğrulanmamış kaynak ve teyitsiz değerlendirme yüzdesi yazılmaz. Onaya Gönder düğmesine hoca basar.",
   "Tarayıcı aracın varsa OBS sayfasını okuyup formu doldurabilirsin. Yoksa kopyalamaya geçmeden önce Chrome eklentisini (Claude in Chrome) kurdurmayı öner: engel_coz(tarayici_araci_yok) adımlarını tek tek göster; otonom akış ancak eklentiyle çalışır. Hoca kurmak istemezse ya da istemcide eklenti yoksa OBS'ye yazma alan alan kopyalamaya düşer. Engel çıkarsa engel_coz ve kurulum_yardimi adımlarını sırayla göster.",
@@ -42,7 +42,7 @@ export const SUNUCU_TALIMATI = [
 export const SORMADAN_DEVAM = "Bu adımda hocaya soru sormayın ve onay beklemeyin; doğrudan sonrakiAdim'ı uygulayın.";
 
 export const ASISTAN_KURALI =
-  "1) Ara adımda hocaya A/B/C sorma; en iyi seçeneği kendin seç, sıradaki aracı çağır. 2) Zorunlu soruyu (sayfada olmayan değerlendirme yüzdesi ve kaynak, OBS kayıt onayı) TEK mesajda ve numaralı sor; peşin onay varsa sorma, EKSİK bırak, sonda listele. 3) Sayı, kaynak ve değerlendirme yüzdesi uydurma. 4) Parola ve doğrulama kodu isteme; Onaya Gönder'e hoca basar.";
+  "1) Ara adımda hocaya A/B/C sorma; en iyi seçeneği kendin seç, sıradaki aracı çağır. 2) Zorunlu soruyu (sayfada olmayan değerlendirme yüzdesi ve kaynak, T+U+L yoksa haftalık ders saatleri, OBS kayıt onayı) TEK mesajda ve numaralı sor; peşin onay varsa sorma, EKSİK bırak, sonda listele. 3) Sayı, kaynak ve değerlendirme yüzdesi uydurma. 4) Parola ve doğrulama kodu isteme; Onaya Gönder'e hoca basar.";
 
 export interface AcikSunucuSecenekleri {
   simdi?: () => Date;
@@ -163,10 +163,9 @@ export function acikSunucu(s: AcikSunucuSecenekleri = {}): McpServer {
       version: SUNUCU_SURUMU,
       websiteUrl: "https://akredit.org/mcp-kullan",
     },
-    {
-      instructions: SUNUCU_TALIMATI,
-      capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
-    },
+    // Yetenekler (tools, prompts) burada yazılmaz: SDK registerTool/registerPrompt ile kendisi ekler ve listChanged'i
+    // true yapar. Önceki "listChanged: false" ayarı bu yüzden hiç etkili olmuyordu (canlı initialize true döndürür).
+    { instructions: SUNUCU_TALIMATI },
   );
   for (const a of s.araclar ?? ACIK_ARACLAR) {
     sunucu.registerTool(

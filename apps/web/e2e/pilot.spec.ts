@@ -103,6 +103,7 @@ test.describe("İP-42 site metni", () => {
       "/kimler-icin",
     ]) {
       await page.goto(yol);
+      // biome-ignore lint/performance/useDomNodeTextContent: görünen metin aranır; textContent satır içi betikleri (RSC yükü) de getirir
       const metin = await page.locator("body").innerText();
       expect(metin, yol).not.toMatch(/\b(?:packages|apps|docs|infra)\/|\.(?:tsx?|sql)\b|CLAUDE\.md/u);
     }

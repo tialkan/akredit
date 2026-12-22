@@ -34,3 +34,21 @@ verilemeyecek bir hizmeti vaat etmek olur. MCP kurum verisi tutmadan değer üre
 Barındırma giderlerini ve bağımsız güvenlik denetimini karşılayan bir sponsor ya da kurum anlaşması yapıldığında:
 İP-26 (üretim altyapısı) ve İP-27 (güvenlik denetimi) kapanır, İP-28'in hukuk paketi kurumla imzalanır, sonra
 dağıtımda `AKREDIT_BARINDIRMA=1` verilir ve site metni yeniden güncellenir. Karar kurucunundur ve yeni bir ADR ile kayda geçer.
+
+## Ek: geri açmadan önce bağlanacak işçi parçaları (2026-12-22)
+
+Kurucu kararı (ilk tur inceleme, 12.11.2026, madde 16: `review/2026-11-11/review.md`): aşağıdaki parçalar yazıldı ve
+testleri var ama üretim işçisine (`apps/isci/src/ana.ts`, `apps/isci/src/calisma/isci.ts`) bağlı değil. Barındırma geri
+açılmadan önce bağlanmaları ya da ilgili İP raporunda "bağlı değil" diye yazılmaları gerekir:
+
+- `politikaIscisi` (`apps/isci/src/politika/`): İP-13 yetki devri politikalarının uygulanması ve onay özeti e-postası.
+- `dersDosyasiIscisi` (`apps/isci/src/ders-dosyasi/`): İP-16 ders dosyası üretimi.
+- `clamdTarayici` (`apps/isci/src/kanit-hatti/virus.ts`): kanıt dosyalarında virüs taraması.
+- `tesseractOcr` (`apps/isci/src/kanit-hatti/ocr.ts`): OCR; yokken taranmış belge `ocr_gerekli` durumunda kalır.
+
+Ayrıntı ve öteki askıdaki uçlar: `review/2026-11-11/3-uygulamalar.md`. Bu ek kararı değiştirmez; yalnız geri açma
+koşuluna yapılacak işleri ekler.
+
+Not (2026-12-22): Karar 3'teki demo bugün `/kurum-demosu` adresindedir (`/deneyin` artık tarayıcı içi araçlar). Coolify
+dağıtımında `AKREDIT_DEMO` varsayılanı 0'dır (`infra/coolify/docker-compose.yml`). Tarayıcı araçları ve MCP bayraktan
+etkilenmez.

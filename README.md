@@ -22,7 +22,7 @@ Yol haritası, iş paketleri ve ilkeler: **[plan.md](plan.md)**. Mimari: [docs/m
 | `apps/isci` | Arka plan işleri (askıda) |
 | `apps/mcp` | Kurum verisiyle çalışan MCP sunucusu (askıda) |
 | `apps/cli` | Akreddit komut satırı aracı ve Claude Code eklentisi |
-| `packages/*` | Çekirdek, veritabanı, YZ katmanı, belge işleme, bağlayıcılar, ölçme, çerçeveler |
+| `packages/*` | Çekirdek, veritabanı, YZ katmanı, belge işleme, bağlayıcılar, ölçme, çerçeveler; askıdaki servis katmanı ve modülleri |
 | `plan/`, `docs/` | Plan, iş paketleri, mimari, kararlar |
 
 ## Geliştirme

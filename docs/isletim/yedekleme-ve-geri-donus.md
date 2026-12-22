@@ -1,5 +1,7 @@
 # Yedekleme ve geri dönüş
 
+> **Kapsam.** Bu belge kendi sunucumuzdaki `infra/uretim` düzenini anlatır (İP-26, askıda). Yayındaki Coolify kurulumunda WAL arşivi kapalıdır ve depodaki yapılandırmada yedek yoktur (`infra/coolify/docker-compose.yml`, `vt`; 2026-11-12). Coolify arayüzünde zamanlanmış yedek tanımlı mı DOĞRULANMADI. Ayrıntı: [README](README.md).
+
 ## Neler yedeklenir
 
 | Veri | Yöntem | Konum | Saklama |

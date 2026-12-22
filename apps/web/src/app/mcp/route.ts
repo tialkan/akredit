@@ -1,5 +1,6 @@
 // https://akredit.org/mcp: herkese açık, hesapsız MCP uç noktası (İP-49). Durumsuz Streamable HTTP; araçlar
-// salt okuma ve deterministik, kurum verisine ve veritabanına erişmez, model çağırmaz. İstek içeriği günlüğe
+// salt okumadır, kurum verisine ve veritabanına erişmez, model çağırmaz. `kaynak_dogrula` dışındakiler
+// deterministiktir; o, sabit açık kataloglara sorar (apps/acik-mcp/src/sunucu.ts). İstek içeriği günlüğe
 // yazılmaz (yalnız araç adı, süre, boyut, durum).
 
 import { acikMcpIsleyici } from "@akredit/acik-mcp";

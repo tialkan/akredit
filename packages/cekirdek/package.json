@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Saf alan mantığı: kanıt, çıktı, öneri/karar, matris, Bologna denetimi, taslak denetimi (K1-K12), rapor atıf denetimi.",
+  "description": "Saf alan mantığı: kanıt, çıktı, öneri/karar, matris, Bologna denetimi, taslak denetimi (K2-K10, K12), rapor atıf denetimi.",
   "license": "Apache-2.0",
   "sideEffects": false,
   "exports": {

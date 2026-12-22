@@ -52,20 +52,25 @@ docker build -f infra/gelistirme/web.Dockerfile -t akredit-web .
 docker build -f infra/gelistirme/isci.Dockerfile -t akredit-isci .
 ```
 
-İkisi de çok aşamalıdır, son aşama `node` (kök olmayan) kullanıcıyla çalışır ve sağlık denetimi içerir. Yapı bağlamından `.env`, anahtar dosyaları ve `node_modules` çıkarılır (`*.Dockerfile.dockerignore`). Üretim dağıtımı İP-26'nındır.
+İkisi de çok aşamalıdır, son aşama `node` (kök olmayan) kullanıcıyla çalışır ve sağlık denetimi içerir. Yapı bağlamından `.env`, anahtar dosyaları ve `node_modules` çıkarılır (`*.Dockerfile.dockerignore`). Yayındaki Coolify dağıtımı (`infra/coolify/docker-compose.yml`) web için bu `web.Dockerfile`'ı, işçi ve göç için `infra/uretim/isci.Dockerfile`'ı kullanır; kendi sunucumuzdaki üretim düzeni İP-26'nındır (askıda).
 
 ## Sürekli entegrasyon
 
 `.github/workflows/ci.yml`:
 
-- **Doğrula**: Node 22 ve 24 ile `pnpm check`, `pnpm typecheck`, `pnpm test` (bütün depo; `verify:canli` CI'da kullanılmaz) ve web yolları değiştiyse web derlemesi.
+- **Doğrula**: Node 22 ve 24 ile `pnpm check`, `pnpm typecheck`, `pnpm test` (bütün depo; `verify:canli` CI'da kullanılmaz), Bologna yazma bağlayıcısının tarayıcılı testi (`test:tarayici`) ve web yolları değiştiyse web derlemesi.
 - **Uçtan uca**: Playwright (`apps/web/e2e`). Yalnız web yolları (`apps/web`, `apps/acik-mcp`, `packages`, kök yapılandırma) değişince çalışır.
 - **Gerçek PostgreSQL** (yalnız `apps/isci`, `packages`, `infra` ya da kök yapılandırma değişince): pgvector'lü PostgreSQL 17 hizmetiyle göçler ve `vt-sinama.ts` (PGlite tek bağlantılı olduğu için birim testlerinde sınanamayan eşzamanlı günlük yazımı ve eşzamanlı göç).
-- **Docker imajları**: yolu değişen imaj (web, işçi) derlenir, dosya sistemi gitleaks ile taranır, kullanıcının `node` olduğu denetlenir.
+- **Docker imajları**: yolu değişen imaj (`infra/gelistirme/web.Dockerfile`, `infra/gelistirme/isci.Dockerfile`) derlenir, dosya sistemi gitleaks ile taranır, kullanıcının `node` olduğu denetlenir.
 - **Gizli bilgi taraması**: bütün git geçmişi gitleaks ile.
 - **Bağımlılık incelemesi**: çekme isteklerinde yüksek önemli açık ya da uyumsuz lisans (GPL/AGPL) varsa kalır.
 
-`codeql.yml` haftalık ve her değişiklikte CodeQL çalıştırır. `dependabot.yml` npm, GitHub Actions ve Docker imajlarını haftalık, gruplanmış günceller.
+`codeql.yml` haftalık ve her değişiklikte CodeQL çalıştırır. `dependabot.yml` npm bağımlılıklarını, GitHub Actions'ı ve `infra/gelistirme` altındaki Docker imajlarını haftalık, gruplanmış günceller.
+
+Öteki iş akışları:
+
+- `yayin.yml`: main'e her push'ta web imajını (işçiyi yalnız ilgili yollar değişince) GHCR'ye yollar; hazırlık ve üretim sunucusu değişkenleri tanımlıysa dağıtır (İP-26, askıda). Yayındaki site bu imajları kullanmaz, Coolify kaynaktan derler.
+- `npm-yayin.yml`: `apps/acik-mcp/package.json` sürümü npm'dekinden farklıysa main'e gelen push'ta açık MCP'yi test eder, paketler, temiz klasörde dener ve anahtarsız (npm trusted publishing) yayınlar. Sürüm yükseltmek yayın demektir.
 
 ## Sorun giderme
 

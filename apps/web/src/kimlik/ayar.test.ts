@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { ortamdanAyar, tamAdres } from "./ayar.ts";
+import { ortamdanAyar, semaliAdres } from "./ayar.ts";
 
 const GIZLI = "k".repeat(32);
 
 describe("kimlik ayarı: kök adres", () => {
   it("şemasız alan adına https:// eklenir (Coolify SERVICE_FQDN yalnız alan adı verebilir)", () => {
-    expect(tamAdres("akredit.org")).toBe("https://akredit.org");
-    expect(tamAdres(" akredit.org ")).toBe("https://akredit.org");
-    expect(tamAdres("https://akredit.org")).toBe("https://akredit.org");
-    expect(tamAdres("http://localhost:3000")).toBe("http://localhost:3000");
-    expect(tamAdres(undefined)).toBeUndefined();
-    expect(tamAdres("")).toBe("");
+    expect(semaliAdres("akredit.org")).toBe("https://akredit.org");
+    expect(semaliAdres(" akredit.org ")).toBe("https://akredit.org");
+    expect(semaliAdres("https://akredit.org")).toBe("https://akredit.org");
+    expect(semaliAdres("http://localhost:3000")).toBe("http://localhost:3000");
+    // Büyük harfli şema da şemadır: önüne ikinci bir "https://" eklenmez.
+    expect(semaliAdres("HTTPS://akredit.org")).toBe("HTTPS://akredit.org");
+    expect(semaliAdres(undefined)).toBeUndefined();
+    expect(semaliAdres("")).toBe("");
   });
 
   it("ortamdan ayar şemasız adresi kabul eder; adres yoksa açık hatayla reddeder", () => {

@@ -1,5 +1,6 @@
 // Bologna Bilgi Paketi (Proliz OBS) sayfa ayrıştırıcıları.
 // apps/cli/lib/bologna.mjs içindeki işlevlerin davranışı birebir korunarak TypeScript'e taşınmış hâlidir.
+// Bilinen tek fark: geçersiz sayısal karakter başvurusu (`&#99999999;`) burada hata atmaz, olduğu gibi kalır.
 
 import type {
   BolognaDersSayfasi,

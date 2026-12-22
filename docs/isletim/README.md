@@ -3,6 +3,8 @@
 Bu klasör akredit.org'un kurulumu, yayını, yedeği ve izlenmesi içindir. Kaynak dosyalar `infra/uretim/` altındadır.
 
 > **Güncel durum (2026-11).** Bu klasör kendi sunucumuzda Caddy ve `dagit.sh` ile yayın düzenini anlatır (İP-26, askıda). Yayındaki akredit.org bugün Coolify ile `infra/coolify/docker-compose.yml` dosyasından derlenir; o yolun kılavuzu [`../tasarim/yayin-kilavuzu.md`](../tasarim/yayin-kilavuzu.md), açık MCP hız sınırı notu [`acik-mcp-hiz-siniri.md`](acik-mcp-hiz-siniri.md).
+>
+> **Coolify kurulumunda depodan tanımlı yedek yok (2026-11-12'den beri).** Coolify veritabanı `archive_mode=off` ile çalışır (`infra/coolify/docker-compose.yml`, `vt` hizmeti; disk kesintisi sonrası, commit `4a0408d`). Aşağıdaki WAL arşivi, taban yedek ve zaman noktasına dönüş yalnız bu klasörün anlattığı `infra/uretim` düzenindedir; Coolify arayüzünde zamanlanmış yedek tanımlı mı DOĞRULANMADI. Compose dosyasındaki nota göre canlıdaki tanıtım sitesi, tarayıcı araçları ve açık MCP veritabanı kullanmaz; onu yalnız askıdaki panel, demo ve API uçları kullanır. Coolify ortam değişkenlerinin varsayılanları (`AKREDIT_DEMO=0`, `AKREDIT_BARINDIRMA=0`) compose dosyasında yazılıdır; Coolify arayüzünde ayrıca değer verilip verilmediği depodan görülemez (DOĞRULANMADI).
 
 | Belge | Konu |
 |---|---|

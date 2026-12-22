@@ -58,7 +58,7 @@ const ILK_KEZ: { baslik: string; yap: string; gorursunuz: string }[] = [
   },
   {
     baslik: "akredit yazın",
-    yap: "Yeni sohbette akredit yazın. Menü gelmezse Akredit araçlarıyla Bologna paketimi denetle yazın.",
+    yap: "Yeni sohbette akredit yazın. Menü gelmezse Akredit ile başlayalım yazın.",
     gorursunuz: "Numaralı odak menüsü.",
   },
   {
@@ -123,8 +123,7 @@ export default function McpKullan() {
               <code className={KOD}>{MCP_ADRESI}</code> adresini ekleyin (aşağıda, "Nasıl eklenir").
             </li>
             <li>
-              Yeni sohbette <code className={KOD}>akredit</code> yazın. Menü gelmezse "Akredit araçlarıyla Bologna
-              paketimi denetle" yazın.
+              Yeni sohbette <code className={KOD}>akredit</code> yazın. Menü gelmezse "Akredit ile başlayalım" yazın.
             </li>
             <li>
               Odağınızı numarasıyla seçin. Bologna'da asistan ders listenizi sormadan tarar, eksikleri tek özetle
@@ -204,8 +203,9 @@ export default function McpKullan() {
             işlemi yapmaz.
           </p>
           <p className="mt-3">
-            Bologna'daki Dersi Verenler satırları olduğu gibi korunur. Not tablosunda ad, soyad ve numara hesaplamadan
-            önce atılır; öğrenciler o1, o2 gibi takma ad alır.
+            Bologna'daki Dersi Verenler satırları olduğu gibi korunur. Not tablosunda ad, soyad ya da öğrenci numarası
+            sütunu görülürse tablo işlenmez: bu sütunları silip yalnız notları yapıştırın ya da{" "}
+            <Link href="/deneyin">tarayıcıdaki hesaplayıcıyı</Link> kullanın. Öğrenciler o1, o2 gibi takma ad alır.
           </p>
           <p className="mt-3 text-soluk">
             İstek içeriği kaydedilmez; yalnız araç adı, süre ve boyut yazılır. Kaynak doğrulama yalnız Crossref, Open

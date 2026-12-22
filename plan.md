@@ -1,6 +1,6 @@
 # Akredit ana planı
 
-> **Karar (kurucu, 2026-11-01).** Asıl odak herkese açık MCP'dir (akredit.org/mcp, `apps/acik-mcp`). Barındırılan kurum hizmeti (kurum açma, pilot başvurusu, kurum girişi ve paneli) sponsor bulunana kadar askıdadır; `AKREDIT_BARINDIRMA=1` olmadan kapalıdır. Yazılım tamamlandı ve açık kaynaktır (Apache-2.0); isteyen kurum kendi sunucusuna kurabilir. Demo (/deneyin, sentetik Örnek Üniversitesi) açık kalır. Ayrıntı: `docs/adr/0008-mcp-odagi-barindirma-askida.md`.
+> **Karar (kurucu, 2026-11-01).** Asıl odak herkese açık MCP'dir (akredit.org/mcp, `apps/acik-mcp`). Barındırılan kurum hizmeti (kurum açma, pilot başvurusu, kurum girişi ve paneli) sponsor bulunana kadar askıdadır; `AKREDIT_BARINDIRMA=1` olmadan kapalıdır. Yazılım tamamlandı ve açık kaynaktır (Apache-2.0); isteyen kurum kendi sunucusuna kurabilir. Tarayıcı içi araçlar (/deneyin) açıktır. Sentetik Örnek Üniversitesi demosu da askıdadır (/kurum-demosu, canlıda `AKREDIT_DEMO=0`, 12.11.2026). Ayrıntı: `docs/adr/0008-mcp-odagi-barindirma-askida.md`.
 
 - **Sürüm:** 1 (2026-10-23)
 - **Sahibi:** Tarık İsmet ALKAN · Kulular Teknoloji

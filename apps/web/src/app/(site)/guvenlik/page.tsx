@@ -6,15 +6,22 @@ import { sayfaUstVerisi } from "../../../site/yapisal.ts";
 
 export const metadata: Metadata = sayfaUstVerisi(SAYFALAR.guvenlik);
 
+// MetinSayfasi sütunu (max-w-3xl, kök yazı boyu 17 px): görsel geniş ekranda yaklaşık 782 px, dar ekranda ekran
+// eninden yaklaşık 50 px dar. sizes içindeki rem tarayıcının varsayılanıyla (16 px) hesaplanır.
+const METIN_SUTUNU_BOYUTLARI = "(min-width: 51rem) 49rem, calc(100vw - 3rem)";
+
 export default function Sayfa() {
   return (
-    <MetinSayfasi baslik="Güvenlik ve kişisel veriler" gorsel={<SayfaGorseli gorsel={GORSELLER.guvenlik} />}>
+    <MetinSayfasi
+      baslik="Güvenlik ve kişisel veriler"
+      gorsel={<SayfaGorseli gorsel={GORSELLER.guvenlik} boyutlar={METIN_SUTUNU_BOYUTLARI} />}
+    >
       <section>
         <h2>Hizmetin mevcut durumu</h2>
         <p>
-          Akredit açık kaynaklıdır. Açık araç ve uydurma verili demo erişilebilir; kurumlara barındırılan hizmet sponsor
-          bulunana kadar askıdadır. Gerçek kurum verisiyle pilot yapılmamıştır. Bağımsız sızma testi henüz
-          yapılmamıştır.
+          Akredit açık kaynaklıdır. Açık araçlar erişilebilir. Uydurma verili kurum demosu ve kurumlara barındırılan
+          hizmet sponsor bulunana kadar askıdadır. Gerçek kurum verisiyle pilot yapılmamıştır. Bağımsız sızma testi
+          henüz yapılmamıştır.
         </p>
       </section>
       <section>

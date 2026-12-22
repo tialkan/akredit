@@ -107,12 +107,15 @@ export async function kurumEkle(db: Vt, kurumId: string, harf: string, taban: nu
       { kurumId, kanitId: kanitDers, durum: "bekliyor", ayrinti: { asama: "alindi" } },
       { kurumId, kanitId: kanitKurum, durum: "hata", ayrinti: { asama: "cikarma", ileti: "Dosya okunamadı." } },
     ]);
-    // Sıra önemli: aynı işlemde `now()` aynı olduğundan son durum `id` ile belirlenir (UUID v7 artan).
+    // Sıra önemli: son durum `olusturma desc, id desc` ile seçilir. Aynı işlemde `now()` aynıdır ve UUID v7
+    // aynı milisaniyede artan değildir (zamandan sonrası rastgele); `id`'ye güvenmek testi kararsız yapıyordu.
+    // Bu yüzden son satırın zamanı açıkça bir saniye sonraya konur.
     await tx.insert(sema.kanitIsleme).values({
       kurumId,
       kanitId: kanitDers,
       durum: "gomme_tamam",
       ayrinti: { asama: "tamam", kisiselVeri: "var" },
+      olusturma: sql`now() + interval '1 second'`,
     });
     const oneri = async (
       tur: "kanit_etiketi" | "matris_katkisi" | "dis_gonderim" | "olgunluk_duzeyi",

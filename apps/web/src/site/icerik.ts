@@ -3,7 +3,7 @@
 // Yazım: kısa cümle, em dash yok, yasak kelime yok (src/site/kurallar.test.ts denetler).
 
 export const SITE_ADRESI = "https://akredit.org";
-export const SON_GUNCELLEME = "2026-11-11";
+export const SON_GUNCELLEME = "2026-12-22";
 
 export { ILETISIM_ADRESI, ILETISIM_EPOSTA, PROJE_SAHIBI } from "./iletisim.ts";
 
@@ -444,7 +444,7 @@ export type ModulDurumu = "yayinda" | "pilotta" | "yapimda";
 export const DURUM_ADI: Record<ModulDurumu, { ad: string; anlam: string }> = {
   yayinda: {
     ad: "Yayında",
-    anlam: "Yazılımda çalışır, demoda ve kendi kurulumunuzda kullanılır. Otomatik testlerle sınanır.",
+    anlam: "Yazılımda çalışır, kendi kurulumunuzda kullanılır. Otomatik testlerle sınanır.",
   },
   pilotta: {
     ad: "Pilotta doğrulanıyor",
@@ -462,8 +462,8 @@ export const DURUM_ADI: Record<ModulDurumu, { ad: string; anlam: string }> = {
  * değiştiğinde önce bu gerekçe güncellenir.
  */
 export const MODUL_DURUMU_DAYANAGI: Record<string, string> = {
-  kanit: "İP-10 tamam; panelden toplu belge yükleme ekranı yok (DURUM_NOTU).",
-  baglayicilar: "İP-05 tamam, İP-23 inceleme; bağlayıcı açma ekranı yok, canlı kurum sisteminde denenmedi.",
+  kanit: "İP-10 tamam; panelden toplu belge yükleme ekranı yok.",
+  baglayicilar: "İP-05 tamam, İP-23 askıda (sponsor); bağlayıcı açma ekranı yok, canlı kurum sisteminde denenmedi.",
   olcme: "İP-06 tamam; belirlenimci, panelde ders ve rapor sayfalarında.",
   bologna: "İP-15 tamam, eksik giderme İP-37 tamam; canlı Bologna sayfasıyla pilot yapılmadı.",
   "kanit-avcisi": "İP-37 tamam; OpenRouter yanıtı canlı doğrulanmadı, site taraması ayar ekranı yok.",
@@ -1240,7 +1240,8 @@ export const YOL_HARITASI: { no: number; ad: string; metin: string; dalga: YolDa
   {
     no: 41,
     ad: "Örnek Üniversitesi",
-    metin: "Uydurma veriyle kurulmuş bir örnek kurum. Her rolün ekranını hesap açmadan deneyebilirsiniz.",
+    metin:
+      "Uydurma veriyle kurulmuş bir örnek kurum. Her rolün ekranı hesap açmadan denenir. Demo hazır, sponsor bulunana kadar askıda.",
     dalga: "tamam",
   },
   {

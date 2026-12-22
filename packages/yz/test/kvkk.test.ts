@@ -123,3 +123,23 @@ describe("sabit hat telefonu (İP-27, inceleme dalga 1 #5)", () => {
     expect(maskele("Kayıt 1234567890 numaralı.").metin).toBe("Kayıt [ÖĞRENCİ-NO-1] numaralı.");
   });
 });
+
+describe("başarım: boşluksuz uzun metin (inceleme 2026-12)", () => {
+  // Önceden EPOSTA ve ADRES desenlerinde sınırsız `+` boşluksuz metinde karesel süre alıyordu: 10.000 karakter
+  // ~70 ms, 100.000 karakter ~7 sn (ölçüm 22.12.2026). Sınırlı desenle 100.000 karakter ~25 ms. Eşik bilerek geniş:
+  // yük altındaki CI'da da kararlı kalsın, karesel davranışa dönüşü ise (saniyeler) kesin yakalasın.
+  it.each([
+    ["harf", "a".repeat(200_000)],
+    ["noktalı", "a.".repeat(100_000)],
+    ["base64", Buffer.alloc(150_000, 7).toString("base64")],
+  ])("%s: 200 bin karakter 2 saniyenin altında maskelenir", (_ad, metin) => {
+    const bas = performance.now();
+    maskele(metin);
+    expect(performance.now() - bas).toBeLessThan(2000);
+  });
+
+  it("sınır olağan e-postayı yakalamaya devam eder", () => {
+    const { metin } = maskele("Yazışma: ayse.yilmaz@ornek.edu.tr adresinden.");
+    expect(metin).toBe("Yazışma: [EPOSTA-1] adresinden.");
+  });
+});
