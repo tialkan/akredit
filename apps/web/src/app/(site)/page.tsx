@@ -14,6 +14,7 @@ import { BelirmeGozlemcisi } from "../../site/belirme.tsx";
 import { YapisalVeri } from "../../site/bilesenler.tsx";
 import { GORSELLER, Gorsel } from "../../site/gorsel.tsx";
 import { DEMO_NOTU, SAYFALAR } from "../../site/icerik.ts";
+import { KolajParcasi } from "../../site/kolaj.tsx";
 import { KopyalaKutusu } from "../../site/kopyala.tsx";
 import {
   GELISTIRICI_ARACLARI,
@@ -307,7 +308,8 @@ export default function AnaSayfa() {
         </ol>
       </nav>
 
-      <section id="kurulum" aria-labelledby="adim-1" className="bg-zemin">
+      <section id="kurulum" aria-labelledby="adim-1" className="relative bg-zemin">
+        <KolajParcasi ad="kalem" taraf="sol" ust="3.5rem" egim={-6} genislik={11} />
         <div data-belir className="mx-auto max-w-3xl px-4 py-10 text-lg sm:py-14">
           <AdimBasligi no={1} id="adim-1">
             Uygulamayı indirin
@@ -336,7 +338,8 @@ export default function AnaSayfa() {
         </div>
       </section>
 
-      <section aria-labelledby="adim-2" className="border-t border-cizgi bg-yuzey">
+      <section aria-labelledby="adim-2" className="relative border-t border-cizgi bg-yuzey">
+        <KolajParcasi ad="buyutec" taraf="sag" ust="4rem" egim={5} />
         <div data-belir className="mx-auto max-w-3xl px-4 py-10 text-lg sm:py-14">
           <AdimBasligi no={2} id="adim-2">
             Chrome eklentisini kurun
@@ -370,7 +373,8 @@ export default function AnaSayfa() {
         </div>
       </section>
 
-      <section aria-labelledby="adim-3" className="border-t border-cizgi bg-zemin">
+      <section aria-labelledby="adim-3" className="relative border-t border-cizgi bg-zemin">
+        <KolajParcasi ad="belge" taraf="sol" ust="4rem" egim={-3} />
         <div data-belir className="mx-auto max-w-3xl px-4 py-10 text-lg sm:py-14">
           <AdimBasligi no={3} id="adim-3">
             Akredit'i ekleyin
@@ -401,7 +405,8 @@ export default function AnaSayfa() {
         </div>
       </section>
 
-      <section aria-labelledby="adim-4" className="border-t border-cizgi bg-zemin">
+      <section aria-labelledby="adim-4" className="relative border-t border-cizgi bg-zemin">
+        <KolajParcasi ad="muhur" taraf="sag" ust="3.5rem" egim={7} genislik={10} />
         <div data-belir className="mx-auto max-w-3xl px-4 py-10 text-lg sm:py-14">
           <AdimBasligi no={4} id="adim-4">
             akredit yazın
@@ -439,7 +444,8 @@ export default function AnaSayfa() {
         </div>
       </div>
 
-      <section aria-labelledby="takildiniz" className="border-t border-cizgi bg-yuzey">
+      <section aria-labelledby="takildiniz" className="relative border-t border-cizgi bg-yuzey">
+        <KolajParcasi ad="kitap" taraf="sol" ust="4rem" egim={-4} genislik={11} />
         <div data-belir className="mx-auto max-w-3xl px-4 py-10 text-lg sm:py-14">
           <h2 id="takildiniz" className="text-[1.75rem] leading-tight text-vurgu">
             Takıldınız mı?
@@ -460,7 +466,9 @@ export default function AnaSayfa() {
         </div>
       </section>
 
-      <section aria-label="Akredit'in ilkesi" className="border-t border-cizgi bg-yuzey">
+      <section aria-label="Akredit'in ilkesi" className="relative border-t border-cizgi bg-yuzey">
+        <KolajParcasi ad="kale" taraf="sol" sutun="4xl" ust="5rem" egim={-2} genislik={10} />
+        <KolajParcasi ad="keci" taraf="sag" sutun="4xl" ust="5.5rem" egim={3} genislik={10} />
         <div data-belir className="mx-auto max-w-4xl px-4 py-16 text-center sm:py-24">
           <p className="font-baslik text-[1.9rem] leading-[1.2] tracking-[-0.015em] text-balance text-vurgu sm:text-[2.6rem]">
             <span className="sr-only">{SLOGAN}</span>
