@@ -7,3 +7,10 @@ onlyBuiltDependencies:
   - esbuild
   - sharp
   - "@biomejs/biome"
+
+# Güvenlik: üst paketin henüz yükseltmediği alt bağımlılıklar. Üst paket yükseltince satır kaldırılır.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": "^0.25.0"
+  "exceljs>unzipper": "^0.12.5"
+  "exceljs>uuid": "^11.1.1"
+  "vite": "~8.3.7"
