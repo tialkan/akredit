@@ -90,7 +90,7 @@ export default function YapayZeka() {
     <>
       <YapisalVeri sayfa={SAYFALAR.yz} />
       <SayfaBasi
-        gorsel={<SayfaGorseli gorsel={GORSELLER.yapayZeka} />}
+        gorsel={<SayfaGorseli gorsel={GORSELLER.yapayZeka} oncelikli={false} />}
         sayfa={SAYFALAR.yz}
         ozet="Akredit ilk etapta ücretsizdir. Yapay zekâ için kurum yöneticisi kurumun OpenRouter anahtarını bir kez girer. Kurumdaki herkes bu anahtarla çalışır, ücret kurumun OpenRouter hesabına yansır."
       />

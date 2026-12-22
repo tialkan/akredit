@@ -201,8 +201,8 @@ describe("Bologna taslak denetimi: güncel kural seti (dış inceleme 2026-11-05
     // "devamını", "notlarının" ve "incelenmesi" doğru yazılmıştır; içlerindeki "devamı" ve "notlarını" eşleşmemeli.
     t.notlar.tr = "Dersin devamını izlemek için haftalık ders notlarının incelenmesi önerilir.";
     expect(turkce(guncel(t))).toEqual([]);
-    // CLI ile eşdeğer varsayılan set bu üç kelimeyi yanlış yere işaretler; eşdeğerlik için böyle kalır.
-    expect(hatalar(t)).toMatch(/Türkçe: .*devamı, notlarını, incelenmesi\./u);
+    // CLI ile eşdeğer varsayılan set de artık işaretlemez (ikinci tur 2026-12; CLI ile birlikte düzeltildi).
+    expect(hatalar(t)).not.toMatch(/Türkçe:/u);
     esdeger(t);
     // Düşürülmüş yazım iki sette de yakalanır; önünde Türkçe harf olan kelimenin içi aranmaz ("şicin").
     t.notlar.tr = "Ders notlarini haftalik olarak izler, devami zorunludur. Şicin bir kelime değildir.";

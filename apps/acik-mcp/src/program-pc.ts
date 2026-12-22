@@ -46,7 +46,14 @@ export function programKaydiUret(s: {
 }): ProgramKaydi | null {
   const pc = s.pcSaglanmasi
     .filter((p): p is PcSaglanmasi & { deger: number } => p.deger !== null)
-    .map((p) => ({ pcKod: p.pcKod, deger: p.deger, katkiToplami: p.katkiToplami, ckSayisi: p.ckSayisi }));
+    // Değer iki ondalığa yuvarlanır: kayıt kopyalanıp elle taşınabilir; 17 haneli ondalık yeniden yazılırken bozulur
+    // ve imza geçmez. Program değeri zaten bir ondalıkla gösterilir.
+    .map((p) => ({
+      pcKod: p.pcKod,
+      deger: Math.round(p.deger * 100) / 100,
+      katkiToplami: p.katkiToplami,
+      ckSayisi: p.ckSayisi,
+    }));
   if (!pc.length) return null;
   const govde = {
     dersKodu: s.dersKodu,
@@ -164,7 +171,8 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
       deger,
       dersSayisi: p.dersSayisi,
       ogrenciSayisi: p.ogrenciSayisi,
-      ...(g.hedef !== undefined && deger !== null ? { hedefKarsilandi: deger >= g.hedef } : {}),
+      // Karşılaştırma yuvarlanmamış değerle: 64,96 hedef 65'i karşılamaz (gösterimde 65,0 olsa da).
+      ...(g.hedef !== undefined && p.deger !== null ? { hedefKarsilandi: p.deger >= g.hedef } : {}),
       dersler: p.dersler.map((x) => {
         const b = bilgi.get(x.dersKodu);
         return {
@@ -205,6 +213,17 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
       pcKod: pc,
       aciklama: `${pc} derslerde ölçülmüş ama programın çıktı listesinde yok. Kodu denetleyin.`,
     });
+  // Aynı çıktının farklı yazımı ("P1", "PÇ1", "PC-1") ayrı satır olur; birleştirmeden uyarılır.
+  const kodAnahtari = (k: string) => k.toLocaleUpperCase("tr").replace(/[ÇC\s._-]/gu, "");
+  const gruplar = new Map<string, string[]>();
+  for (const p of pcSonuclari)
+    gruplar.set(kodAnahtari(p.pcKod), [...(gruplar.get(kodAnahtari(p.pcKod)) ?? []), p.pcKod]);
+  for (const kodlar of gruplar.values())
+    if (kodlar.length > 1)
+      bulgular.push({
+        tur: "kod_yazimi",
+        aciklama: `${kodlar.join(", ")} aynı çıktı olabilir; derslerde aynı yazımı kullanın, yoksa ayrı çıktı sayılır.`,
+      });
   const beyanli = satirlar.filter((s) => s.dayanak === "beyan");
   if (beyanli.length)
     bulgular.push({

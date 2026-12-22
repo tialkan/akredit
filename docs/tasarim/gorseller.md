@@ -37,8 +37,7 @@ Ankara serisi dışındaki görseller:
 | `kurulum/codex-1-ayarlar.webp` … `codex-3-adres-yaz.webp` | ChatGPT masaüstü (Codex) ekran görüntüleri; çekenin kim olduğu DOĞRULANMADI | Ana sayfa kurulum adımları |
 | `tanitim/mukerrer-frekans.png` (192×192) | Mükerrer Frekans tanıtım simgesi; kaynağı DOĞRULANMADI | Ana sayfa tanıtım kutusu (`site/tanitim.tsx`) |
 
-`ankara-amfi.webp`, `ankara-avlu.webp`, `ankara-arsiv.webp` (genişliksiz) ve `tasarim/paylasim.webp` depoda durur ama
-koddan çağrılmaz (2026-12-22 incelemesi).
+Koddan çağrılmayan genişliksiz asıllar ve `tasarim/paylasim.webp` 23.12.2026'da kaldırıldı (aşağıda "Kaldırılanlar").
 
 ## Ankara serisi (12-13.11.2026)
 
@@ -68,6 +67,13 @@ koddan çağrılmaz (2026-12-22 incelemesi).
 | `kolaj/kitap.webp` | 487×417 | Üstünde çınar yaprağı olan kitap yığını | Ana sayfa, "Takıldınız mı?" (sol) |
 | `kolaj/kale.webp` | 524×328 | Ankara Kalesi ve eski evler | Ana sayfa, ilke cümlesi (sol) |
 | `kolaj/keci.webp` | 461×430 | Ankara keçisi | Ana sayfa, ilke cümlesi (sağ) |
+
+## Kaldırılanlar (23.12.2026)
+
+Hiçbir yerden çağrılmayan `ankara-amfi.webp`, `ankara-avlu.webp`, `ankara-arsiv.webp` (genişliksiz asıllar; sayfalar
+genişlikli kopyaları kullanır) ve `tasarim/paylasim.webp` (paylaşım kartı `marka/og.jpg`) kaldırıldı, ~425 KB. Sekiz
+sayfa görselinden `/cerceveler`, `/yol-haritasi` ve `/yapay-zeka`'dakiler telefonda ilk ekranın altında kaldığı için
+öncelikli değil, tembel yüklenir.
 
 ## Kaldırılanlar (12.11.2026)
 

@@ -10,11 +10,11 @@ import { gecerliDurum, projeSayfasi } from "./icerik.ts";
 
 const ANA_YOL = new Set(["/", "/proje", "/mcp-kullan", "/iletisim"]);
 
-export function SayfaDurumu({ barindirma }: { barindirma: boolean }) {
+export function SayfaDurumu({ barindirma, demo }: { barindirma: boolean; demo: boolean }) {
   const yol = usePathname() ?? "/";
   const sayfa = ANA_YOL.has(yol) ? undefined : projeSayfasi(yol);
   if (!sayfa) return null;
-  const { durum, not } = gecerliDurum(sayfa, barindirma);
+  const { durum, not } = gecerliDurum(sayfa, barindirma, demo);
   return (
     <div data-sayfa-durumu className="border-b border-cizgi bg-zemin">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-base">

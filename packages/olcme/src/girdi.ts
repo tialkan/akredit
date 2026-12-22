@@ -5,11 +5,15 @@
 // Saf: IO yok. dersiOlc'nin kendisi değişmez (HESAP_SURUMU aynı kalır).
 
 import type { DersOlcmeVerisi } from "@akredit/cekirdek";
+import { TOPLAM_SORU_NO } from "./turler.ts";
 
 const EN_COK = 10;
 
 /** Hesabı bozacak girdi sorunları; boş dizi ise girdi tutarlıdır. İletiler Türkçe ve kullanıcıya gösterilebilir. */
-export function olcmeGirdiSorunlari(v: DersOlcmeVerisi): string[] {
+export function olcmeGirdiSorunlari(
+  v: DersOlcmeVerisi,
+  secenek: { aracTamPuani?: Record<string, number> | undefined } = {},
+): string[] {
   const sorunlar: string[] = [];
   const ekle = (s: string) => sorunlar.push(s);
 
@@ -30,7 +34,8 @@ export function olcmeGirdiSorunlari(v: DersOlcmeVerisi): string[] {
             `${a.id} ${q.no}. soru, listede olmayan ${e.ciktiKod} çıktısına eşlenmiş. Çıktıyı ekleyin ya da eşlemeyi düzeltin.`,
           );
     }
-    araclar.set(a.id, sorular);
+    // Yinelenen araçta ilk tanım geçerli kalır: yineleme zaten bildirildi, ikincisi puan satırlarında yapay sorun üretmesin.
+    if (!araclar.has(a.id)) araclar.set(a.id, sorular);
   }
 
   const gorulen = new Set<string>();
@@ -40,9 +45,17 @@ export function olcmeGirdiSorunlari(v: DersOlcmeVerisi): string[] {
       ekle(`${p.ogrenci} için tanımsız ${p.aracId} aracına puan yazılmış. Aracı ekleyin ya da satırı silin.`);
       continue;
     }
-    const tam = sorular.get(p.soruNo);
-    // Sorusuz araçta (toplam puan) soru numarası denetlenmez.
-    if (sorular.size > 0 && tam === undefined) {
+    // Sorusuz araç (toplam puan): dersiOlc puanı yalnız "*" satırından okur, tam puan aracTamPuani ya da 100'dür.
+    // Başka numarayla yazılan puan sessizce atılıp öğrenci 0 sayılıyordu (inceleme 2026-12, review/4).
+    const sorusuz = sorular.size === 0;
+    if (sorusuz && p.soruNo !== TOPLAM_SORU_NO) {
+      ekle(
+        `${p.ogrenci} için ${p.aracId} soru tanımsız bir araç; toplam puan "${TOPLAM_SORU_NO}" ile yazılır, ${p.soruNo} ile değil.`,
+      );
+      continue;
+    }
+    const tam = sorusuz ? (secenek.aracTamPuani?.[p.aracId] ?? 100) : sorular.get(p.soruNo);
+    if (!sorusuz && tam === undefined) {
       ekle(`${p.ogrenci} için ${p.aracId} aracında olmayan ${p.soruNo}. soruya puan yazılmış.`);
       continue;
     }

@@ -349,8 +349,16 @@ export const PROJE_GRUPLARI: { baslik: string; not: string; sayfalar: ProjeSayfa
   },
 ];
 
-/** Barındırma bayrağı açık bir kurulumda askıdaki sayfalar çalışır; etiket bayrağa göre dürüst kalır (ADR 0008). */
-export function gecerliDurum(s: ProjeSayfasi, barindirma: boolean): { durum: ProjeDurumu; not: string } {
+/**
+ * Askıdaki sayfanın bu kurulumdaki dürüst durumu (ADR 0008). Barındırma bayrağı açıkken askıdaki hizmet sayfaları
+ * çalışır. Kurum demosu barındırmaya değil demo bayrağına bağlıdır (örnek oturum açılabiliyor mu: AKREDIT_DEMO ya da
+ * örnek veri derlemesi); inceleme 2026-12'de demo satırı yanlışlıkla barındırma bayrağına bağlıydı.
+ */
+export function gecerliDurum(s: ProjeSayfasi, barindirma: boolean, demo = false): { durum: ProjeDurumu; not: string } {
+  if (s.yol === "/kurum-demosu")
+    return demo && s.durum === "askida"
+      ? { durum: "calisiyor", not: "Bu kurulumda örnek oturum açılıyor. akredit.org'da askıda." }
+      : { durum: s.durum, not: s.not };
   if (barindirma && s.durum === "askida")
     return { durum: "calisiyor", not: "Bu kurulumda barındırılan hizmet açık. akredit.org'da askıda." };
   return { durum: s.durum, not: s.not };

@@ -88,7 +88,7 @@ yüksekliğine göre alınır. Bu alana metin, çizgi ya da başka logo girmez.
 ## Yazı tipi
 
 **Lato** (SIL Open Font License 1.1; `@fontsource/lato`): metin, arayüz ve logo kelimesi (700).
-**Oswald** 500 (OFL 1.1; `@fontsource/oswald`): başlıklar ve küçük bölüm etiketleri. Gerekçe ve ölçüler:
+**Oswald** 500 (OFL 1.1; dosyalar `@fontsource/oswald` 5.3.0'dan `public/yazi-tipleri/`'ne kopyalandı): başlıklar ve küçük bölüm etiketleri. Gerekçe ve ölçüler:
 `docs/tasarim/README.md`. Türkçe karakterlerin tamamı latin ve latin-ext alt kümelerindedir. Yazı tipi
 yüklenemezse sistem yazı tipi (`system-ui`) kullanılır. Hazır logo PNG'leri henüz eski yazı tipiyle üretildi;
 `pnpm --filter @akredit/web marka` ile yenilenir.

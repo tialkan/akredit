@@ -332,3 +332,29 @@ describe("başlık+yazar: Open Library araması ve Google kota hatası", () => {
     expect(cagrilar.some((a) => a.includes("openlibrary"))).toBe(false);
   });
 });
+
+describe("ulaşılamayan katalog 'bulunamadı' sayılmaz (ilke 1, inceleme 2026-12)", () => {
+  const hepsiCoker = (async () => {
+    throw new TypeError("fetch failed");
+  }) as typeof fetch;
+  const sunucuHatasi = (async () => new Response("hata", { status: 503 })) as typeof fetch;
+
+  it("DOI: Crossref'e ulaşılamazsa 'bulunamadı' denmez", async () => {
+    const s = sonuc(await calistir({ kaynaklar: [{ doi: "10.1000/xyz123" }] }, hepsiCoker));
+    expect(s.kaynaklar[0].durum).toBe("bulunamadi");
+    expect(s.kaynaklar[0].neden).toMatch(/^Crossref'e ulaşılamadı/u);
+    expect(s.kaynaklar[0].neden).not.toMatch(/bulunamadı/u);
+  });
+
+  it("başlık: bütün kataloglar 503 verirse eserin var ya da yok olduğu bilinmediği söylenir", async () => {
+    const s = sonuc(await calistir({ kaynaklar: [{ baslik: "Kurgu kitap", yazar: "Hayalsoy" }] }, sunucuHatasi));
+    expect(s.kaynaklar[0].neden).toMatch(/Crossref, Open Library ve Google Books'a ulaşılamadı/u);
+    expect(s.kaynaklar[0].neden).toMatch(/katalogda olup olmadığı bilinmiyor/u);
+  });
+
+  it("DOI 404 'katalogda yok' demektir (ulaşılamadı değil)", async () => {
+    const yok = (async () => new Response("yok", { status: 404 })) as typeof fetch;
+    const s = sonuc(await calistir({ kaynaklar: [{ doi: "10.1000/xyz123" }] }, yok));
+    expect(s.kaynaklar[0].neden).toBe("Bu DOI Crossref kataloğunda bulunamadı.");
+  });
+});

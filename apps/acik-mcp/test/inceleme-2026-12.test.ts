@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { describe, expect, it } from "vitest";
+import { satirlariDegistir } from "../src/bologna.ts";
 import {
   ACIK_ARACLAR,
   ACIK_ISTEMLER,
@@ -173,5 +174,84 @@ describe("talimat metinleri birbiriyle tutarlı", () => {
     expect(y?.prompts).toBeDefined();
     expect((await c.listTools()).tools.length).toBe(ACIK_ARACLAR.length);
     await c.close();
+  });
+});
+
+describe("şema hata iletileri Türkçe", () => {
+  it("geçersiz girdide alan iletisi Türkçe döner", async () => {
+    // SUNUCU_TALIMATI'nın içe aktarılması sunucu modülünü (z.config) yükler.
+    expect(SUNUCU_TALIMATI.length).toBeGreaterThan(0);
+    const a = ACIK_ARACLAR.find((x) => x.ad === "program_pc_hesapla");
+    if (!a) throw new Error("program_pc_hesapla");
+    const r = await aracCalistir(a, { agirlik: "yanlis", dersler: [] }, b);
+    expect(r.hata).toBe(true);
+    const alanlar = (r.veri as { alanlar: string[] }).alanlar.join(" ");
+    expect(alanlar).toMatch(/Geçersiz seçenek|Çok küçük/u);
+    expect(alanlar).not.toMatch(/Too |Invalid /u);
+  });
+});
+
+describe('kodu bilinmeyen ders OBS\'ye yazılmaz ("DERS" yer tutucusu, review/1)', () => {
+  const girdi = (kod: string, pesinOnay?: string) => ({
+    ders: { kod, ad: "Kurgu Bilimine Giriş" },
+    ingilizce: false,
+    alanlar: {
+      amac: { tr: "Bu ders kurgu biliminin temel kavramlarını, yöntemlerini ve uygulama alanlarını tanıtır." },
+    },
+    ...(pesinOnay ? { pesinOnay } : {}),
+  });
+
+  it("yazma paketi kodsuz döner; peşin onay olsa da yazma durdurulur", () => {
+    const v = calistir("bologna_kopya_metni", girdi("DERS", "hepsini yap ve kaydet"));
+    expect(v.sonuc.kodBilinmiyor).toBe(true);
+    expect(v.sonuc.obsKarsilastirGirdisi).not.toHaveProperty("dersKodu");
+    expect(v.sonrakiAdim).toMatch(/^OBS'ye yazmayın: dersin kodu bilinmiyor/u);
+  });
+
+  it("kodu bilinen derste davranış aynı", () => {
+    const v = calistir("bologna_kopya_metni", girdi("KRG101"));
+    expect(v.sonuc.kodBilinmiyor).toBeUndefined();
+    expect(v.sonuc.obsKarsilastirGirdisi.dersKodu).toBe("KRG101");
+  });
+
+  it("obs_karsilastir yer tutucu kodla her zaman durur", () => {
+    const v = calistir("obs_karsilastir", {
+      dersKodu: "DERS",
+      beklenen: [{ alan: "Dersin Amacı", deger: "Bu ders kurgu biliminin temel kavramlarını tanıtır." }],
+      geriOkunan: { metin: "Ders Bilgileri Dersin Amacı Bu ders kurgu biliminin temel kavramlarını tanıtır." },
+    });
+    expect(v.sonuc.dur).toBe(true);
+  });
+
+  it("toplu özette kodsuz iki ders çakışmaz ve yazılmaz", () => {
+    const v = calistir("bologna_toplu_ozet", { dersler: [girdi("DERS"), girdi("DERS"), girdi("KRG101")] });
+    expect(Object.keys(v.sonuc.paketler).sort()).toEqual(["KRG101", "kodsuz-1", "kodsuz-2"]);
+    expect(v.sonrakiAdim).toMatch(/1\. dersin, 2\. dersin kodu bilinmiyor/u);
+  });
+});
+
+describe("satirlariDegistir: eski düzenli ifadeyle eşdeğer ve doğrusal", () => {
+  const eski = (h: string) => h.replace(/<tr\b[\s\S]*?<\/tr>/giu, (tr) => `[${tr.length}]`);
+  it("rastgele girdide aynı sonuç", () => {
+    const parcalar = ["<tr>", "</tr>", "<TR a=1>", "<trx>", "</TR>", "a", "İ", " ", "<td>x</td>", "<", "tr", "/"];
+    let x = 11;
+    const r = () => {
+      x = (x * 1103515245 + 12345) % 2147483648;
+      return x / 2147483648;
+    };
+    for (let i = 0; i < 3000; i++) {
+      let h = "";
+      for (let j = 0, n = Math.floor(r() * 30); j < n; j++) h += parcalar[Math.floor(r() * parcalar.length)];
+      expect(
+        satirlariDegistir(h, (tr) => `[${tr.length}]`),
+        h,
+      ).toBe(eski(h));
+    }
+  });
+  it("400 bin karakter kapanmayan <tr 1 saniyenin altında", () => {
+    const h = "<tr> x ".repeat(57_000);
+    const bas = performance.now();
+    satirlariDegistir(h, (tr) => tr);
+    expect(performance.now() - bas).toBeLessThan(1000);
   });
 });

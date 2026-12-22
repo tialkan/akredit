@@ -33,7 +33,7 @@ export default function Cerceveler() {
     <>
       <YapisalVeri sayfa={SAYFALAR.cerceveler} />
       <SayfaBasi
-        gorsel={<SayfaGorseli gorsel={GORSELLER.cerceveler} />}
+        gorsel={<SayfaGorseli gorsel={GORSELLER.cerceveler} oncelikli={false} />}
         sayfa={SAYFALAR.cerceveler}
         ozet="Ölçüt metinleri hafızadan yazılmaz. Resmî belgeden çıkarılır; belgenin adresi, erişim tarihi ve dosya özeti metnin yanında saklanır."
       />

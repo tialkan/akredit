@@ -265,6 +265,13 @@ describe("İP-49: sade site, kurulum adımları ve proje ayrıntıları", () => 
     expect(gecerliDurum(pilot, true).durum).toBe("calisiyor");
     expect(gecerliDurum(kvkk, true).durum).toBe("taslak");
   });
+
+  it("kurum demosunun durumu barındırmaya değil demo bayrağına bağlı", () => {
+    const demo = projeSayfasi("/kurum-demosu");
+    if (!demo) throw new Error("kayıt yok");
+    expect(gecerliDurum(demo, true, false).durum).toBe("askida");
+    expect(gecerliDurum(demo, false, true).durum).toBe("calisiyor");
+  });
 });
 
 describe("İP-49: sayfa başlığı uzunluğu", () => {

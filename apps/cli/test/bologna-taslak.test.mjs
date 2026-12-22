@@ -51,3 +51,12 @@ test("Türkçe karakteri düşürülmüş metin ve eksik değerlendirme yakalan�
   assert.match(h, /Türkçe: .*[Hh]aftalik/);
   assert.match(h, /Katkılar toplamı %60/);
 });
+
+test("doğru yazılmış Türkçe kelimeler hata sayılmaz (devamını, notlarının, incelenmesi)", () => {
+  // İkinci tur 2026-12: eski `\b` ASCII dışı harfi sınır sayıyor, "devamını" içinde "devamı"yı yakalıyordu.
+  const t = ornek();
+  t.notlar = { tr: "Dersin devamını izlemek için haftalık ders notlarının incelenmesi önerilir." };
+  assert.doesNotMatch(hatalar(t), /Türkçe:/);
+  t.notlar = { tr: "Ders notlarini haftalik izler." };
+  assert.match(hatalar(t), /düşürülmüş kelimeler: notlarini, haftalik\./);
+});

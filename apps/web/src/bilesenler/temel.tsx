@@ -90,24 +90,6 @@ export function BosDurum({ baslik, aciklama, eylem }: { baslik: string; aciklama
   );
 }
 
-/** Yükleme sırasında yer tutucu. Ekran okuyucuya bir kez "Yükleniyor" söylenir. */
-export function Iskelet({ satir = 3 }: { satir?: number }) {
-  return (
-    <div role="status" aria-live="polite" className="space-y-3">
-      <span className="sr-only">Yükleniyor</span>
-      {Array.from({ length: satir }, (_, i) => (
-        <div
-          // biome-ignore lint/suspicious/noArrayIndexKey: sabit yer tutucular
-          key={i}
-          aria-hidden
-          className="h-5 animate-pulse rounded bg-yuzey-2"
-          style={{ width: `${90 - ((i * 17) % 40)}%` }}
-        />
-      ))}
-    </div>
-  );
-}
-
 export interface KirintiOgesi {
   ad: string;
   href?: string;

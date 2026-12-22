@@ -27,7 +27,7 @@ export default function YolHaritasi() {
     <>
       <YapisalVeri sayfa={SAYFALAR.yolHaritasi} />
       <SayfaBasi
-        gorsel={<SayfaGorseli gorsel={GORSELLER.yolHaritasi} />}
+        gorsel={<SayfaGorseli gorsel={GORSELLER.yolHaritasi} oncelikli={false} />}
         sayfa={SAYFALAR.yolHaritasi}
         ozet={
           <>

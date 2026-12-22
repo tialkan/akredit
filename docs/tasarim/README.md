@@ -18,7 +18,7 @@ Yalnız açık tema. `color-scheme: light`, `prefers-color-scheme: dark` kuralı
 
 ## Yazı tipi
 
-- **Başlık:** Oswald 500 (SIL OFL 1.1, `@fontsource/oswald`). h1 ve h2 küçük harfle; satır yüksekliği 1,18, harf
+- **Başlık:** Oswald 500 (SIL OFL 1.1, dosyalar `@fontsource/oswald` 5.3.0'dan `public/yazi-tipleri/`'ne kopyalandı). h1 ve h2 küçük harfle; satır yüksekliği 1,18, harf
   aralığı 0,005 em (Oswald dar ve uzundur). Büyük harf yalnız küçük bölüm etiketlerinde (`.bolum-etiketi`, en az 16 px,
   harf aralığı 0,05 em). Türkçe büyük harf (i → İ) `<html lang="tr">` ile doğru çevrilir.
 - **Metin ve arayüz:** Lato 400 ve 700 (SIL OFL 1.1, `@fontsource/lato`); 600 istenen yerde 700 çizilir.

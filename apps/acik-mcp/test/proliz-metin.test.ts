@@ -171,3 +171,35 @@ describe("Proliz düz metni: boş paket", () => {
     expect(s.bolognaDenetleGirdisi.ders.ad).toBeUndefined();
   });
 });
+
+describe("Proliz düz metni: künye değeri kişisel veri denetiminde künye kuralıyla (inceleme 2026-12, review/1)", () => {
+  // 575c4ef'ten beri düz metinde Kaynaklar satırındaki tiresiz ISBN-10 genel metinde "öğrenci numarası" sayılıp
+  // bütün sayfayı reddettiriyordu; HTML yolunda künye zaten ayrılıyordu.
+  const ISBNLI = DOLU.replace(
+    "Kaynaklar\tY. Daniel Liang. Introduction to Java Programming, 10E, 2014.",
+    "Kaynaklar\tY. Daniel Liang. Introduction to Java Programming, 10E, 2014. ISBN 0133761312",
+  );
+
+  it("tiresiz ISBN-10'lu kaynak satırı sayfayı reddettirmez; künye listesinde aynen durur", async () => {
+    expect(ISBNLI).not.toBe(DOLU);
+    const r = await calistir({ metin: ISBNLI });
+    expect(r.hata).toBe(false);
+    const ders = veri(r).sonuc.bolognaDenetleGirdisi.ders;
+    expect(ders.kaynaklar).toEqual(["Y. Daniel Liang. Introduction to Java Programming, 10E, 2014. ISBN 0133761312"]);
+    expect(veri(r).sonuc.bulunan).toContain(
+      veri(calistir({ metin: DOLU })).sonuc.bulunan.find((x: string) => /aynak/u.test(x)),
+    );
+  });
+
+  it("aynı sayı künye dışında (ör. amaçta) hâlâ kişisel veri sayılır", async () => {
+    const r = await calistir({ metin: ISBNLI.replace("Dersin Amacı\t", "Dersin Amacı\t0133761312 ") });
+    expect(r.hata).toBe(true);
+    expect(veri(r).kod).toBe("kisisel_veri");
+  });
+
+  it("ayırma dışında sonuç değişmez: dolu sayfanın künyeleri ve bulunan alanları aynı", async () => {
+    const once = prolizMetniCoz(DOLU);
+    const sonra = await calistir({ metin: DOLU });
+    expect(veri(sonra).sonuc.bolognaDenetleGirdisi.ders.kaynaklar).toEqual(once.kaynaklar);
+  });
+});

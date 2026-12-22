@@ -89,9 +89,15 @@ const SAYFA_BASI_BOYUTLARI = "(min-width: 64rem) 32rem, (min-width: 28rem) 28rem
 export function SayfaGorseli({
   gorsel,
   boyutlar = SAYFA_BASI_BOYUTLARI,
+  oncelikli = true,
 }: {
   gorsel: GorselBilgisi;
   boyutlar?: string;
+  /**
+   * İlk ekranda mı. Telefonda uzun başlık özeti görseli ilk ekranın altına itiyorsa false verilir (inceleme 2026-12:
+   * /cerceveler, /yol-haritasi, /yapay-zeka); görsel tembel yüklenir, ilk ekranın bant genişliğini almaz.
+   */
+  oncelikli?: boolean;
 }) {
-  return <Gorsel gorsel={gorsel} alt="" boyutlar={boyutlar} oncelikli />;
+  return <Gorsel gorsel={gorsel} alt="" boyutlar={boyutlar} oncelikli={oncelikli} />;
 }

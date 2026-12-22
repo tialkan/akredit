@@ -3,6 +3,7 @@
 // çağrı hesap yapılmadan reddedilir. Her yanıt kaynak listesi ve "YÖKAK ile bağı yoktur" notu taşır.
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
 import {
   ACIK_ARACLAR,
   type AcikArac,
@@ -14,6 +15,10 @@ import {
 } from "./araclar.ts";
 import { GIRIS_BILGISI_ILETISI, girisBilgisiVar, kisiselVeriIletisi, kisiselVeriTurleri } from "./kisisel-veri.ts";
 import { ACIK_ISTEMLER, type AcikIstem, AKILLI_DOLDURMA_KURALI, istemSemasi } from "./promptlar.ts";
+
+// Şema hata iletileri Türkçe (inceleme 2026-12, review/1): "gecersiz_girdi" yanıtındaki alan iletileri hocaya ya da
+// asistana İngilizce gidiyordu ("Too big: expected string…"). Ayar süreç geneldir; aynı süreçteki web için de doğru yön.
+z.config(z.locales.tr());
 
 export const SUNUCU_ADI = "akredit-acik";
 export const SUNUCU_SURUMU = "0.9.0";

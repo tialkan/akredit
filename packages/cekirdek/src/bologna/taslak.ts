@@ -49,13 +49,11 @@ const kelime = (s: unknown): number =>
     .filter(Boolean).length;
 const bos = (s: unknown): boolean => /^\s*(-|\.|yok|)\s*$/i.test(String(s ?? ""));
 
-// ASCII'ye düşürülmüş Türkçe kelimeler (talimat bölüm 6). CLI ile aynı ifade.
-const ASCII_TURKCE =
-  /\b(icin|haftalik|ogrenme|ogrenci|ciktilar[ıi]?|ciktisi|bilisim|kaynag[ıi]|devam[ıi]|uygulamali|notlar[ıi]n[ıi]|incelenmesi|gelistirme|yazilim|programlamanin|tasarim[ıi]?|olusturma|degerlendirme|sinav[ıi]?|calisma|donem|guvenlik|baglant[ıi])\b/i;
-// "guncel" set: aynı kelime listesi, Türkçe harfleri de kelime harfi sayan sınırlarla. CLI ifadesindeki `\b`
-// ASCII dışı harfi kelime sınırı sayar; bu yüzden doğru yazılmış "devamını", "notlarının" kelimelerinin içinde
-// "devamı", "notlarını" eşleşir ve hoca yanlış yere hata alır. Burada "ı" ile yazılan doğru biçimler ve zaten
-// doğru yazılmış olan "incelenmesi" aranmaz.
+// ASCII'ye düşürülmüş Türkçe kelimeler (talimat bölüm 6), iki kural setinde de aynı (CLI dahil). Sınırlar Türkçe
+// harfleri de kelime harfi sayar: eski ifadedeki `\b` ASCII dışı harfi sınır sayıyordu; doğru yazılmış "devamını",
+// "notlarının" kelimelerinin içinde "devamı", "notlarını" eşleşip hoca yanlış yere hata alıyordu. "ı" ile yazılan
+// doğru biçimler ve zaten doğru olan "incelenmesi" aranmaz. (İlk tur yalnız "guncel" seti düzeltmişti; ikinci tur
+// 2026-12'de CLI seti de düzeltildi, apps/cli/lib/bologna-taslak.mjs ile birlikte.)
 const ASCII_TURKCE_GUNCEL =
   /(?<![\p{L}\p{N}_])(icin|haftalik|ogrenme|ogrenci|ciktilar[ıi]?|ciktisi|bilisim|kaynag[ıi]|devami|uygulamali|notlarini|gelistirme|yazilim|programlamanin|tasarim[ıi]?|olusturma|degerlendirme|sinav[ıi]?|calisma|donem|guvenlik|baglant[ıi])(?![\p{L}\p{N}_])/giu;
 // Ölçülemeyen çıktı kalıpları (K4). "gösterebilir", "açıklayabilir" geçerlidir.
@@ -253,7 +251,7 @@ export function taslakDenetle(t: DenetlenecekTaslak, secenek: TaslakDenetimSecen
     ...cik.map((c) => c.tr),
     ...haftalar.flatMap((h) => [h.konu?.tr, h.onHazirlik, h.dokuman]),
   ].filter(Boolean);
-  const tumu = guncel ? ASCII_TURKCE_GUNCEL : new RegExp(ASCII_TURKCE, "gi");
+  const tumu = ASCII_TURKCE_GUNCEL;
   const ascii = [...new Set(trMetinler.flatMap((m) => [...String(m).matchAll(tumu)].map((x) => x[0])))];
   if (ascii.length) hata("Türkçe", `Türkçe karakteri düşürülmüş kelimeler: ${ascii.slice(0, 10).join(", ")}.`);
 

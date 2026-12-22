@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { dugmeSinifi } from "../../../bilesenler/dugme.tsx";
 import { DEMO_ROL_BILGISI, DEMO_ROLLERI, DEMO_SERIDI } from "../../../demo/roller.ts";
-import { demoAcikMi } from "../../../demo/uc.ts";
+import { demoAcikMi } from "../../../demo/yonlendirme.ts";
 import { AskidaTanitim } from "../../../site/askida-tanitim.tsx";
 import { barindirmaAcik } from "../../../site/barindirma.ts";
 import { Bolum, YapisalVeri } from "../../../site/bilesenler.tsx";
@@ -46,7 +46,8 @@ export default async function KurumDemosu({
       </header>
       <Bolum id="kurum-demosu" baslik="Durum" zemin>
         <div data-demo-notu className="max-w-[62ch] rounded-sm border border-cizgi-guclu bg-yuzey px-4 py-3">
-          <p>Askıda. {DEMO_NOTU}</p>
+          {/* Örnek oturum açılabiliyorsa (örnek veri derlemesi ya da AKREDIT_DEMO=1) "askıda" denmez. */}
+          <p>{oturumAcilir ? "Bu kurulumda örnek oturum açılıyor. akredit.org'da askıda." : `Askıda. ${DEMO_NOTU}`}</p>
           <p className="mt-2">
             Destek olmak isterseniz{" "}
             <a href={ILETISIM_ADRESI} className={BAG}>

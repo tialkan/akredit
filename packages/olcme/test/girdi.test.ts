@@ -74,3 +74,36 @@ describe("olcmeGirdiSorunlari", () => {
     expect(s[10]).toBe("ve 2 sorun daha.");
   });
 });
+
+describe("sorusuz araç (toplam puan) denetimi (inceleme 2026-12, review/4)", () => {
+  // Ödev sorusuz: dersiOlc puanı yalnız "*" satırından okur, tam puan 100.
+  const veri = (puanlar: { ogrenci: string; aracId: string; soruNo: string; puan: number }[]) => ({
+    dersKodu: "ORN101",
+    donem: "2025-2026 Güz",
+    ciktilar: [{ kod: "Ö1" }],
+    araclar: [{ id: "odev", tur: "odev" as const, ad: "Ödev", agirlik: 100, sorular: [] }],
+    puanlar: puanlar.map((p) => ({ ...p, puan: p.puan })),
+  });
+
+  it("'*' dışındaki numarayla yazılan puan sorun sayılır (eskiden atılıp öğrenci 0 sayılıyordu)", () => {
+    const s = olcmeGirdiSorunlari(veri([{ ogrenci: "o1", aracId: "odev", soruNo: "1", puan: 90 }]));
+    expect(s).toHaveLength(1);
+    expect(s[0]).toMatch(/toplam puan "\*" ile yazılır/u);
+  });
+
+  it("tam puanı (100 ya da aracTamPuani) aşan toplam puan sorun sayılır", () => {
+    expect(olcmeGirdiSorunlari(veri([{ ogrenci: "o2", aracId: "odev", soruNo: "*", puan: 150 }]))[0]).toMatch(
+      /\(150\) tam puanı \(100\) aşıyor/u,
+    );
+    // aracTamPuani 200 ise 150 geçerlidir.
+    expect(
+      olcmeGirdiSorunlari(veri([{ ogrenci: "o2", aracId: "odev", soruNo: "*", puan: 150 }]), {
+        aracTamPuani: { odev: 200 },
+      }),
+    ).toEqual([]);
+  });
+
+  it("doğru yazılmış sorusuz araç geçer", () => {
+    expect(olcmeGirdiSorunlari(veri([{ ogrenci: "o1", aracId: "odev", soruNo: "*", puan: 85 }]))).toEqual([]);
+  });
+});
