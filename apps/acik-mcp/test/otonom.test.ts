@@ -35,7 +35,7 @@ describe("otonom akış", () => {
     const r = calistir("akredit_basla", { odak: "3" });
     // biome-ignore lint/suspicious/noExplicitAny: test erişimi
     const s = r.veri.sonuc as any;
-    expect(s.hocayaGoster).toBe("Tamam: ÇK ve PÇ sağlanma düzeyini hesapla. Başlıyorum.");
+    expect(s.hocayaGoster).toBe("Tamam: ÇK ve PÇ sağlanma düzeyini hesapla (ders ya da program). Başlıyorum.");
     expect(s.odak.istem).toBe("ck_pc_hesabi");
     expect(s.akis).toContain("ÇK ve PÇ sağlanma düzeyi hesabı");
     // Parametresiz çağrı menüyü döndürür.

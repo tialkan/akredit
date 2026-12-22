@@ -1,0 +1,232 @@
+// Program düzeyi PÇ sağlanması (kurucu isteği 23.12.2026: "program düzeyi PÇ aracı"). Öz değerlendirme raporu
+// programın her çıktısının bütün derslerde ne düzeyde sağlandığını ister; ck_pc_hesapla tek ders hesaplar.
+//
+// İlke 2 (sayılar yalnız belirlenimci hesaptan): ders sonuçları asistanın elle yazdığı sayılar olarak alınmaz.
+//   1) ck_pc_hesapla her dersin sonucuna imzalı bir `programKaydi` ekler; bu araç imzayı doğrular, sayıyı değiştiren
+//      kaydı reddeder. İmza sürecin anahtarıyla (AKREDIT_MCP_IMZA_ANAHTARI) atılır; asistan üretemez.
+//   2) Eski dönemlerin ya da başka sistemin sonuçları "beyan" olarak girebilir: her sayı (PÇ değeri, öğrenci sayısı)
+//      ve her PÇ kodu, hocanın yapıştırdığı kanıt metninde aynen geçmelidir; sonuçta "beyan" diye işaretlenir.
+// Ağırlıklı ortalama @akredit/olcme programPcHesapla'dır (docs/olcme-yontemi.md). Bu dosya hesap yapmaz; doğrular,
+// birleştirir ve bulguları (hedef altı, ölçülmeyen, tek derste ölçülen PÇ) sayar.
+
+import { type PcSaglanmasi, programPcHesapla } from "@akredit/olcme";
+import { surecImzasi, surecImzasiDogru } from "./kaynak-dogrula.ts";
+import { AracHatasi } from "./temel.ts";
+
+const ALAN = "akredit-program-kaydi-1";
+
+/** ck_pc_hesapla'nın bir ders için verdiği, program hesabına girecek imzalı özet. */
+export interface ProgramKaydi {
+  dersKodu: string;
+  donem: string;
+  ogrenciSayisi: number;
+  hesapSurumu: string;
+  pcSaglanmasi: { pcKod: string; deger: number; katkiToplami: number; ckSayisi: number }[];
+  imza: string;
+}
+
+/** İmzalanan metin: alanlar sabit sırada; sayılar JSON'un kendi yazımıyla (gidiş-dönüşte değişmez). */
+function imzaMetni(k: Omit<ProgramKaydi, "imza">): string {
+  return JSON.stringify([
+    k.dersKodu,
+    k.donem,
+    k.ogrenciSayisi,
+    k.hesapSurumu,
+    k.pcSaglanmasi.map((p) => [p.pcKod, p.deger, p.katkiToplami, p.ckSayisi]),
+  ]);
+}
+
+/** Değeri hesaplanabilen PÇ'lerden imzalı kayıt; hiçbiri yoksa (matris verilmediyse) null. */
+export function programKaydiUret(s: {
+  dersKodu: string;
+  donem: string;
+  ogrenciSayisi: number;
+  hesapSurumu: string;
+  pcSaglanmasi: readonly PcSaglanmasi[];
+}): ProgramKaydi | null {
+  const pc = s.pcSaglanmasi
+    .filter((p): p is PcSaglanmasi & { deger: number } => p.deger !== null)
+    .map((p) => ({ pcKod: p.pcKod, deger: p.deger, katkiToplami: p.katkiToplami, ckSayisi: p.ckSayisi }));
+  if (!pc.length) return null;
+  const govde = {
+    dersKodu: s.dersKodu,
+    donem: s.donem,
+    ogrenciSayisi: s.ogrenciSayisi,
+    hesapSurumu: s.hesapSurumu,
+    pcSaglanmasi: pc,
+  };
+  return { ...govde, imza: surecImzasi(ALAN, imzaMetni(govde)) };
+}
+
+export function programKaydiDogru(k: ProgramKaydi): boolean {
+  const { imza, ...govde } = k;
+  return surecImzasiDogru(ALAN, imzaMetni(govde), imza);
+}
+
+export interface Beyan {
+  dersKodu: string;
+  donem: string;
+  ogrenciSayisi: number;
+  /** PÇ kodu → sağlanma düzeyi (0-100). */
+  pcDegerleri: Record<string, number>;
+  /** Sayıların alındığı metin (kurum raporundaki tablo, OBS çıktısı); hoca yapıştırır. */
+  kanit: string;
+}
+
+export type ProgramDersi = ({ kayit: ProgramKaydi } | { beyan: Beyan }) & { akts?: number | undefined };
+
+/** Kanıt metnindeki sayılar (ondalık virgül de olur: "72,5"). */
+function metindekiSayilar(metin: string): Set<number> {
+  const s = new Set<number>();
+  for (const m of metin.matchAll(/\d+(?:[.,]\d+)?/gu)) s.add(Number(m[0].replace(",", ".")));
+  return s;
+}
+
+/** Beyan kanıt metninde geçmeyen sayı ya da PÇ kodu; boşsa beyan tutarlı. */
+export function beyanSorunlari(b: Beyan): string[] {
+  const sayilar = metindekiSayilar(b.kanit);
+  const kucuk = b.kanit.toLocaleLowerCase("tr");
+  const sorunlar: string[] = [];
+  if (!sayilar.has(b.ogrenciSayisi)) sorunlar.push(`öğrenci sayısı (${b.ogrenciSayisi})`);
+  for (const [pc, v] of Object.entries(b.pcDegerleri)) {
+    if (!kucuk.includes(pc.toLocaleLowerCase("tr"))) sorunlar.push(`${pc} kodu`);
+    if (!sayilar.has(v)) sorunlar.push(`${pc} değeri (${v})`);
+  }
+  return sorunlar;
+}
+
+export type Agirlik = "esit" | "akts" | "katki";
+
+export interface ProgramPcGirdisi {
+  program?: string | undefined;
+  agirlik: Agirlik;
+  hedef?: number | undefined;
+  programCiktilari?: string[] | undefined;
+  dersler: ProgramDersi[];
+}
+
+const yuvarla = (x: number) => Math.round(x * 10) / 10;
+const anahtar = (d: { dersKodu: string; donem: string }) => `${d.dersKodu}\u0000${d.donem}`;
+
+export function programPcBirlestir(g: ProgramPcGirdisi) {
+  // 1) Doğrulama: bütün sorunlar birlikte söylenir; biri bile varsa hesap yapılmaz.
+  const sorunlar: string[] = [];
+  const gorulen = new Set<string>();
+  const satirlar = g.dersler.map((d) => {
+    const kaynak = "kayit" in d ? d.kayit : d.beyan;
+    const ad = `${kaynak.dersKodu} (${kaynak.donem})`;
+    if (gorulen.has(anahtar(kaynak))) sorunlar.push(`${ad} iki kez verilmiş. Her dersi bir kez verin.`);
+    gorulen.add(anahtar(kaynak));
+    if ("kayit" in d) {
+      if (!programKaydiDogru(d.kayit))
+        sorunlar.push(
+          `${ad}: kayıt doğrulanamadı (değiştirilmiş ya da sunucu yeniden kurulmuş). Bu dersi ck_pc_hesapla ile yeniden hesaplayıp yeni programKaydi'ni verin.`,
+        );
+    } else {
+      const eksik = beyanSorunlari(d.beyan);
+      if (eksik.length)
+        sorunlar.push(
+          `${ad}: beyan kanıt metninde geçmiyor: ${eksik.join(", ")}. Sayıları kanıttaki gibi yazın ya da kanıtı ekleyin.`,
+        );
+      if (g.agirlik === "katki")
+        sorunlar.push(
+          `${ad}: katkı ağırlığı beyanlı derste kullanılamaz (katkı toplamı bilinmiyor). Eşit ya da AKTS ağırlığı seçin.`,
+        );
+    }
+    if (g.agirlik === "akts" && !(d.akts !== undefined && d.akts > 0))
+      sorunlar.push(`${ad}: AKTS yok. AKTS'yi yazın ya da eşit ağırlık seçin.`);
+    const pc: PcSaglanmasi[] =
+      "kayit" in d
+        ? d.kayit.pcSaglanmasi.map((p) => ({ ...p }))
+        : Object.entries(d.beyan.pcDegerleri).map(([pcKod, deger]) => ({ pcKod, deger, katkiToplami: 0, ckSayisi: 0 }));
+    return {
+      dersKodu: anahtar(kaynak),
+      gorunenKod: kaynak.dersKodu,
+      donem: kaynak.donem,
+      dayanak: "kayit" in d ? ("hesap" as const) : ("beyan" as const),
+      hesapSurumu: "kayit" in d ? d.kayit.hesapSurumu : undefined,
+      ogrenciSayisi: kaynak.ogrenciSayisi,
+      ...(d.akts !== undefined ? { akts: d.akts } : {}),
+      pcSaglanmasi: pc,
+    };
+  });
+  if (sorunlar.length)
+    throw new AracHatasi(`Program hesabı yapılmadı. Düzeltip yeniden deneyin: ${sorunlar.slice(0, 10).join(" ")}`);
+
+  // 2) Hesap: @akredit/olcme (ağırlıklı ortalama). Ders anahtarı kod+dönemdir: aynı ders iki dönemde ayrı sayılır.
+  const bilgi = new Map(satirlar.map((s) => [s.dersKodu, s]));
+  const hesap = programPcHesapla(satirlar, { agirlik: g.agirlik });
+
+  const pcSonuclari = hesap.map((p) => {
+    const deger = p.deger === null ? null : yuvarla(p.deger);
+    return {
+      pcKod: p.pcKod,
+      deger,
+      dersSayisi: p.dersSayisi,
+      ogrenciSayisi: p.ogrenciSayisi,
+      ...(g.hedef !== undefined && deger !== null ? { hedefKarsilandi: deger >= g.hedef } : {}),
+      dersler: p.dersler.map((x) => {
+        const b = bilgi.get(x.dersKodu);
+        return {
+          dersKodu: b?.gorunenKod ?? x.dersKodu,
+          donem: b?.donem ?? "",
+          deger: yuvarla(x.deger),
+          agirlik: x.agirlik,
+          dayanak: b?.dayanak ?? "hesap",
+        };
+      }),
+    };
+  });
+
+  // 3) Bulgular: yalnız sayım ve karşılaştırma; yorum ve karar programındır.
+  const olculen = new Set(pcSonuclari.filter((p) => p.deger !== null).map((p) => p.pcKod));
+  const olculmeyen = (g.programCiktilari ?? []).filter((pc) => !olculen.has(pc));
+  const tanimsiz = g.programCiktilari?.length ? [...olculen].filter((pc) => !g.programCiktilari?.includes(pc)) : [];
+  const bulgular: { tur: string; pcKod?: string; aciklama: string }[] = [];
+  for (const p of pcSonuclari) {
+    if (p.hedefKarsilandi === false)
+      bulgular.push({
+        tur: "hedef_alti",
+        pcKod: p.pcKod,
+        aciklama: `${p.pcKod}: ${p.deger}, hedefin (${g.hedef}) altında.`,
+      });
+    if (p.dersSayisi === 1)
+      bulgular.push({
+        tur: "tek_ders",
+        pcKod: p.pcKod,
+        aciklama: `${p.pcKod} yalnız bir derste ölçülmüş (${p.dersler[0]?.dersKodu}); sonuç o derse bağlı.`,
+      });
+  }
+  for (const pc of olculmeyen)
+    bulgular.push({ tur: "olculmedi", pcKod: pc, aciklama: `${pc}: verilen derslerin hiçbirinde ölçülmemiş.` });
+  for (const pc of tanimsiz)
+    bulgular.push({
+      tur: "listede_yok",
+      pcKod: pc,
+      aciklama: `${pc} derslerde ölçülmüş ama programın çıktı listesinde yok. Kodu denetleyin.`,
+    });
+  const beyanli = satirlar.filter((s) => s.dayanak === "beyan");
+  if (beyanli.length)
+    bulgular.push({
+      tur: "beyan",
+      aciklama: `${beyanli.length} dersin sonucu beyandır (Akredit hesaplamadı): ${beyanli.map((s) => s.gorunenKod).join(", ")}.`,
+    });
+  const surumler = [...new Set(satirlar.map((s) => s.hesapSurumu).filter(Boolean))];
+  if (surumler.length > 1)
+    bulgular.push({ tur: "surum", aciklama: `Dersler farklı hesap sürümleriyle hesaplanmış: ${surumler.join(", ")}.` });
+
+  return {
+    ...(g.program ? { program: g.program } : {}),
+    agirlik: g.agirlik,
+    ...(g.hedef !== undefined ? { hedef: g.hedef } : {}),
+    kapsam: {
+      dersSayisi: satirlar.length,
+      hesapliDers: satirlar.length - beyanli.length,
+      beyanliDers: beyanli.length,
+      donemler: [...new Set(satirlar.map((s) => s.donem))],
+    },
+    pcSonuclari,
+    olculmeyenPcler: olculmeyen,
+    bulgular,
+  };
+}
