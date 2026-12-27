@@ -28,7 +28,7 @@ import { BOLOGNA_ARACLARI, bolognaDenetleAraci } from "./bologna.ts";
 import { kaynakBicimleAraci } from "./kaynak.ts";
 import { kaynakDogrulaAraci } from "./kaynak-dogrula.ts";
 import { notTablosuAyristirAraci } from "./not-tablosu.ts";
-import { programKaydiUret, programPcBirlestir } from "./program-pc.ts";
+import { anahtarliGirdiOzeti, programKaydiUret, programPcBirlestir } from "./program-pc.ts";
 import { akreditBaslaAraci } from "./promptlar.ts";
 import { type AcikArac, AracHatasi, arac, DEPO, type Kaynak, KOD_KAYNAGI } from "./temel.ts";
 import { engelCozAraci, kurulumYardimiAraci } from "./yardim.ts";
@@ -506,7 +506,8 @@ const ckPcHesapla = arac({
         ...(gs.gizlilikNotu ? { gizlilikNotu: gs.gizlilikNotu } : {}),
         bulgular: s.bulgular,
         hesapSurumu: s.hesapSurumu,
-        girdiOzeti: s.girdiOzeti,
+        // Tuzsuz özet açık verilmez (girdi tahminine kapı açar; konsey 13): sunucu anahtarıyla özetlenmiş hali.
+        girdiOzeti: anahtarliGirdiOzeti(s.girdiOzeti),
         // Program düzeyi hesap için imzalı özet (program_pc_hesapla). PÇ değeri yoksa (matris verilmediyse) yok.
         ...(() => {
           // Bağlam imzaya girer (konsey 13): yöntem bayrağı, anahtarlı girdi özeti, hesap zamanı.

@@ -23,8 +23,12 @@ import { AracHatasi } from "./temel.ts";
 
 const ALAN = "akredit-program-kaydi-1";
 const GIRDI_ALANI = "akredit-program-girdisi-1";
-/** İmza anahtarı sürümü (konsey 13). Anahtar döndürülürse artırılır; öneksiz kayıtlar konsey 13 öncesidir. */
-const ANAHTAR_SURUMU = "k1";
+/**
+ * İmza anahtarı sürümü (konsey 13). Anahtar döndürülürse sonraki harfe geçilir (kb, kc...); öneksiz kayıtlar konsey
+ * 13 öncesidir. Rakamsızdır: imzanın tamamı kişisel veri taramasında kimlik numarası sanılmasın. Önek imzaya da
+ * girer (ALAN'a eklenir): önekli kayıttan önek silinirse öneksiz eski yoldan da doğrulanmaz.
+ */
+const ANAHTAR_SURUMU = "ka";
 
 /** Ders sonucunun dayanağını zayıflatan ölçme bulguları (konsey 12); kayda girer, programda listelenir. */
 export const ZAYIF_DAYANAK_KURALLARI = ["az-ogrenci", "ck-tek-soru", "arac-dusuk-guvenirlik"] as const;
@@ -136,23 +140,29 @@ export function programKaydiUret(s: {
     esik: s.esik,
     zayifDayanak: ZAYIF_DAYANAK_KURALLARI.filter((z) => s.bulgular.some((b) => b.kural === z)),
     ...(s.girmeyeniSifirSay !== undefined ? { girmeyeniSifirSay: s.girmeyeniSifirSay } : {}),
-    ...(s.girdiOzeti !== undefined ? { girdiOzeti: surecImzasi(GIRDI_ALANI, s.girdiOzeti) } : {}),
+    ...(s.girdiOzeti !== undefined ? { girdiOzeti: anahtarliGirdiOzeti(s.girdiOzeti) } : {}),
     ...(s.hesapZamani !== undefined ? { hesapZamani: s.hesapZamani } : {}),
     pcSaglanmasi: pc,
   };
-  return { ...govde, imza: `${ANAHTAR_SURUMU}.${surecImzasi(ALAN, imzaMetni(govde))}` };
+  return { ...govde, imza: `${ANAHTAR_SURUMU}.${surecImzasi(`${ALAN}.${ANAHTAR_SURUMU}`, imzaMetni(govde))}` };
 }
 
 /**
- * Kaydın imza denetimi. "anahtar": k1 önekli kayıt geçmedi; değiştirilmiş ya da sunucunun imza anahtarı değişmiş
+ * Kaydın imza denetimi. "anahtar": ka önekli kayıt geçmedi; değiştirilmiş ya da sunucunun imza anahtarı değişmiş
  * olabilir (ikisi ayırt edilemez). "surum": tanınmayan anahtar sürümü. Öneksiz kayıt konsey 13 öncesidir.
  */
 export function programKaydiDenetle(k: ProgramKaydi): "gecerli" | "gecersiz" | "anahtar" | "surum" {
   const { imza, ...govde } = k;
-  const onek = /^(k\d+)\.(.*)$/u.exec(String(imza));
+  const onek = /^(k[a-z0-9]+)\.(.*)$/u.exec(String(imza));
   if (!onek) return surecImzasiDogru(ALAN, imzaMetni(govde), imza) ? "gecerli" : "gecersiz";
+  // Konsey 13'ün ilk biçimindeki "k1." öneki hiç dağıtılmadı; tanınmayan sürüm sayılır.
   if (onek[1] !== ANAHTAR_SURUMU) return "surum";
-  return surecImzasiDogru(ALAN, imzaMetni(govde), onek[2] ?? "") ? "gecerli" : "anahtar";
+  return surecImzasiDogru(`${ALAN}.${ANAHTAR_SURUMU}`, imzaMetni(govde), onek[2] ?? "") ? "gecerli" : "anahtar";
+}
+
+/** Ölçme motorunun tuzsuz girdi özetinin sunucu anahtarıyla özeti: yanıtta tuzsuz özet açık verilmez (konsey 13). */
+export function anahtarliGirdiOzeti(girdiOzeti: string): string {
+  return surecImzasi(GIRDI_ALANI, girdiOzeti);
 }
 
 export function programKaydiDogru(k: ProgramKaydi): boolean {

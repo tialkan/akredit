@@ -58,6 +58,9 @@ spec:
               valueFrom: { secretKeyRef: { name: {{ .Values.gizliNesne }}, key: AKREDIT_ONAY_GIZLI } }
             - name: AKREDIT_ANKET_GIZLI
               valueFrom: { secretKeyRef: { name: {{ .Values.gizliNesne }}, key: AKREDIT_ANKET_GIZLI } }
+            # Açık MCP (/mcp) imza anahtarı; gizli nesnede yoksa /mcp 503 döner (konsey 2026-12 madde 13).
+            - name: AKREDIT_MCP_IMZA_ANAHTARI
+              valueFrom: { secretKeyRef: { name: {{ .Values.gizliNesne }}, key: AKREDIT_MCP_IMZA_ANAHTARI, optional: true } }
           ports: [{ containerPort: 3000, name: http }]
           readinessProbe:
             httpGet: { path: /, port: http }

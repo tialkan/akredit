@@ -70,8 +70,9 @@ describe("ck_pc_hesapla programKaydi", () => {
   it("PÇ değerlerini taşır; imzada rakam yok (kişisel veri taraması kimlik sanmasın)", () => {
     const k = kayitA();
     expect(k).toMatchObject({ dersKodu: "ORN101", ogrenciSayisi: 2, pcSaglanmasi: [{ pcKod: "P1", deger: 60 }] });
-    // Konsey 13: imzanın başına anahtar sürümü öneki (k1.) eklendi; gövde yine rakamsız.
-    expect(k.imza).toMatch(/^k1\.[g-v]{32}$/u);
+    // Konsey 13 denetimi: önek rakamsız "ka." oldu (ilk biçimde "k1." idi); artık imzanın tamamı rakamsız.
+    expect(k.imza).toMatch(/^ka\.[g-v]{32}$/u);
+    expect(k.imza).not.toMatch(/\d/u);
     // İki öğrencili, tek sorulu ders: az-ogrenci ve ck-tek-soru bulguları imzalı kayda zayıf dayanak olarak girer (konsey 12).
     expect(k).toMatchObject({ zayifDayanak: ["az-ogrenci", "ck-tek-soru"] });
   });

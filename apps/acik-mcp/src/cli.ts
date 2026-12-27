@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Yerel kullanım: `akredit-acik-mcp` stdio sunucusu (Claude Code, Cursor, VS Code). `--http [kapı]` ile yerel
 // Streamable HTTP sunucusu açar (geliştirme ve deneme için). stdout yalnız protokole ayrılmıştır.
+// İmza anahtarı (konsey 2026-12 madde 13): stdio kipi anahtarsız açılır (süreç başına rastgele anahtar; kayıtlar
+// yalnız o süreçte doğrulanır). `--http` kipi NODE_ENV=production verilmedikçe yerel sayılır ve anahtarsız da açılır;
+// NODE_ENV=production ile AKREDIT_MCP_IMZA_ANAHTARI yoksa açılmaz.
 
 import { createServer } from "node:http";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";

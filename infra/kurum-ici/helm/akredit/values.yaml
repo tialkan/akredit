@@ -22,7 +22,7 @@ ingress:
 
 # Gizli değerleri içeren, kurulumdan önce elle oluşturulan Secret (kubernetes.md 2. adım). Anahtarlar:
 #   POSTGRES_PASSWORD, UYGULAMA_VT_PAROLA, AKREDIT_ONAY_GIZLI, AKREDIT_ANKET_GIZLI, AKREDIT_TAKMA_AD_ANAHTARI,
-#   S3_ERISIM_ANAHTARI, S3_GIZLI_ANAHTAR
+#   S3_ERISIM_ANAHTARI, S3_GIZLI_ANAHTAR; isteğe bağlı AKREDIT_MCP_IMZA_ANAHTARI (yoksa /mcp 503 döner)
 gizliNesne: akredit-gizli
 
 vt:

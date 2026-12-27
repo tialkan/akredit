@@ -17,6 +17,7 @@ COPY . .
 RUN pnpm install --frozen-lockfile --filter "@akredit/web..." && pnpm --filter @akredit/web build
 
 FROM node:${NODE_SURUMU} AS calisma
+# Açık MCP (/mcp) için AKREDIT_MCP_IMZA_ANAHTARI çalışma anında verilmeli; yoksa /mcp 503 döner (konsey 2026-12/13).
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /uygulama
 COPY --from=derleme --chown=node:node /depo/apps/web/.next/standalone ./
