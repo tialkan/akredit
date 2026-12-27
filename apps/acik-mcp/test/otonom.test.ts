@@ -190,3 +190,22 @@ describe("ck_pc_hesapla bozuk girdiyi hesaplamaz (kurucu kararı 12.11.2026)", (
     expect(String((r.veri as { hata: string }).hata)).toContain("puanı (15) tam puanı (10) aşıyor");
   });
 });
+
+describe("girdi bekleyen akışlar (konsey 4)", () => {
+  it("odak 3 ve 5 hocadan girdi bekler: bayrak true, simdiYap tabloyu ya da metni ister", () => {
+    for (const [mesaj, istek] of [
+      ["ÇK hesapla", "tabloyu isteyin"],
+      ["raporumun dil denetimi", "metni isteyin"],
+    ] as const) {
+      const r = calistir("akredit_basla", { kullaniciMesaji: mesaj });
+      expect(r.veri.hocayaSimdiSor).toBe(true);
+      expect(String(r.veri.simdiYap)).toContain(istek);
+      expect(String(r.veri.simdiYap)).not.toContain("soru sormayın ve onay beklemeyin");
+    }
+  });
+
+  it("odak 1 sormadan OBS'yi açmaya devam eder: bayrak false kalır", () => {
+    const r = calistir("akredit_basla", { kullaniciMesaji: "akredit bologna" });
+    expect(r.veri.hocayaSimdiSor).toBe(false);
+  });
+});

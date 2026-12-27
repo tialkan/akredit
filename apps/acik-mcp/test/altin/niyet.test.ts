@@ -111,7 +111,10 @@ describe("niyet altın kümesi", () => {
     const r = calistir("akredit_basla", { kullaniciMesaji: "3" });
     // biome-ignore lint/suspicious/noExplicitAny: test erişimi
     expect((r.veri.sonuc as any).odak.no).toBe("3");
-    expect(r.veri.hocayaSimdiSor).toBe(false);
+    // Konsey 4: odak 3 hocadan not tablosu bekler; bayrak bilerek true oldu (menü değil, tablo isteği).
+    // biome-ignore lint/suspicious/noExplicitAny: test erişimi
+    expect((r.veri.sonuc as any).menu).toBeUndefined();
+    expect(r.veri.hocayaSimdiSor).toBe(true);
   });
 
   it("6 seçilince araçların hoca diliyle kısa listesi döner, araç adı görünmez", () => {

@@ -112,7 +112,11 @@ function basari(a: AcikArac, s: AracSonucu, atilan: string[], ileti: string | un
       sonuc: s.sonuc,
       sonrakiAdim: s.sonrakiAdim ?? a.sonrakiAdim,
       hocayaSimdiSor: s.hocayaSimdiSor ?? a.hocayaSimdiSor ?? false,
-      ...((s.hocayaSimdiSor ?? a.hocayaSimdiSor) ? {} : { simdiYap: SORMADAN_DEVAM }),
+      ...(s.simdiYap
+        ? { simdiYap: s.simdiYap }
+        : (s.hocayaSimdiSor ?? a.hocayaSimdiSor)
+          ? {}
+          : { simdiYap: SORMADAN_DEVAM }),
       asistanKurali: ASISTAN_KURALI,
       ...(atilan.length
         ? { atilan: ileti ?? `Şu kısımlar okunmadan atıldı, hiçbir yere yazılmadı: ${atilan.join(", ")}.` }

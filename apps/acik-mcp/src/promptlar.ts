@@ -460,6 +460,15 @@ export function niyetCoz(mesaj: string | undefined): string | null {
   return ilk[0];
 }
 
+/**
+ * Hocadan girdi bekleyen odaklar: akış hocanın yapıştıracağı tabloyla (3) ya da metinle (5) başlar.
+ * Bu odaklarda "sormadan devam" yönergesi akışın ilk adımıyla çelişir; bayrak true, yönerge akışa özgüdür.
+ */
+const GIRDI_BEKLEYEN: Record<string, string> = {
+  "3": "Tek mesajda kişisel veri uyarısını yazın ve tabloyu isteyin; başka soru sormayın. Hoca tabloyu ya da ders kayıtlarını zaten yapıştırdıysa sormadan akışa devam edin.",
+  "5": "Tek mesajda denetlenecek metni isteyin; başka soru sormayın. Hoca metni zaten yapıştırdıysa sormadan akışa devam edin.",
+};
+
 export const akreditBaslaAraci = arac({
   ad: "akredit_basla",
   baslik: "Akredit: başla",
@@ -504,7 +513,8 @@ export const akreditBaslaAraci = arac({
     return {
       sonuc,
       kaynak: [KOD_KAYNAGI("apps/acik-mcp/src/promptlar.ts", "Akredit istemleri ve başlangıç menüsü")],
-      hocayaSimdiSor: !no || no === String(ODAKLAR.length + 1),
+      hocayaSimdiSor: !no || no === String(ODAKLAR.length + 1) || Boolean(GIRDI_BEKLEYEN[no]),
+      ...(no && GIRDI_BEKLEYEN[no] ? { simdiYap: GIRDI_BEKLEYEN[no] } : {}),
       ...(no === String(ODAKLAR.length + 1)
         ? {
             sonrakiAdim:

@@ -25,6 +25,8 @@ export interface AracSonucu {
   sonrakiAdim?: string;
   /** Bu adımda hocaya bir şey sorulmalı mı; verilmezse aracın varsayılanı (o da yoksa false). */
   hocayaSimdiSor?: boolean;
+  /** Bu adıma özgü kısa yönerge; verilmezse bayrak false iken genel "sormadan devam" yönergesi döner. */
+  simdiYap?: string;
 }
 
 export interface AracBaglami {
