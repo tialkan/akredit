@@ -65,6 +65,62 @@ const FIILLE_BITER = /(ar|er|ır|ir|ur|ür)\.?\s*$/i;
 const FIILLE_BITER_GUNCEL = /(ar|er|ır|ir|ur|ür|abilme|ebilme)\.?\s*$/iu;
 // "guncel" set: "sahip olur", "farkında olur", "haberdar olur", "vakıf olur" (ve -abilir, -ma biçimleri) ölçülemez.
 const OLCULEMEZ_GUNCEL = /(sahibi? ol|sahip ol|farkında ol|haberdar ol|vakıf ol)\p{L}*\.?\s*$/iu;
+// "guncel" set: "-lar/-ler" ile biten son sözcük çoğul isim olabilir ("algoritmalar.", "uygulamalar."). Yalnız
+// aşağıdaki bilinen fiil biçimleri fiil sayılır; listede olmayan -lar/-ler sonu K4 verir. Liste bilerek küçük.
+const CIFT_ANLAMLI_FIIL = new Set([
+  "açıklar",
+  "çözümler",
+  "denetler",
+  "doğrular",
+  "söyler",
+  "böler",
+  "sorgular",
+  "irdeler",
+  "gözlemler",
+  "uygular",
+  "tasarlar",
+  "planlar",
+  "yorumlar",
+  "hesaplar",
+  "belirler",
+  "düzenler",
+  "özetler",
+  "işler",
+  "eşler",
+  "sınıflar",
+  "listeler",
+  "temizler",
+  "kodlar",
+  "programlar",
+  "raporlar",
+  "modeller",
+  "gözler",
+  "dinler",
+  "izler",
+  "bağlar",
+  "toplar",
+  "saklar",
+  "sağlar",
+  "hazırlar",
+  "tamamlar",
+
+  "tanımlar",
+
+  "biçimler",
+
+  "karşılar",
+]);
+const OLCULEMEZ_FIIL = /(^|\s)(öğrenir|kavrar|anlar|bilir)\.?\s*$/iu;
+const cogulIsimleBiter = (m: string): boolean => {
+  const son = (
+    m
+      .trim()
+      .replace(/\.\s*$/u, "")
+      .split(/\s+/)
+      .pop() ?? ""
+  ).toLocaleLowerCase("tr");
+  return /(lar|ler)$/u.test(son) && !CIFT_ANLAMLI_FIIL.has(son) && son !== "anlar";
+};
 
 /** Kısmi ya da dışarıdan gelmiş taslak da denetlenebilir; eksik alanlar bulgu üretir. */
 export type DenetlenecekTaslak = Partial<BolognaTaslagi>;
@@ -166,10 +222,13 @@ export function taslakDenetle(t: DenetlenecekTaslak, secenek: TaslakDenetimSecen
   else if (cik.length < ONERILEN_CIKTI[0] || cik.length > ONERILEN_CIKTI[1])
     uyari("K5", `${cik.length} öğrenme çıktısı var; ${ONERILEN_CIKTI[0]}-${ONERILEN_CIKTI[1]} önerilir.`);
   const olculemez = (m: string) => OLCULEMEZ.test(m) || (guncel && OLCULEMEZ_GUNCEL.test(m));
-  const fiilleBiter = (m: string) => (guncel ? FIILLE_BITER_GUNCEL : FIILLE_BITER).test(m);
+  const fiilleBiter = (m: string) =>
+    guncel ? FIILLE_BITER_GUNCEL.test(m) && !cogulIsimleBiter(m) : FIILLE_BITER.test(m);
   cik.forEach((c, i) => {
     if (c.kod !== `Ö${i + 1}`) hata("K5", `Çıktı numaralandırması kesintili: ${i + 1}. sırada "${c.kod}" var.`);
     if (bos(c.tr)) hata("K3", `${c.kod} boş.`);
+    else if (guncel && OLCULEMEZ_FIIL.test(c.tr))
+      hata("K4", `${c.kod} ölçülemeyen bir fiille bitiyor (öğrenir, kavrar, anlar, bilir): "${c.tr}"`);
     else if (olculemez(c.tr) || !fiilleBiter(c.tr.trim()))
       hata("K4", `${c.kod} ölçülebilir bir eylem fiiliyle bitmiyor: "${c.tr}"`);
     else if (ZAYIF.test(c.tr))

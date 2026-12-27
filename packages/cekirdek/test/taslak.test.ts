@@ -161,6 +161,28 @@ describe("Bologna taslak denetimi: güncel kural seti (dış inceleme 2026-11-05
     expect(cli).not.toMatch(/K4: Ö5 /u);
   });
 
+  it("guncel set: -lar/-ler ile biten isim öbeği fiil sayılmaz, bilinen fiil kökü geçer (konsey 8)", () => {
+    const t = ornekTaslak();
+    const metin = [
+      "Temel sıralama algoritmalar.",
+      "Veri yapıları ve uygulamalar.",
+      "Algoritmaları karşılaştırır.",
+      "Sıralamayı anlar.",
+      "Kuramı gerçek bir probleme uygular.",
+      "Sınama sonuçlarını yorumlar.",
+      "Bir proje takvimi planlar.",
+    ];
+    metin.forEach((m, i) => {
+      const c = t.ciktilar[i];
+      if (c) c.tr = m;
+    });
+    const h = yaz(guncel(t), "hata");
+    for (const k of ["Ö1", "Ö2", "Ö4"]) expect(h).toMatch(new RegExp(`K4: ${k} `, "u"));
+    for (const k of ["Ö3", "Ö5", "Ö6", "Ö7"]) expect(h).not.toMatch(new RegExp(`K4: ${k} `, "u"));
+    // "anlar" ölçülemez fiildir; iletisi bunu ayrıca söyler (hata düzeyi korunur, düşürülmez).
+    expect(h).toMatch(/K4: Ö4 ölçülemeyen bir fiille bitiyor/u);
+  });
+
   it("AKTS iş yükü: kurum değeri yoksa AKTS başına 25-30 saat aralığı, verilirse tam o değer", () => {
     const t = ornekTaslak();
     delete t.bolen;
