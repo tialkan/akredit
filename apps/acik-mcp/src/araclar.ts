@@ -60,14 +60,49 @@ for (const b of Object.values(PROGRAM_BELGELERI)) if (b.dosya && !BELGE_ADI[b.do
 
 /** Aranabilir çerçeveler: YÖKAK kurumsal 3.3 (varsayılan) ve resmî belgeden alınan program çerçeveleri. */
 const CERCEVELER: readonly Cerceve[] = [YOKAK_KURUMSAL_3_3, ...PROGRAM_CERCEVELERI];
-const CERCEVE_KODLARI = CERCEVELER.map((c) => c.kod) as [string, ...string[]];
+const CERCEVE_KODLARI = CERCEVELER.map((c) => c.kod);
+// Serbest metin: desteklenmeyen kurul genel girdi hatası yerine açık 'henüz yok' yanıtı alır (konsey 18).
 const cerceveGirdisi = z
-  .enum(CERCEVE_KODLARI)
+  .string()
+  .trim()
+  .min(1)
+  .max(60)
   .default(YOKAK_KURUMSAL_3_3.kod)
   .describe(
-    `Çerçeve kodu. Varsayılan YÖKAK (${YOKAK_KURUMSAL_3_3.kod}). Program akreditasyonu: ${PROGRAM_CERCEVELERI.map((c) => c.kod).join(", ")}.`,
+    `Çerçeve kodu. Varsayılan YÖKAK (${YOKAK_KURUMSAL_3_3.kod}). Program akreditasyonu: ${PROGRAM_CERCEVELERI.map((c) => c.kod).join(", ")}. Başka kurul henüz yok.`,
   );
-const cerceveBul = (kod: string): Cerceve => CERCEVELER.find((c) => c.kod === kod) ?? YOKAK_KURUMSAL_3_3;
+const cerceveBul = (kod: string): Cerceve | undefined => CERCEVELER.find((c) => c.kod === kod);
+
+/** Desteklenmeyen kurul: ölçüt metni üretilmez, kurul adı yazılmaz, YÖKAK kurumsal ölçütlerine yönlendirilir. */
+const kapsamDisi = (kod: string) => ({
+  sonuc: {
+    destekleniyor: false,
+    istenen: kod.slice(0, 60),
+    mesaj: `Bu kurulun ölçütleri Akredit'te henüz yok; ölçüt metni üretilmedi. Kurum düzeyindeki işler için YÖKAK kurumsal ölçütlerini (${YOKAK_KURUMSAL_3_3.kod}) kullanabilirsiniz; kurulun güncel ölçütlerini kurulun kendi sitesinden alın.`,
+    desteklenenler: CERCEVE_KODLARI,
+  },
+  kaynak: [],
+  sonrakiAdim:
+    "Hocaya bu kurulun henüz olmadığını tek cümleyle söyleyin; kurul ölçütü ya da adı uydurmayın. YÖKAK kurumsal ölçütleriyle devam etmeyi önerin (olcut_ara, cerceve verilmeden).",
+});
+
+/**
+ * Ölçüt belgesi ile ek belgelerin (ÖDR şablonu, kılavuz) sürüm numarası uyuşmuyorsa not döner (konsey 18).
+ * Yalnız program çerçeveleri. Sürüm belge notundan okunur ('Sürüm 3.1', 'Revizyon 5', 'R4'); okunamayan belge karşılaştırılmaz.
+ */
+const surumNo = (metin: string): string | null => /(?:Sürüm|Revizyon|\bR)\s?(\d+(?:\.\d+)?)/u.exec(metin)?.[1] ?? null;
+function surumNotu(c: Cerceve): string | undefined {
+  // YÖKAK 3.3 ana başlıkları bilerek 3.1 belgesinden alınır; not yalnız program çerçevelerinde çıkar.
+  if (!PROGRAM_CERCEVELERI.includes(c)) return undefined;
+  const ana = surumNo(c.surum.startsWith("R") ? c.surum : `Sürüm ${c.surum}`);
+  if (!ana) return undefined;
+  const farkli = c.ekKaynaklar.filter((b) => {
+    const n = b.not ? surumNo(b.not) : null;
+    return n !== null && n !== ana;
+  });
+  if (!farkli.length) return undefined;
+  return `Ölçüt belgesi ${c.surum}; ${farkli.map((b) => b.not).join(" ")} Belge sürümleri farklı, güncelliği kurumdan teyit edin.`;
+}
 
 /** Düzey tanımı belgeden ayrılamayan gösterge için dönen değer; tanım uydurulmaz. */
 export const OKUNAMADI = "Belgeden okunamadı";
@@ -169,6 +204,8 @@ const olcutAra = arac({
   }),
   calistir: ({ sorgu, cerceve, en_fazla }) => {
     const CERCEVE = cerceveBul(cerceve);
+    if (!CERCEVE) return kapsamDisi(cerceve);
+    const notu = surumNotu(CERCEVE);
     const s = sorgu.toLocaleLowerCase("tr");
     const kelimeler = s.split(/\s+/u).filter(Boolean);
     const hepsi = tumOlcutler(CERCEVE.olcutler);
@@ -204,6 +241,7 @@ const olcutAra = arac({
       sonuc: {
         cerceve: `${CERCEVE.ad} ${CERCEVE.surum}`,
         cerceveKod: CERCEVE.kod,
+        ...(notu ? { surumNotu: notu } : {}),
         toplamEslesme: puanli.length,
         olcutler: secilen.map(({ o }) => ({
           kod: o.kod,
@@ -224,11 +262,24 @@ const olcutAra = arac({
       },
       kaynak: [
         ...new Map<string, Kaynak>([
-          ...secilen.map(({ o }): [string, Kaynak] => [
-            o.kaynakDosya ?? CERCEVE.kaynak?.dosya ?? "",
-            olcutKaynagi(CERCEVE, { ...o, kaynakSayfa: null }),
+          ...secilen.map(({ o }): [string, Kaynak] => {
+            const d = o.kaynakDosya ?? CERCEVE.kaynak?.dosya ?? "";
+            const sayfalar = secilen.filter((x) => (x.o.kaynakDosya ?? CERCEVE.kaynak?.dosya ?? "") === d);
+            return [
+              d,
+              aralikli(
+                olcutKaynagi(CERCEVE, o),
+                sayfalar.map((x) => x.o.kaynakSayfa),
+              ),
+            ];
+          }),
+          ...ekSecilen.map(({ e }): [string, Kaynak] => [
+            e.kaynak.dosya,
+            aralikli(
+              ozguKaynagi(e.kaynak),
+              ekSecilen.filter((x) => x.e.kaynak.dosya === e.kaynak.dosya).map((x) => x.e.kaynak.sayfa),
+            ),
           ]),
-          ...ekSecilen.map(({ e }): [string, Kaynak] => [e.kaynak.dosya, { ...ozguKaynagi(e.kaynak), sayfa: null }]),
         ]).values(),
       ],
     };
@@ -262,6 +313,8 @@ const olcutGetir = arac({
   }),
   calistir: ({ kod, cerceve, bolum }) => {
     const CERCEVE = cerceveBul(cerceve);
+    if (!CERCEVE) return kapsamDisi(cerceve);
+    const notu = surumNotu(CERCEVE);
     const o = olcutBul(CERCEVE, kod);
     const bag = ozguBagi(CERCEVE.kod);
     const bolumler = bag?.olcutKod === o.kod ? ozguBolumListesi(CERCEVE.kod) : [];
@@ -277,6 +330,7 @@ const olcutGetir = arac({
     return {
       sonuc: {
         cerceve: `${CERCEVE.ad} ${CERCEVE.surum}`,
+        ...(notu ? { surumNotu: notu } : {}),
         kod: o.kod,
         baslik: o.baslik,
         duzey: duzey(o.kod),
