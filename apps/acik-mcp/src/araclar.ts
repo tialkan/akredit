@@ -349,6 +349,7 @@ const olgunlukDuzeyleri = arac({
               kanitTurleriNotu:
                 "Kanıt türleri henüz işlenmedi; bu, kanıt gerekmediği anlamına gelmez. Örnek kanıtlara bakın.",
             }),
+        tutarlilikSorusu: "Düzey 4 beyan ediyorsanız izleme ya da iyileştirme kanıtınız hangisi?",
         hatirlatma: "Olgunluk düzeyi kararı kurumun ve değerlendiricinin kararıdır; düzeye kanıtla karar verilir.",
       },
       kaynak: [olcutKaynagi(CERCEVE, o)],
@@ -688,7 +689,7 @@ const programPcHesaplaAraci = arac({
   aciklama:
     "Derslerin ÇK/PÇ sonuçlarını birleştirip programın her çıktısının (PÇ) program düzeyindeki sağlanma düzeyini hesaplar (eşit, AKTS ya da katkı ağırlıklı ortalama). Ders sonucu ck_pc_hesapla'nın imzalı programKaydi'dir; eski dönem ya da başka sistemin sonucu, sayıları kanıt metninde aynen geçen beyan olarak girer. Hedef altı, ölçülmeyen ve tek derste ölçülen PÇ'leri sayar.",
   sonrakiAdim:
-    "Sonucu tek tablo olarak gösterin: PÇ, program düzeyi değer, ders sayısı, hedef karşılandı mı (hedef verildiyse); altına PÇ başına katkı veren dersleri. Sayıları yalnız bu yanıttan alın, kendiniz toplamayın ya da ortalamayın. Beyanlı dersleri 'beyan' diye, zayıf dayanaklı dersleri bulgudaki gerekçesiyle belirtin. Bulgulardaki hedef altı ve ölçülmeyen PÇ'ler için kısa iyileştirme önerisi taslağı yazın (sayı uydurmadan); karar program kurulunundur. Ayrıca soru sormayın.",
+    "Sonucu tek tablo olarak gösterin: PÇ, program düzeyi değer, ders sayısı, hedef karşılandı mı (hedef verildiyse); altına PÇ başına katkı veren dersleri. Sayıları yalnız bu yanıttan alın, kendiniz toplamayın ya da ortalamayın. Beyanlı dersleri 'beyan' diye, zayıf dayanaklı dersleri bulgudaki gerekçesiyle belirtin. iyilestirmeKayitlari'ni olduğu gibi gösterin; EKSİK alanları (karar, eylem, sonraki ölçüm) doldurmayın ve eylem önermeyin: bunlar program kurulunundur. Ayrıca soru sormayın.",
   girdi: z.object({
     program: z.string().trim().min(1).max(200).optional().describe("Program adı (gösterim için)"),
     agirlik: z
@@ -755,6 +756,13 @@ const programPcHesaplaAraci = arac({
       .min(1)
       .max(150)
       .describe("Her ders için ck_pc_hesapla'nın programKaydi'si ({ kayit }) ya da kanıtlı beyan ({ beyan })"),
+    oncekiDonem: z
+      .object({
+        donem: z.string().trim().min(1).max(40),
+        pcDegerleri: z.record(kimlik, pcDegeri),
+      })
+      .optional()
+      .describe("Önceki dönemin program düzeyi PÇ değerleri; verilirse iyileştirme kaydında fark gösterilir"),
   }),
   calistir: (g) => ({
     sonuc: {

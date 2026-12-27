@@ -211,7 +211,11 @@ export interface ProgramPcGirdisi {
   oranHedefi?: number | undefined;
   programCiktilari?: string[] | undefined;
   dersler: ProgramDersi[];
+  /** Önceki dönemin program düzeyi PÇ değerleri (konsey 17); beyandır, yalnız fark için kullanılır. */
+  oncekiDonem?: { donem: string; pcDegerleri: Record<string, number> } | undefined;
 }
+
+const EKSIK = "EKSİK";
 
 const yuvarla = (x: number) => Math.round(x * 10) / 10;
 const anahtar = (d: { dersKodu: string; donem: string }) => `${d.dersKodu}\u0000${d.donem}`;
@@ -407,6 +411,41 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
         aciklama: `${s.gorunenKod} (${s.donem}) sonucunun dayanağı zayıf: ${s.zayif.map((z) => ZAYIF_ADI[z] ?? z).join(", ")}.`,
       });
 
+  // 4) İyileştirme kaydı şablonu (konsey 17): bulgu hesaptan dolu; karar, eylem ve sonraki ölçüm insanındır, EKSİK
+  // gelir. Eylem önerilmez. Önceki dönem verildiyse fark gösterilen (bir ondalık) değerden hesaplanır.
+  const iyilestirmeKayitlari = pcSonuclari
+    .filter((p) => p.hedefKarsilandi === false || p.oranHedefiKarsilandi === false)
+    .map((p) => {
+      const once = g.oncekiDonem?.pcDegerleri[p.pcKod];
+      return {
+        pcKod: p.pcKod,
+        bulgu: {
+          turler: [
+            ...(p.hedefKarsilandi === false ? ["hedef_alti"] : []),
+            ...(p.oranHedefiKarsilandi === false ? ["oran_hedef_alti"] : []),
+          ],
+          deger: p.deger,
+          ...(g.hedef !== undefined ? { hedef: g.hedef } : {}),
+          esikGecenOrani: p.esikGecenOrani,
+          ...(g.oranHedefi !== undefined ? { oranHedefi: g.oranHedefi } : {}),
+          donemler: [...new Set(p.dersler.map((d) => d.donem))],
+        },
+        karar: { ad: EKSIK, tarih: EKSIK },
+        eylem: EKSIK,
+        sonrakiDonemOlcumu: EKSIK,
+        ...(g.oncekiDonem && once !== undefined && p.deger !== null
+          ? {
+              oncekiDonem: {
+                donem: g.oncekiDonem.donem,
+                deger: once,
+                fark: yuvarla(p.deger - once),
+                dayanak: "beyan" as const,
+              },
+            }
+          : {}),
+      };
+    });
+
   return {
     ...(g.program ? { program: g.program } : {}),
     agirlik: g.agirlik,
@@ -421,5 +460,6 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
     pcSonuclari,
     olculmeyenPcler: olculmeyen,
     bulgular,
+    iyilestirmeKayitlari,
   };
 }
