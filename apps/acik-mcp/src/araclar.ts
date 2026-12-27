@@ -71,13 +71,44 @@ const cerceveGirdisi = z
   .describe(
     `Çerçeve kodu. Varsayılan YÖKAK (${YOKAK_KURUMSAL_3_3.kod}). Program akreditasyonu: ${PROGRAM_CERCEVELERI.map((c) => c.kod).join(", ")}. Başka kurul henüz yok.`,
   );
-const cerceveBul = (kod: string): Cerceve | undefined => CERCEVELER.find((c) => c.kod === kod);
+/** Harf farkını, Türkçe karakteri, boşluk ve alt çizgiyi yok sayar: 'MÜDEK Lisans' -> 'mudek-lisans' (konsey 18 denetimi). */
+const kodYalin = (metin: string): string =>
+  metin
+    .toLocaleLowerCase("tr")
+    .replace(/[çğıöşü]/gu, (h) => ({ ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" })[h] ?? h)
+    .replace(/[\s_]+/gu, "-");
+/**
+ * Tam kod (yalınlaştırılmış) tek çerçeve verir. Yalnız kurul adı ('mudek', 'SABAK') verilirse o kurulun
+ * çerçeveleri aday olur: tek aday doğrudan seçilir, birden çok aday 'birini seçin' yanıtına gider.
+ */
+function cerceveBul(kod: string): Cerceve | Cerceve[] | undefined {
+  const y = kodYalin(kod);
+  const tam = CERCEVELER.find((c) => kodYalin(c.kod) === y);
+  if (tam) return tam;
+  const adaylar = CERCEVELER.filter((c) => kodYalin(c.kod).startsWith(`${y}-`));
+  if (adaylar.length === 1) return adaylar[0];
+  return adaylar.length > 1 ? adaylar : undefined;
+}
+
+/** Kurul adı birden çok çerçeveye denk geliyor: ölçüt üretilmez, hocaya hangisi olduğu sorulur. */
+const cerceveSec = (adaylar: readonly Cerceve[]) => ({
+  sonuc: {
+    destekleniyor: true,
+    secimGerekli: true,
+    mesaj: `Bu kurulun birden çok çerçevesi var; şunlardan birini seçin: ${adaylar.map((c) => c.kod).join(", ")}.`,
+    adaylar: adaylar.map((c) => c.kod),
+  },
+  kaynak: [],
+  hocayaSimdiSor: true,
+  sonrakiAdim:
+    "Hocaya adayları numaralı seçenek olarak sorun; seçtiği kodu cerceve olarak verip aracı yeniden çağırın.",
+});
 
 /** Desteklenmeyen kurul: ölçüt metni üretilmez, kurul adı yazılmaz, YÖKAK kurumsal ölçütlerine yönlendirilir. */
-const kapsamDisi = (kod: string) => ({
+// İstenen metin geri yazılmaz (ilke 5): yalnız eşleşme olmadığı söylenir.
+const kapsamDisi = () => ({
   sonuc: {
     destekleniyor: false,
-    istenen: kod.slice(0, 60),
     mesaj: `Bu kurulun ölçütleri Akredit'te henüz yok; ölçüt metni üretilmedi. Kurum düzeyindeki işler için YÖKAK kurumsal ölçütlerini (${YOKAK_KURUMSAL_3_3.kod}) kullanabilirsiniz; kurulun güncel ölçütlerini kurulun kendi sitesinden alın.`,
     desteklenenler: CERCEVE_KODLARI,
   },
@@ -204,7 +235,8 @@ const olcutAra = arac({
   }),
   calistir: ({ sorgu, cerceve, en_fazla }) => {
     const CERCEVE = cerceveBul(cerceve);
-    if (!CERCEVE) return kapsamDisi(cerceve);
+    if (!CERCEVE) return kapsamDisi();
+    if (Array.isArray(CERCEVE)) return cerceveSec(CERCEVE);
     const notu = surumNotu(CERCEVE);
     const s = sorgu.toLocaleLowerCase("tr");
     const kelimeler = s.split(/\s+/u).filter(Boolean);
@@ -313,7 +345,8 @@ const olcutGetir = arac({
   }),
   calistir: ({ kod, cerceve, bolum }) => {
     const CERCEVE = cerceveBul(cerceve);
-    if (!CERCEVE) return kapsamDisi(cerceve);
+    if (!CERCEVE) return kapsamDisi();
+    if (Array.isArray(CERCEVE)) return cerceveSec(CERCEVE);
     const notu = surumNotu(CERCEVE);
     const o = olcutBul(CERCEVE, kod);
     const bag = ozguBagi(CERCEVE.kod);

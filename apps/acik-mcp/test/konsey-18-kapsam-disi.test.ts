@@ -54,3 +54,39 @@ it("YÖKAK varsayılan aramada sürüm notu çıkmaz (3.1 ana başlıkları bile
   const v = calistir("olcut_ara", { sorgu: "paydaş" }).veri as V;
   expect(v.sonuc).not.toHaveProperty("surumNotu");
 });
+
+// Denetim bulgusu: serbest metin girdisi tam eşleşme arayınca 'MÜDEK', 'sabak' gibi desteklenen kurullar
+// 'henüz yok' alıyordu. Eşleşme harf farkını ve Türkçe karakteri yok sayar; kurul adı birden çok
+// çerçeveye denk gelirse 'birini seçin' döner, tek çerçeveye denk gelirse o çerçeve kullanılır.
+describe("kurul adı eşleşmesi", () => {
+  it("'MÜDEK' ve 'mudek' birden çok çerçeveye denk gelir: seçim istenir, 'henüz yok' denmez", () => {
+    for (const cerceve of ["MÜDEK", "mudek", " Müdek "]) {
+      const v = calistir("olcut_ara", { sorgu: "program", cerceve }).veri as V;
+      expect(v.sonuc.destekleniyor).toBe(true);
+      expect(v.sonuc.secimGerekli).toBe(true);
+      expect(v.sonuc.adaylar).toEqual(["mudek-lisans", "mudek-yl"]);
+      expect(String(v.sonuc.mesaj)).not.toContain("henüz yok");
+      expect(v.sonuc).not.toHaveProperty("olcutler");
+    }
+  });
+  it("'SABAK-genel', 'sabak' ve 'MÜDEK Lisans' tek çerçeveye denk gelir: ölçüt döner", () => {
+    // İkinci değer: çerçevenin yanıttaki adında geçen kurul adı (sonuc.cerceve).
+    for (const [cerceve, ad] of [
+      ["SABAK-genel", "SABAK"],
+      ["sabak", "SABAK"],
+      ["MÜDEK Lisans", "MÜDEK"],
+    ]) {
+      const v = calistir("olcut_ara", { sorgu: "program", cerceve }).veri as V;
+      expect(v.sonuc.destekleniyor, cerceve).not.toBe(false);
+      expect(v.sonuc, cerceve).toHaveProperty("olcutler");
+      const g = calistir("olcut_getir", { kod: "1", cerceve }).veri as V;
+      expect(g.sonuc.destekleniyor, cerceve).not.toBe(false);
+      expect(String(g.sonuc.cerceve), cerceve).toContain(ad);
+    }
+  });
+  it("kapsam dışı yanıtı istenen metni geri yazmaz", () => {
+    const v = calistir("olcut_ara", { sorgu: "x", cerceve: "tip-mezuniyet-oncesi" }).veri as V;
+    expect(v.sonuc).not.toHaveProperty("istenen");
+    expect(JSON.stringify(v)).not.toContain("tip-mezuniyet");
+  });
+});
