@@ -27,6 +27,20 @@ export const PROGRAM_BELGELERI = {
     dosya: "mudek/mudek-ozdegerlendirme-raporu-3.1.docx",
     not: "MÜDEK Özdeğerlendirme Raporu şablonu Sürüm 3.1 (05.12.2025).",
   },
+  mudekDikkat30: {
+    adres: "https://www.mudek.org.tr/doc/tr/MUDEK-ODR_Dikkat_Edilecek_Konular_(3.0_01.03.2025).pdf",
+    erisimTarihi: ERISIM,
+    sha256: "58bfe6f16b67e2ae8eda7fa9abc5d62ed6b591e5665bec6e80d2496828f925b3",
+    dosya: "mudek/mudek-odr-dikkat-edilecek-konular-3.0.pdf",
+    not: "MÜDEK ÖDR Hazırlarken Dikkat Edilecek Konular Sürüm 3.0 (01.03.2025).",
+  },
+  mudekSbo21: {
+    adres: "https://www.mudek.org.tr/doc/tr/Sanal_Belge_Odalari_Hazirlama_Yonergesi_(2.1_04.03.2026).pdf",
+    erisimTarihi: ERISIM,
+    sha256: "f200a00827220581716c80993fff07229b054b35c35acdaa1fb076eb346d7ba1",
+    dosya: "mudek/mudek-sanal-belge-odalari-yonergesi-2.1.pdf",
+    not: "MÜDEK Sanal Belge Odaları Hazırlama Yönergesi Sürüm 2.1 (04.03.2026).",
+  },
   fedek41: {
     adres: encodeURI("https://fedek.org.tr/_uploads/Değerlendirme Ölçütleri_Sürüm_4.1..pdf"),
     erisimTarihi: ERISIM,

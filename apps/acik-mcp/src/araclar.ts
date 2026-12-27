@@ -7,9 +7,12 @@ import { dilDenetle, type MatrisDegeri } from "@akredit/cekirdek";
 import {
   belgeAdi,
   type Cerceve,
+  DERS_DOSYASI_LISTESI,
   DOGRULANMADI,
   EPDAD_DERECELENDIRME_ANAHTARI,
+  type KanitMaddesi,
   type KaynakBelge,
+  kanitListesi,
   ODR_SABLONLARI,
   type Olcut,
   type OlcutEki,
@@ -24,7 +27,14 @@ import {
   YOKAK_KIDR_3_2_1,
   YOKAK_KURUMSAL_3_3,
 } from "@akredit/cerceveler";
-import { type CkPcMatrisi, dersiOlc, HESAP_SURUMU, kucukGrupGizle, olcmeGirdiSorunlari } from "@akredit/olcme";
+import {
+  type CkPcMatrisi,
+  dersiOlc,
+  GIZLEME_ESIGI,
+  HESAP_SURUMU,
+  kucukGrupGizle,
+  olcmeGirdiSorunlari,
+} from "@akredit/olcme";
 import { z } from "zod";
 import { BOLOGNA_ARACLARI, bolognaDenetleAraci } from "./bologna.ts";
 import { kaynakBicimleAraci } from "./kaynak.ts";
@@ -72,6 +82,14 @@ function ozguKaynagi(k: OzguKaynak): Kaynak {
     ...(b?.erisimTarihi ? { erisimTarihi: b.erisimTarihi } : {}),
   };
 }
+
+/** Kanıt maddesi yanıtı: resmî maddede belge ve sayfa, olmayanda DOĞRULANMADI (konsey 16). */
+const kanitMaddesiYaz = (m: KanitMaddesi) => ({
+  ad: m.ad,
+  durum: m.durum,
+  metin: m.metin,
+  kaynakSayfa: m.kaynak ? { belge: belgeAdi(m.kaynak.dosya), sayfa: m.kaynak.sayfa } : null,
+});
 
 function ekYaz(e: OlcutEki) {
   if (e.tur === "gosterge")
@@ -254,6 +272,7 @@ const olcutGetir = arac({
           : `${o.kod} ölçütünde disipline ya da programa özgü bölüm yok.`,
       );
     const ekler = olcutEkleri(CERCEVE.kod, o.kod, bolum ? [bolum] : []);
+    const kanitlar = kanitListesi(CERCEVE.kod, o.kod);
     const ust = tumOlcutler(CERCEVE.olcutler).find((x) => x.altOlcutler.includes(o)) ?? null;
     return {
       sonuc: {
@@ -278,13 +297,20 @@ const olcutGetir = arac({
             }
           : {}),
         ...(ekler.length ? { ekler: ekler.map(ekYaz) } : {}),
+        // Resmî belgeden birebir alınmış kanıt kontrol listesi; kurumda olup olmadığını araç bilmez.
+        ...(kanitlar.length ? { kanitListesi: kanitlar.map(kanitMaddesiYaz) } : {}),
         ...(ekler.some((e) => e.tur === "gosterge")
           ? { derecelendirme: EPDAD_DERECELENDIRME_ANAHTARI.duzeyler.map((d) => d.ad) }
           : {}),
       },
       kaynak: [
         olcutKaynagi(CERCEVE, o),
-        ...new Map(ekler.map((e) => [e.kaynak.dosya, { ...ozguKaynagi(e.kaynak), sayfa: null }])).values(),
+        ...new Map(
+          [...ekler.map((e) => e.kaynak), ...kanitlar.flatMap((m) => (m.kaynak ? [m.kaynak] : []))].map((k) => [
+            k.dosya,
+            { ...ozguKaynagi(k), sayfa: null },
+          ]),
+        ).values(),
       ],
     };
   },
@@ -623,9 +649,29 @@ const ckPcHesapla = arac({
           });
           return k ? { programKaydi: k } : {};
         })(),
+        // Ders dosyası kontrol listesi (konsey 16): örnek kâğıtlar hesaptan seçilir, küçük grupta etiket verilmez.
+        dersDosyasi: DERS_DOSYASI_LISTESI.map((m) => ({
+          ...kanitMaddesiYaz(m),
+          ...(m.akreditAlani === "ornekKagitlar"
+            ? {
+                akreditte:
+                  s.ogrenciSayisi >= GIZLEME_ESIGI
+                    ? { ...s.ornekKagitlar }
+                    : "Küçük grup: gizlilik için örnek kâğıt gösterilmedi.",
+              }
+            : m.akreditAlani === "programKaydi"
+              ? { akreditte: "Bu yanıttaki programKaydi (PÇ matrisi verildiyse)." }
+              : {}),
+        })),
         not: "Sayılar belirlenimci hesaptır; aynı girdi her zaman aynı sonucu verir. Harf tablosu örnektir, kurumun tablosu değildir.",
       },
       kaynak: [
+        ...new Map(
+          DERS_DOSYASI_LISTESI.flatMap((m) => (m.kaynak ? [m.kaynak] : [])).map((k) => [
+            k.dosya,
+            { ...ozguKaynagi(k), sayfa: null },
+          ]),
+        ).values(),
         KOD_KAYNAGI("packages/olcme", `Akredit ölçme motoru ${HESAP_SURUMU}`),
         KOD_KAYNAGI("docs/olcme-yontemi.md", "Ölçme yöntemi"),
       ],
