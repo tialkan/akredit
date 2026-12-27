@@ -301,6 +301,14 @@ const ckPcAkisi = (dersKodu: string) =>
     "   Sonucu tek tabloyla göster (PÇ, değer, ders sayısı, hedef); beyanlı dersleri belirt; hedef altı ve ölçülmeyen PÇ'ler için iyileştirme önerisi taslağı yaz. Bu tablo öz değerlendirme raporunda PÇ kanıtıdır; karar program kurulunundur.",
   ].join("\n");
 
+// Program ÖDR yönlendirmesi: hoca "MÜDEK öz değerlendirme raporu" dediğinde model KİDR'e değil program şablonuna gitsin.
+const ODR_YONLENDIRME = [
+  "MÜDEK → mudek-lisans",
+  "FEDEK → fedek-lisans",
+  "EPDAD → epdad-ogretmen",
+  "SABAK → sabak-genel",
+].join(", ");
+
 const olcutAkisi = (cerceve: string) =>
   [
     `Odak: ölçüt ve kanıt rehberi.${cerceve ? ` Çerçeve: ${cerceve}.` : ""}`,
@@ -313,6 +321,7 @@ const olcutAkisi = (cerceve: string) =>
     "5. Programın disiplinini ya da programa özgü bölümünü sen tahmin etme; bilmiyorsan tek soruyla sor.",
     "6. Ölçüt metnini yalnız araç yanıtından alıntıla. DOĞRULANMADI işaretli metni tahminle doldurma.",
     "7. Sonunda tek özet ve kopyalanabilir kanıt kontrol listesi ver: ölçüt, kanıt, durum (var, yok, hocaya sorulacak, EKSİK), not.",
+    `8. Hoca öz değerlendirme raporu (ÖDR, iskelet) isterse oz_degerlendirme_iskeleti'ni çağır ve çerçeveyi cerceve olarak MUTLAKA ver: ${ODR_YONLENDIRME}. YÖKAK ya da kurum raporu için cerceve verme (KİDR şablonu). Program çerçevesi söylenip şablonu yoksa KİDR'e geçme; aracın iletisini aynen göster.`,
   ].join("\n");
 
 const dilAkisi = () =>

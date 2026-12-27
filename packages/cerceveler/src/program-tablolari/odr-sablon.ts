@@ -20,6 +20,8 @@ export interface OdrAltBasligi {
   kod: string;
   baslik: string;
   olcutKodlari: readonly string[];
+  /** PDF'te alt başlık bölümden farklı fiziksel sayfadaysa o sayfa; yoksa bölümün sayfası geçerlidir. */
+  sayfa?: number;
 }
 
 export interface OdrBolumu {
@@ -42,10 +44,11 @@ export interface OdrSablonu {
   bolumler: readonly OdrBolumu[];
 }
 
-const alt = (kod: string, baslik: string, olcut: string | null = kod): OdrAltBasligi => ({
+const alt = (kod: string, baslik: string, olcut: string | null = kod, sayfa?: number): OdrAltBasligi => ({
   kod,
   baslik,
   olcutKodlari: olcut === null ? [] : [olcut],
+  ...(sayfa ? { sayfa } : {}),
 });
 const bolum = (
   kod: string,

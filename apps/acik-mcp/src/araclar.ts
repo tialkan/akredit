@@ -214,7 +214,7 @@ const olcutGetir = arac({
   aciklama:
     "Bir ölçütün resmî metnini kaynak belge, sayfa ve dosya özetiyle getirir; üst ve alt ölçütler, EPDAD göstergeleri, MÜDEK ve FEDEK programa özgü bölümleri de gelir. Metin tahminle doldurulmaz.",
   sonrakiAdim:
-    "Alt ölçütse sormadan olgunluk_duzeyleri'ni çağırın. Resmî metni, düzeyleri ve kanıt kontrol listesini tek mesajda gösterin; sonda kısa bir satırla başka ölçüt ya da öz değerlendirme iskeleti önerin.",
+    "Alt ölçütse sormadan olgunluk_duzeyleri'ni çağırın. Resmî metni, düzeyleri ve kanıt kontrol listesini tek mesajda gösterin; sonda kısa bir satırla başka ölçüt ya da öz değerlendirme iskeleti önerin; iskelet için oz_degerlendirme_iskeleti'ne bu yanıttaki cerceveKod'u cerceve olarak verin (YÖKAK'ta vermeyin).",
   girdi: z.object({
     kod: z
       .string()
@@ -321,7 +321,10 @@ const olgunlukDuzeyleri = arac({
 function programIskeleti(cerceveKod: string, bolum: string | undefined) {
   const s = odrSablonu(cerceveKod);
   const c = PROGRAM_CERCEVELERI.find((x) => x.kod === cerceveKod);
-  if (!s || !c) throw new AracHatasi("Bu çerçeve için öz değerlendirme şablonu yok. Çerçeve kodunu denetleyin.");
+  if (!s || !c)
+    throw new AracHatasi(
+      `Bu çerçeve için öz değerlendirme şablonu yok. Şablonu olan çerçeveler: ${ODR_SABLONLARI.map((x) => x.cerceveKod).join(", ")}; kurum raporu için çerçeve vermeyin.`,
+    );
   const secili = s.bolumler.filter((b) => !bolum || b.kod === bolum);
   if (!secili.length)
     throw new AracHatasi(
@@ -364,7 +367,7 @@ function programIskeleti(cerceveKod: string, bolum: string | undefined) {
           baslik: a.baslik,
           durum: "EKSİK",
           ilgiliOlcutler: olcutler(a.olcutKodlari),
-          kaynak: bolumKaynagi(b.sayfa),
+          kaynak: bolumKaynagi(a.sayfa ?? b.sayfa),
         })),
       })),
     },
@@ -383,7 +386,10 @@ const ozDegerlendirmeIskeleti = arac({
   sonrakiAdim: "Hocanın yazdığı bölüm metnini rapor_dil_denetle ile denetleyin. Kanıtı olmayan cümle EKSİK kalır.",
   girdi: z.object({
     cerceve: z
-      .enum([YOKAK_KURUMSAL_3_3.kod, ...ODR_SABLONLARI.map((s) => s.cerceveKod)] as [string, ...string[]])
+      .string()
+      .trim()
+      .min(1)
+      .max(40)
       .default(YOKAK_KURUMSAL_3_3.kod)
       .describe(
         `Varsayılan YÖKAK (${YOKAK_KURUMSAL_3_3.kod}). Program ÖDR şablonu: ${ODR_SABLONLARI.map((s) => s.cerceveKod).join(", ")}.`,

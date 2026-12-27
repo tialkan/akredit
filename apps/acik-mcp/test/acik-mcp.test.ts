@@ -252,6 +252,27 @@ describe("araçlar", () => {
     for (const b of s.bolumler) expect(b.ilgiliOlcutler).toEqual([]);
   });
 
+  it("şablonu olmayan program çerçevesi sade iletiyle reddedilir, KİDR'e düşmez", () => {
+    // mudek-yl gerçek bir program çerçevesidir ama ÖDR şablonu yoktur: biçim hatası değil, açık ileti dönmeli.
+    for (const cerceve of ["mudek-yl", "epdad-rpd", "yok-boyle"]) {
+      const r = calistir("oz_degerlendirme_iskeleti", { cerceve });
+      expect(r.hata, cerceve).toBe(true);
+      expect(JSON.stringify(r), cerceve).toContain("Bu çerçeve için öz değerlendirme şablonu yok");
+      expect(JSON.stringify(r), cerceve).toContain("mudek-lisans");
+    }
+  });
+
+  it("MÜDEK öz değerlendirme isteği odak 4'e gider ve akış cerceve=mudek-lisans ile iskeleti çağırtır", () => {
+    const r = calistir("akredit_basla", { kullaniciMesaji: "MÜDEK öz değerlendirme raporu hazırlayalım" });
+    const metin = JSON.stringify(r);
+    expect(metin).toContain("Odak: ölçüt ve kanıt rehberi");
+    expect(metin).toContain("oz_degerlendirme_iskeleti");
+    expect(metin).toContain("MÜDEK → mudek-lisans");
+    // olcut_getir de iskelete çerçeveyle yönlendirir.
+    const g = calistir("olcut_getir", { kod: "1", cerceve: "mudek-lisans" });
+    expect(JSON.stringify(g)).toMatch(/cerceveKod'u cerceve olarak/u);
+  });
+
   it("bologna_denetle AKTS-iş yükü uyumsuzluğunu ve değerlendirme toplamını bulur", () => {
     // İş yükü 14*3 + 14*2 = 70 saat, AKTS 5: AKTS başına 14 saat (beklenen 25-30) → hata.
     // Değerlendirme 40 + 50 = 90 → hata.

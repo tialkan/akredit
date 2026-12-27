@@ -241,7 +241,8 @@ describe("ÖDR iskeletleri resmî şablonla örtüşür (konsey 14)", () => {
     for (const b of s.bolumler) {
       if (dosya.endsWith(".pdf")) expect(b.sayfa, b.kod).not.toBeNull();
       if (!gecer(b.baslik, b.sayfa)) eksik.push(b.baslik);
-      for (const a of b.altBasliklar) if (!gecer(a.baslik, b.sayfa)) eksik.push(a.baslik);
+      // Alt başlık kendi sayfasını taşıyorsa orada aranır (konsey 14 denetimi); yoksa bölümün sayfasında.
+      for (const a of b.altBasliklar) if (!gecer(a.baslik, a.sayfa ?? b.sayfa)) eksik.push(a.baslik);
       for (const t of b.tablolar) {
         // Başlığı çıkarılamayan tabloda yalnız numara aranır.
         const m = t.baslik === DOGRULANMADI ? t.kod : `${t.kod} ${t.baslik}`;
