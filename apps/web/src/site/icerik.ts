@@ -854,6 +854,11 @@ export const EYLEM_ADI: Record<string, string> = {
 
 export const SSS: { soru: string; cevap: string }[] = [
   {
+    soru: "Akredit hangi OBS'lerde çalışır?",
+    // Konsey 25: OBS'ye yazma yalnız Proliz tabanlı OBS'de sınandı. Kurum listesi yayımlanmaz (DOĞRULANMADI).
+    cevap: "Proliz tabanlı OBS'de sınandı; diğer sistemlerde kopyala-yapıştır metni üretilir.",
+  },
+  {
     soru: "Akredit ücretli mi?",
     cevap:
       "Yazılım ücretsiz ve açık kaynaktır. Kendi yapay zekânızla kullanılan araçlar da ücretsizdir, hesap gerekmez. Kendi kurulumunuzda yapay zekâ ücreti kurumun OpenRouter hesabına yansır; kurum içi model kullanılırsa bu ücret yoktur.",

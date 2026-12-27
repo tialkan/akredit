@@ -13,7 +13,7 @@ import { AdimListesi } from "../../site/adim-listesi.tsx";
 import { BelirmeGozlemcisi } from "../../site/belirme.tsx";
 import { YapisalVeri } from "../../site/bilesenler.tsx";
 import { GORSELLER, Gorsel } from "../../site/gorsel.tsx";
-import { DEMO_NOTU, SAYFALAR } from "../../site/icerik.ts";
+import { SAYFALAR } from "../../site/icerik.ts";
 import { KolajParcasi } from "../../site/kolaj.tsx";
 import { KopyalaKutusu } from "../../site/kopyala.tsx";
 import {
@@ -44,7 +44,11 @@ const ORNEK: { kim: "Siz" | "Asistan"; metin: string }[] = [
   { kim: "Siz", metin: "obs.kurgu.edu.tr" },
 ];
 
+/** OBS'ye yazma eşlemesi yalnız Proliz sekme adlarına göre yazıldı ve sınandı (konsey 25); kurum listesi yayımlanmaz. */
+const OBS_NOTU = "Proliz tabanlı OBS'de sınandı; diğer sistemlerde kopyala-yapıştır metni üretilir.";
+
 const SSS: { soru: string; cevap: string }[] = [
+  { soru: "Hangi OBS'lerde çalışır?", cevap: OBS_NOTU },
   {
     soru: "Akredit araçları görünmüyor",
     cevap: `Yeni bir sohbet açın. + düğmesinden Akredit'in açık olduğuna bakın. Adres tam olarak ${MCP_ADRESI} olmalı.`,
@@ -70,7 +74,7 @@ const BAG = "text-vurgu underline underline-offset-4";
 
 const ADIMLAR = [
   { id: "adim-1", ad: "Uygulamayı indirin" },
-  { id: "adim-2", ad: "Chrome eklentisini kurun (gerekli)" },
+  { id: "adim-2", ad: "Chrome eklentisini kurun (önerilir)" },
   { id: "adim-3", ad: "Akredit'i ekleyin" },
   { id: "adim-4", ad: "akredit yazın" },
 ];
@@ -275,15 +279,6 @@ export default function AnaSayfa() {
         </div>
       </section>
 
-      <div className="border-b border-risk-orta bg-risk-orta-zemin">
-        <p className="mx-auto max-w-5xl px-4 py-3 text-base text-risk-orta">
-          <strong>Kurum demosu askıda.</strong> {DEMO_NOTU}{" "}
-          <Link href="/kurum-demosu" className="underline underline-offset-4">
-            Ayrıntı
-          </Link>
-        </p>
-      </div>
-
       <nav aria-label="Kurulum adımları" className="border-b border-cizgi bg-zemin">
         <ol className="mx-auto grid max-w-5xl gap-2 px-4 py-4 text-base sm:grid-cols-2 lg:grid-cols-4">
           {ADIMLAR.map((a, i) => (
@@ -342,8 +337,9 @@ export default function AnaSayfa() {
             Chrome eklentisini kurun
           </AdimBasligi>
           <p data-eklenti-gerekli className="mt-3 rounded-sm border border-vurgu bg-zemin px-4 py-3">
-            <strong>Bu adım gerekli.</strong> Akredit OBS'nizi bu eklentiyle kendisi açar, eksikleri doldurur, kaydeder
-            ve kaydı geri okuyup doğrular. Eklenti olmadan her alanı OBS'ye siz kopyalarsınız.
+            <strong>Bu adım tam otomatik için önerilir.</strong> Akredit OBS'nizi bu eklentiyle kendisi açar, eksikleri
+            doldurur, kaydeder ve kaydı geri okuyup doğrular. {OBS_NOTU} Eklenti olmadan her alanı OBS'ye siz
+            kopyalarsınız.
           </p>
           <p className="mt-3">
             Eklenti sayfaları sizin Chrome'unuzda, sizin oturumunuzla açar; parolanızı yine yalnız siz yazarsınız.
