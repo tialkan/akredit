@@ -1,6 +1,8 @@
 // Uçtan uca: resmî SDK istemcisi, açık HTTP işleyicisine (ağsız, fetch yerine işleyici) bağlanır.
 // Örnek veriler uydurmadır.
 
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { describe, expect, it } from "vitest";
@@ -192,6 +194,62 @@ describe("araçlar", () => {
     const alt = b[0]?.altBasliklar.filter((x) => x.tur === "alt_olcut") ?? [];
     expect(alt.length).toBeGreaterThan(0);
     for (const x of alt) expect(x.durum).toBe("EKSİK");
+  });
+
+  it("öz değerlendirme iskeleti varsayılan çağrısı konsey 14 öncesiyle aynı (eşdeğerlik)", () => {
+    // Fikstür, cerceve parametresi eklenmeden önceki kodun çıktısıyla üretildi.
+    const beklenen = JSON.parse(
+      readFileSync(new URL("fixtures/oz-degerlendirme-kidr-varsayilan.json", import.meta.url), "utf8"),
+    );
+    const k = (g: object) => {
+      const v = calistir("oz_degerlendirme_iskeleti", g).veri;
+      return JSON.parse(JSON.stringify({ sonuc: v.sonuc, kaynak: v.kaynak }));
+    };
+    expect(k({})).toEqual(beklenen.tum);
+    expect(k({ bolum: "B" })).toEqual(beklenen.b);
+    expect(k({ cerceve: "yokak-kurumsal" })).toEqual(beklenen.tum);
+  });
+
+  it("cerceve=mudek-lisans: MÜDEK ÖDR şablonundan, her bölüm EKSİK, kaynak dosyanın özetiyle eşleşir", () => {
+    const r = calistir("oz_degerlendirme_iskeleti", { cerceve: "mudek-lisans" });
+    expect(r.hata).toBe(false);
+    const ozet = createHash("sha256")
+      .update(
+        readFileSync(new URL("../../../kaynaklar/resmi/mudek/mudek-ozdegerlendirme-raporu-3.1.docx", import.meta.url)),
+      )
+      .digest("hex");
+    const s = r.veri.sonuc as {
+      bolumler: {
+        kod: string;
+        durum: string;
+        kaynak: { sha256: string };
+        ilgiliOlcutler: { kod: string }[];
+        altBasliklar: { durum: string; kaynak: { sha256: string } }[];
+      }[];
+    };
+    expect(s.bolumler.length).toBeGreaterThan(5);
+    for (const b of s.bolumler) {
+      expect(b.durum).toBe("EKSİK");
+      expect(b.kaynak.sha256).toBe(ozet);
+      for (const a of b.altBasliklar) {
+        expect(a.durum).toBe("EKSİK");
+        expect(a.kaynak.sha256).toBe(ozet);
+      }
+    }
+    expect(s.bolumler.find((b) => b.kod === "3")?.ilgiliOlcutler.map((o) => o.kod)).toEqual(["3"]);
+    expect((r.veri.kaynak as { sha256: string }[])[0]?.sha256).toBe(ozet);
+    // Bölüm seçimi program şablonunda da çalışır; olmayan bölüm açık hata verir.
+    const tek = calistir("oz_degerlendirme_iskeleti", { cerceve: "mudek-lisans", bolum: "5" });
+    expect((tek.veri.sonuc as { bolumler: unknown[] }).bolumler).toHaveLength(1);
+    expect(calistir("oz_degerlendirme_iskeleti", { cerceve: "mudek-lisans", bolum: "Z" }).hata).toBe(true);
+    expect(calistir("oz_degerlendirme_iskeleti", { bolum: "5" }).hata).toBe(true);
+  });
+
+  it("SABAK iskeletinde ölçüt eşlemesi doğrulanmadı diye işaretlenir, eşleme uydurulmaz", () => {
+    const r = calistir("oz_degerlendirme_iskeleti", { cerceve: "sabak-genel" });
+    const s = r.veri.sonuc as { esleme: string; bolumler: { ilgiliOlcutler: unknown[] }[] };
+    expect(s.esleme).toBe("DOĞRULANMADI");
+    for (const b of s.bolumler) expect(b.ilgiliOlcutler).toEqual([]);
   });
 
   it("bologna_denetle AKTS-iş yükü uyumsuzluğunu ve değerlendirme toplamını bulur", () => {

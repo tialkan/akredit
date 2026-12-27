@@ -3,6 +3,7 @@
 export * from "./cerceveler.ts";
 export * from "./donustur.ts";
 export * from "./kaynaklar.ts";
+export * from "./odr-sablon.ts";
 export * from "./olcut-ham.ts";
 export * from "./ozgu.ts";
 export * from "./ozgu-ham.ts";

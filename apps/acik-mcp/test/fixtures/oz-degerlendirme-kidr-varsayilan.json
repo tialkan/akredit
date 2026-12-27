@@ -1,0 +1,1124 @@
+{
+ "tum": {
+  "sonuc": {
+   "sablon": "YÖKAK Kurum İç Değerlendirme Raporu yapısı 3.2.1",
+   "kural": "Bu iskelet yalnız yapıdır. Her olgusal cümle bir kanıta (belge ve sayfa) bağlanmalıdır; bağlanamayan içerik EKSİK kalır, yapılmış gibi yazılmaz.",
+   "bolumler": [
+    {
+     "kod": "ozet",
+     "baslik": "Özet",
+     "durum": "EKSİK",
+     "altBasliklar": []
+    },
+    {
+     "kod": "kurum",
+     "baslik": "Kurum Hakkında Bilgiler",
+     "durum": "EKSİK",
+     "altBasliklar": []
+    },
+    {
+     "kod": "kurum.1",
+     "baslik": "İletişim Bilgileri",
+     "durum": "EKSİK",
+     "altBasliklar": []
+    },
+    {
+     "kod": "kurum.2",
+     "baslik": "Tarihsel Gelişimi",
+     "durum": "EKSİK",
+     "altBasliklar": []
+    },
+    {
+     "kod": "kurum.3",
+     "baslik": "Misyonu, Vizyonu, Değerleri ve Hedefleri",
+     "durum": "EKSİK",
+     "altBasliklar": []
+    },
+    {
+     "kod": "A",
+     "baslik": "LİDERLİK, YÖNETİŞİM VE KALİTE",
+     "durum": "EKSİK",
+     "altBasliklar": [
+      {
+       "kod": "A.1",
+       "baslik": "Liderlik ve Kalite",
+       "tur": "olcut"
+      },
+      {
+       "kod": "A.1.1",
+       "baslik": "Yönetişim modeli ve idari yapı",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Yönetişim modeli ve organizasyon şeması",
+        "Kurumun yönetişim ve idari alanlarla ilgili politikasını ve stratejik amaçlarını uyguladığına dair uygulamalar/kanıtlar",
+        "Yönetişim ve organizasyonel yapılanma uygulamalarına ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 38
+      },
+      {
+       "kod": "A.1.2",
+       "baslik": "Liderlik",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Kalite güvencesi kültürünü geliştirmek üzere yapılan planlamalar ve uygulamalar",
+        "Kurumun yöneticilerinin liderlik özelliklerini ve yetkinliklerini ölçmek ve izlemek için kullanılan yöntemler, elde edilen izleme sonuçları ve bağlı iyileştirmeler",
+        "Kurumdaki kalite kültürünün gelişimini ölçmek ve izlemek için kullanılan yöntemler, elde edilen izleme sonuçları ve bağlı iyileştirmeler",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 39
+      },
+      {
+       "kod": "A.1.3",
+       "baslik": "Kurumsal dönüşüm kapasitesi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Değişim yönetim modeli",
+        "Değişim planları, yol haritaları",
+        "Yükseköğretim ekosisteminde ve temel fonksiyonları çevresinde meydana gelen değişime yönelik analiz raporları",
+        "Gelecek senaryoları",
+        "Kıyaslama raporları",
+        "Yenilik yönetim sistemi",
+        "Değişim ekipleri belgeleri",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 40
+      },
+      {
+       "kod": "A.1.4",
+       "baslik": "İç kalite güvencesi mekanizmaları",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Kalite güvencesi rehberi gibi tanımlı süreç belgeleri, Kalite Komisyonu çalışma usul ve esasları",
+        "İş akış şemaları, takvim, görev ve sorumluluklar ve paydaşların rollerini gösteren kanıtlar",
+        "Bilgi Yönetim Sistemi",
+        "Geri bildirim yöntemleri",
+        "Paydaş katılımına ilişkin belgeler",
+        "Yıllık izleme ve iyileştirme raporları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 41
+      },
+      {
+       "kod": "A.1.5",
+       "baslik": "Kamuoyunu bilgilendirme ve hesap verebilirlik",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Kamuoyunu bilgilendirme ve hesap verebilirlik ile ilişkili olarak benimsenen ilke, kural ve yöntemler",
+        "Kamuoyunu bilgilendirme ve hesap verebilirliğe ilişkin uygulama örnekleri",
+        "İç ve dış paydaşların kamuoyunu bilgilendirme ve hesap verebilirlikle ilgili memnuniyeti ve geri bildirimleri",
+        "Kamuoyunu bilgilendirme ve hesap verebilirlik mekanizmalarına ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 42
+      },
+      {
+       "kod": "A.2",
+       "baslik": "Misyon ve Stratejik Amaçlar",
+       "tur": "olcut"
+      },
+      {
+       "kod": "A.2.1",
+       "baslik": "Misyon, vizyon ve politikalar",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Misyon ve vizyon",
+        "Politika belgeleri (Eğitim ve öğretim politika belgesi uzaktan eğitimi de içermelidir)",
+        "Politika belgelerinin ilgili paydaş katılımıyla hazırlandığını kanıtlayan belgeler",
+        "Politika belgelerinde bütüncül ilişkiyi gösteren ifadeler ve uygulama örnekleri (Eğitim programlarında araştırma vurgusu, araştırma süreçlerinde topluma hizmet vurgusu, uzaktan eğitim vurgusu)",
+        "Politikaların izlendiğine ve değerlendirildiğine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 43
+      },
+      {
+       "kod": "A.2.2",
+       "baslik": "Stratejik amaç ve hedefler",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Stratejik plan ve geliştirilme süreci",
+        "Performans raporları",
+        "Kurumun stratejik planına planlama, uygulama, kontrol etme ve önlem alma aşamalarında iç ve dış paydaş katılımını gösteren kanıtlar",
+        "Stratejik plan ve hedeflerin, Birleşmiş Milletler Sürdürülebilir Kalkınma Amaçları’yla uyumunu gösteren kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 44
+      },
+      {
+       "kod": "A.2.3",
+       "baslik": "Performans yönetimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Performans göstergeleri ve anahtar performans göstergeleri",
+        "Performans yönetiminde kullanılan mekanizmalar",
+        "Performans programı raporu",
+        "Performans yönetimi mekanizmalarının iyileştirildiğine dair kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 45
+      },
+      {
+       "kod": "A.3",
+       "baslik": "Yönetim Sistemleri",
+       "tur": "olcut"
+      },
+      {
+       "kod": "A.3.1",
+       "baslik": "Bilgi yönetim sistemi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Bilgi Yönetim Sistemi ve bu sistemin fonksiyonları",
+        "Bilginin elde edilmesi, kayıt edilmesi, güncellenmesi, işlenmesi, değerlendirilmesi ve paylaşılmasına ilişkin tanımlı süreçler",
+        "Bilgi Yönetim Sistemi’nin izlenmesi ve iyileştirilmesine ilişkin kanıtlar",
+        "Bilgi güvenliğini ve güvenirliğini sağlamaya yönelik süreçler ve uygulamalar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 46
+      },
+      {
+       "kod": "A.3.2",
+       "baslik": "İnsan kaynakları yönetimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "İnsan kaynakları politikası ve hedefleri ve bunlara ilişkin uygulamalar (Yetkinlik, işe alınma, hizmet içi eğitim, teşvik ve ödüllendirme vb.)",
+        "Çalışan (akademik ve idari) memnuniyeti anketleri, uygulama sistematiği ve anket sonuçları",
+        "İnsan kaynakları yönetimi uygulamalarına ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 47
+      },
+      {
+       "kod": "A.3.3",
+       "baslik": "Finansal yönetim",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Finansal kaynakların yönetimine ilişkin tanımlı süreçler ve uygulamalar (Kaynak dağılımı, kaynakların etkin ve verimli kullanılması, kaynak çeşitliliği)",
+        "Finansal kaynakların planlama, kullanım ve izleme uygulamalarının kurumun stratejik planı ile uyumu",
+        "Finansal kaynakların yönetimi süreçlerine ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 48
+      },
+      {
+       "kod": "A.3.4",
+       "baslik": "Süreç yönetimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Süreç Yönetimi El Kitabı",
+        "Süreç yönetimi modeli ve uygulamaları, ilgili sistemler, yönetim mekanizmaları (Uzaktan eğitim dahil)",
+        "Paydaş katılımına ilişkin kanıtlar",
+        "Süreç yönetim mekanizmalarının izlenmesi ve iyileştirilmesine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 49
+      },
+      {
+       "kod": "A.4",
+       "baslik": "Paydaş Katılımı",
+       "tur": "olcut"
+      },
+      {
+       "kod": "A.4.1",
+       "baslik": "İç ve dış paydaş katılımı",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Kurumun süreçlerine özgü oluşturulmuş iç ve dış paydaş listesi ile paydaşların önceliklendirilmesine ilişkin kanıtlar",
+        "Paydaş görüşlerinin alınması sürecinde kullanılan veri toplama araçları ve yöntemi (Anketler, odak grup toplantıları, çalıştaylar, bilgi yönetim sistemi vb.)",
+        "Karar alma süreçlerinde paydaş katılımının sağlandığını gösteren belgeler",
+        "Paydaş katılım mekanizmalarının işleyişine ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 50
+      },
+      {
+       "kod": "A.4.2",
+       "baslik": "Öğrenci geri bildirimleri",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Öğrenci geri bildirimi elde etmeye ilişkin ilke ve kurallar",
+        "Tanımlı öğrenci geri bildirim mekanizmalarının tür, yöntem ve çeşitliliğini gösteren kanıtlar (Uzaktan/karma eğitim dahil)",
+        "Öğrenci geri bildirimleri kapsamında gerçekleştirilen iyileştirmelere ilişkin uygulamalar",
+        "Öğrencilerin karar alma mekanizmalarına katılımı örnekleri",
+        "Öğrenci geri bildirim mekanizmasının izlenmesi ve iyileştirilmesine yönelik kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 51
+      },
+      {
+       "kod": "A.4.3",
+       "baslik": "Mezun ilişkileri yönetimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Mezun izleme sisteminin özellikleri",
+        "Mezunların sahip olduğu yeterlilikler ve programın amaç ve hedeflerine ulaşılmasına ilişkin memnuniyet düzeyi",
+        "Mezun izleme sistemi kapsamında programlarda gerçekleştirilen güncelleme çalışmaları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 52
+      },
+      {
+       "kod": "A.5",
+       "baslik": "Uluslararasılaşma",
+       "tur": "olcut"
+      },
+      {
+       "kod": "A.5.1",
+       "baslik": "Uluslararasılaşma süreçlerinin yönetimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Uluslararasılaşma süreçlerinin yönetimi ve organizasyonel yapısı",
+        "Yönetim ve organizasyonel yapıya ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 53
+      },
+      {
+       "kod": "A.5.2",
+       "baslik": "Uluslararasılaşma kaynakları",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Uluslararası çalışmalar için ayrılan kaynaklarının yönetimine ilişkin belgeler (Erasmus vb. bütçelerin kulanım oranı, AB proje bütçelerinin yönetimi ve ikili protokoller kapsamında gerçekleşen kaynakların yönetimine ilişkin belgeler gibi)",
+        "Uluslararasılaşma kaynakların dağılımının izlenmesi ve iyileştirilmesine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 54
+      },
+      {
+       "kod": "A.5.3",
+       "baslik": "Uluslararasılaşma performansı",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Uluslararasılaşma faaliyetleri",
+        "Kurumun uluslararasılaşma performansını izlemek üzere kullandığı göstergeler",
+        "Uluslararasılaşma hedeflerine ulaşılıp ulaşılmadığını izlemek üzere oluşturulan mekanizmalar",
+        "Uluslararasılaşma süreçlerine ilişkin yıllık öz değerlendirme raporları ve iyileştirme çalışmaları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 55
+      }
+     ]
+    },
+    {
+     "kod": "B",
+     "baslik": "EĞİTİM VE ÖĞRETİM",
+     "durum": "EKSİK",
+     "altBasliklar": [
+      {
+       "kod": "B.1",
+       "baslik": "Program Tasarımı, Değerlendirmesi ve Güncellenmesi",
+       "tur": "olcut"
+      },
+      {
+       "kod": "B.1.1",
+       "baslik": "Programların tasarımı ve onayı",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Program tasarımı ve onayı için kullanılan tanımlı süreçler (Eğitim politikasıyla uyumu, el kitabı, kılavuz, usul ve esas vb.)",
+        "Program tasarımı ve onayı süreçlerinin yönetsel ve organizasyonel yapısı (Komisyonlar, süreç sorumluları, süreç akışı vb.)",
+        "Program amaç ve çıktılarının TYYÇ ile uyumunu gösteren kanıtlar",
+        "Uzaktan-karma program tasarımında bölüm/alan bazlı uygulama çeşitliliğine ilişkin kanıtlar (bölümlerin farklı uzaktan eğitim taleplerinin dikkate alındığına ilişkin kanıtlar vb.)",
+        "Program tasarım süreçlerine paydaş katılımını gösteren kanıtlar",
+        "Programların tasarım ve onay sürecinin izlendiği ve iyileştirildiğine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 56
+      },
+      {
+       "kod": "B.1.2",
+       "baslik": "Programın ders dağılım dengesi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Ders dağılımına ilişkin ilke ve yöntemler ile buna ilişkin kanıtlar",
+        "İlan edilmiş ders bilgi paketlerinde ders dağılım dengesinin gözetildiğine ilişkin kanıtlar",
+        "Eğitim komisyonu kararı, senato kararları vb",
+        "Ders dağılım dengesinin izlenmesine ve iyileştirilmesine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 57
+      },
+      {
+       "kod": "B.1.3",
+       "baslik": "Ders kazanımlarının program çıktılarıyla uyumu",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Program çıktıları ve ders kazanımlarının ilişkilendirilmesi",
+        "Program dışından alınan derslerin (örgün veya uzaktan) program çıktılarıyla uyumunu gösteren kanıtlar",
+        "Ders kazanımların program çıktılarıyla uyumunun izlenmesine ve iyileştirilmesine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 58
+      },
+      {
+       "kod": "B.1.4",
+       "baslik": "Öğrenci iş yüküne dayalı ders tasarımı",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "AKTS ders bilgi paketleri* (Uzaktan ve karma eğitim programları dahil)",
+        "Öğrenci iş yükü kredisinin mesleki uygulamalar, değişim programları, staj ve projeler için tanımlandığını gösteren kanıtlar*",
+        "İş yükü temelli kredilerin transferi ve tanınmasına ilişkin tanımlı süreçleri içeren belgeler",
+        "Programlarda öğrenci İş yükünün belirlenmesinde öğrenci katılımının sağlandığına ilişkin belgeler ve mekanizmalar",
+        "Diploma Eki",
+        "İş yükü temelli kredilerin geribildirimler doğrultusunda güncellendiğine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 59
+      },
+      {
+       "kod": "B.1.5",
+       "baslik": "Programların izlenmesi ve güncellenmesi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Programların izlenmesi ve güncellenmesine ilişkin periyot (yıllık ve program süresinin sonunda) ilke, kural, gösterge, plan ve uygulamalar",
+        "Kurumun misyon, vizyon ve hedefleri doğrultusunda programlarını güncellemek üzere kurduğu mekanizma örnekleri",
+        "Programların yıllık öz değerlendirme raporları (Program çıktıları açısından değerlendirme)",
+        "Program çıktılarına ulaşılıp ulaşılmadığını izleyen sistemler (Bilgi Yönetim Sistemi)",
+        "Programların yıllık ve program süresi temelli izlemelerden hareketle yapılan iyileştirmeler",
+        "Yapılan iyileştirmeler ve değişiklikler konusunda paydaşların bilgilendirildiği uygulamalar",
+        "Programın amaçlarına ulaşıp ulaşmadığına ilişkin geri bildirimler",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 60
+      },
+      {
+       "kod": "B.1.6",
+       "baslik": "Eğitim ve öğretim süreçlerinin yönetimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Eğitim ve öğretim süreçlerinin yönetimine ilişkin organizasyonel yapılanma ve iş akış şemaları",
+        "Eğitim ve öğretim ile ölçme ve değerlendirme süreçlerinin yönetimine ilişkin ilke, kurallar ve takvim",
+        "Bilgi Yönetim Sistemi",
+        "Eğitim ve öğretim süreçlerinin yönetimine ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 61
+      },
+      {
+       "kod": "B.2",
+       "baslik": "Programların Yürütülmesi (Öğrenci Merkezli Öğrenme Öğretme ve Değerlendirme)",
+       "tur": "olcut"
+      },
+      {
+       "kod": "B.2.1",
+       "baslik": "Öğretim yöntem ve teknikleri",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Ders bilgi paketlerinde öğrenci merkezli öğretim yöntemlerinin varlığı",
+        "Uzaktan eğitime özgü öğretim materyali geliştirme ve öğretim yöntemlerine ilişkin ilkeler, mekanizmalar",
+        "Aktif ve etkileşimli öğretme yöntemlerine ilişkin tanımlı süreçler ve uygulamalar",
+        "Eğiticilerin eğitimi program içeriğinde öğrenci merkezli öğrenme-öğretme yaklaşımına ilişkin uygulamalar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 62
+      },
+      {
+       "kod": "B.2.2",
+       "baslik": "Ölçme ve değerlendirme",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Programlardaki ölçme ve değerlendirme çeşitliliğine ilişkin uygulama örnekleri",
+        "Örgün/uzaktan/karma derslerde kullanılan sınav örnekleri (programda yer verilen farklı ölçme araçlarına ilişkin)",
+        "Ölçme ve değerlendirme uygulamalarının ders kazanımları ve program yeterlilikleriyle ilişkilendirildiğini, öğrenci iş yükünü temel aldığını* gösteren ders bilgi paketi örnekleri",
+        "Dezavantajlı gruplar ve çevrimiçi sınavlar gibi özel ölçme türlerine ilişkin mekanizmalar",
+        "Sınav güvenliği mekanizmaları",
+        "İzleme ve paydaş katılımına dayalı iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 63
+      },
+      {
+       "kod": "B.2.3",
+       "baslik": "Öğrenci kabulü, önceki öğrenmenin tanınması ve kredilendirilmesi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Öğrenci kabulü, önceki öğrenmenin tanınması ve kredilendirilmesine ilişkin ilke ve kurallar",
+        "Önceki öğrenmelerin tanınmasında öğrenci iş yükü temelli kredilerin kullanıldığına dair belgeler",
+        "Uygulamaların tanımlı süreçlerle uyumuna ve sürekliliğine ilişkin kanıtlar,",
+        "Paydaşların bilgilendirildiği mekanizmalar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 64
+      },
+      {
+       "kod": "B.2.4",
+       "baslik": "Yeterliliklerin sertifikalandırılması ve diploma",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Öğrencinin akademik ve kariyer gelişimini izlemek, diploma onayı ve yeterliliklerin sertifikalandırılmasına ilişkin tanımlı süreçler ve mevcut uygulamalar",
+        "Merkezi yerleştirmeyle gelen öğrenci grupları dışında kalan yatay geçiş, yabancı uyruklu öğrenci sınavı (YÖS), çift anadal programı (ÇAP), yandal öğrenci kabullerinde uygulanan kriterler",
+        "Öğrenci iş yükü kredisinin değişim programlarında herhangi bir ek çalışmaya gerek kalmaksızın tanındığını gösteren belgeler*",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 65
+      },
+      {
+       "kod": "B.3",
+       "baslik": "Öğrenme Kaynakları ve Akademik Destek Hizmetleri",
+       "tur": "olcut"
+      },
+      {
+       "kod": "B.3.1",
+       "baslik": "Öğrenme ortam ve kaynakları",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Öğrenme kaynakları ve bu kaynakların yeterlilik durumu, geliştirilmesine ilişkin planlamalar ve uygulamalar",
+        "Öğrenme kaynaklarına erişilebilirlik kanıtları (Uzaktan eğitim dahil)",
+        "Öğrenme yönetim sistemi uygulamalarına ilişkin örnekler",
+        "Öğrencilere sunulan öğrenme kaynakları ile ilgili öğrenci geri bildirim araçları (Anketler vb.)",
+        "Öğrenme kaynaklarının düzenli iyileştirildiğine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 66
+      },
+      {
+       "kod": "B.3.2",
+       "baslik": "Akademik destek hizmetleri",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Öğrenci danışmanlık sisteminde kullanılan tanımlı süreçler",
+        "Varsa uzaktan eğitimde akademik ve teknik öğrenci danışmanlığı mekanizmaları ve tanımlı süreçler",
+        "Öğrencilerin danışmanlara erişimine ilişkin mekanizmalar",
+        "Rehberlik, psikolojik danışmanlık ve kariyer hizmetlerine ilişkin planlama ve uygulamalar",
+        "Kariyer merkezi uygulamaları",
+        "Öğrencilerin katılımına ilişkin kanıtlar",
+        "Öğrencilere sunulan hizmetlerle ilgili öğrenci geri bildirim araçları (anketler vb.) sonuçları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 67
+      },
+      {
+       "kod": "B.3.3",
+       "baslik": "Tesis ve altyapılar",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Tesis ve altyapının kullanımına yönelik ilke ve kurallar",
+        "Erişim ve kullanıma ilişkin uygulamalar",
+        "Tesis ve altyapının kurumsal büyüme ile ilişkili olarak gelişim durumu (Örneğin, birim sayısındaki artış ile fiziksel alanlardaki artış arasındaki ilişki gibi)",
+        "Kurumda uzaktan eğitim programları ve uygulamaları varsa; bunlara yönelik alt yapı, tesis, donanım ve yazılım durumları",
+        "Tesis ve altyapı hizmetlerinin izlenmesi, çeşitlendirilmesi ve iyileştirilmesine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 68
+      },
+      {
+       "kod": "B.3.4",
+       "baslik": "Dezavantajlı gruplar",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Dezavantajlı öğrenci gruplarına sunulacak hizmetlerle ilgili planlama ve uygulamalar (Kurullarda temsil, engelsiz üniversite uygulamaları, varsa uzaktan eğitim süreçlerindeki uygulamalar vb.)",
+        "Geri bildirimlerin iyileştirme mekanizmalarında kullanıldığına ilişkin belgeler",
+        "Engelsiz üniversite uygulamalarına ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 69
+      },
+      {
+       "kod": "B.3.5",
+       "baslik": "Sosyal, kültürel, sportif faaliyetler",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Sosyal, kültürel ve sportif faaliyetlerin planlanması ve yürütülmesine ilişkin kanıtlar",
+        "Yıl içerisinde öğrencilere yönelik yıllık sportif, kültürel, sosyal faaliyetlerin listesi (Faaliyet türü, konusu, katılımcı sayısı vb. bilgilerle)",
+        "Faaliyetlerin erişilebilirliği ve fırsat eşitliğini gözettiğine dair kanıt örnekleri",
+        "Sosyal, kültürel ve sportif faaliyetlerin izlenmesine ilişkin araçlar, izleme raporları, iyileştirme ve çeşitlendirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 70
+      },
+      {
+       "kod": "B.4",
+       "baslik": "Öğretim Kadrosu",
+       "tur": "olcut"
+      },
+      {
+       "kod": "B.4.1",
+       "baslik": "Atama, yükseltme ve görevlendirme kriterleri",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Atama, yükseltme ve görevlendirme kriterleri",
+        "Akademik kadronun uzmanlık alanı ile yürüttükleri ders arasında uyumun sağlanmasına yönelik uygulamalar",
+        "İzleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 71
+      },
+      {
+       "kod": "B.4.2",
+       "baslik": "Öğretim yetkinlikleri ve gelişimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Eğiticilerin eğitimi uygulamalarına (Uzaktan eğitim uygulamaları dahil) ilişkin planlama (kapsamı, veriliş yöntemi, katılım bilgileri vb.) ve uygulamalara ilişkin kanıtlar",
+        "Öğrenme öğretme merkezi uygulamalarına ilişkin kanıtlar",
+        "Eğitim kadrosunun eğitim-öğretim performansını izleme süreçlerini gösteren belgeler ve dokümanlar (Atama-yükseltme kriterleri vb.)",
+        "Öğretim elemanlarının izleme ve iyileştirme süreçlerine katılımını gösteren kanıtlar",
+        "Öğretim yetkinliği geliştirme süreçlerine ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 72
+      },
+      {
+       "kod": "B.4.3",
+       "baslik": "Eğitim faaliyetlerine yönelik teşvik ve ödüllendirme",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Eğitim kadrosunun eğitim-öğretim performansını takdir-tanıma ve ödüllendirmek üzere yapılan planlama, uygulama ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 73
+      }
+     ]
+    },
+    {
+     "kod": "C",
+     "baslik": "ARAŞTIRMA VE GELİŞTİRME",
+     "durum": "EKSİK",
+     "altBasliklar": [
+      {
+       "kod": "C.1",
+       "baslik": "Araştırma Süreçlerinin Yönetimi ve Araştırma Kaynakları",
+       "tur": "olcut"
+      },
+      {
+       "kod": "C.1.1",
+       "baslik": "Araştırma süreçlerinin yönetimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Araştırma süreçlerin yönetimi ve organizasyon yapısı",
+        "Araştırma yönetişim modeli ve uygulamaları",
+        "Araştırma yönetimi ve organizasyonel yapının işlerliğinin izlendiği ve iyileştirildiğine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 74
+      },
+      {
+       "kod": "C.1.2",
+       "baslik": "İç ve dış kaynaklar",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Araştırma-geliştirme bütçesi ve dağılımı",
+        "Araştırma çerçevesinde yapılan stratejik ortaklıklar (Kamu veya özel)",
+        "Araştırma-geliştirme kaynaklarının araştırma stratejisi doğrultusunda yönetildiğini gösteren kanıtlar",
+        "Araştırma kaynaklarının çeşitliliği ve yeterliliğinin izlendiğine ve iyileştirildiğine ilişkin kanıtlar",
+        "İç kaynaklar ve kullanımına ilişkin tanımlı süreçler (BAP Yönergesi, İç Kaynak Kullanım Yönergesi vb.)",
+        "İç kaynakların birimler arası dağılımı",
+        "Dış kaynakların kullanımını desteklemek üzere oluşturulmuş yöntem ve birimler",
+        "Dış kaynakların dağılımını gösteren kanıtlar",
+        "Dış kaynaklarda yıllar itibarıyla gerçekleşen değişimler",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 75
+      },
+      {
+       "kod": "C.1.3",
+       "baslik": "Doktora programları ve doktora sonrası imkanlar",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Doktora programları ve doktora sonrası imkanlara ilişkin kanıtlar",
+        "Bu programlar ve imkanlardan yararlanan öğrenci/araştırmacı sayıları ve bunların birimlere göre dağılımı",
+        "Doktora programları ve doktora sonrası imkanlara yönelik izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 76
+      },
+      {
+       "kod": "C.2",
+       "baslik": "Araştırma Yetkinliği, İş birlikleri ve Destekler",
+       "tur": "olcut"
+      },
+      {
+       "kod": "C.2.1",
+       "baslik": "Araştırma yetkinlikleri ve gelişimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Öğretim elemanlarının araştırma yetkinliğinin geliştirilmesine yönelik planlama ve uygulamalar (destekleyici eğitimler, uluslararası fırsatlar, proje iş birliği çalışmaları vb.)",
+        "Öğretim elemanlarının geri bildirimleri",
+        "Öğretim elemanlarının araştırma yetkinliğinin izlenmesi ve iyileştirilmesine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 77
+      },
+      {
+       "kod": "C.2.2",
+       "baslik": "Ulusal ve uluslararası ortak programlar ve ortak araştırma birimleri",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Ulusal ve uluslararası düzeyde ortak programlar ve ortak araştırma birimleri oluşturulmasına yönelik mekanizmalar",
+        "Kurumun dahil olduğu araştırma ağları, kurumun ortak programları ve araştırma birimleri, ortak araştırmalardan üretilen çalışmalar",
+        "Paydaş geri bildirimleri",
+        "Ortak programlar ve ortak araştırma faaliyetlerinin izlenmesine ve iyileştirilmesine yönelik kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 78
+      },
+      {
+       "kod": "C.3",
+       "baslik": "Araştırma Performansı",
+       "tur": "olcut"
+      },
+      {
+       "kod": "C.3.1",
+       "baslik": "Araştırma performansının izlenmesi ve değerlendirilmesi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Araştırma performansını izlemek üzere geçerli olan tanımlı süreçler",
+        "Araştırma hedeflerine ulaşılıp ulaşılmadığını izlemek üzere oluşturulan mekanizmalar",
+        "Paydaş geri bildirimleri",
+        "Araştırma performansının izlenmesine ve iyileştirilmesine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 79
+      },
+      {
+       "kod": "C.3.2",
+       "baslik": "Öğretim elemanı/araştırmacı performansının değerlendirilmesi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Akademik personelin araştırma-geliştirme performansını izlemek üzere geçerli olan tanımlı süreçler (Yönetmelik, yönerge, süreç tanımı, ölçme araçları, rehber, kılavuz, takdir-tanıma sistemi, teşvik mekanizmaları vb.)",
+        "Öğretim elemanlarının araştırma performansına yönelik analiz raporları",
+        "Öğretim elemanlarının geri bildirimleri",
+        "Araştırma geliştirme performansına ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 80
+      }
+     ]
+    },
+    {
+     "kod": "D",
+     "baslik": "TOPLUMSAL KATKI",
+     "durum": "EKSİK",
+     "altBasliklar": [
+      {
+       "kod": "D.1",
+       "baslik": "Toplumsal Katkı Süreçlerinin Yönetimi ve Toplumsal Katkı Kaynakları",
+       "tur": "olcut"
+      },
+      {
+       "kod": "D.1.1",
+       "baslik": "Toplumsal katkı süreçlerinin yönetimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Toplumsal katkı süreçlerinin yönetimi ve organizasyon yapısı",
+        "Toplumsal katkı yönetişim modeli",
+        "Toplumsal katkı faaliyetlerini yürüten birimler ve uygulama örnekleri",
+        "Toplumsal katkı süreçlerinin yönetimi ve organizasyonel yapısının işlerliğine ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 81
+      },
+      {
+       "kod": "D.1.2",
+       "baslik": "Kaynaklar",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Toplumsal katkı faaliyetlerini yürüten araştırma ve uygulama merkezleri ve diğer birimler",
+        "Toplumsal katkı çalışmalarına ayrılan bütçe ve yıllar içinde değişimi",
+        "Toplumsal katkı kaynaklarının toplumsal katkı stratejisi doğrultusunda yönetildiğini gösteren kanıtlar",
+        "Toplumsal katkı kaynaklarının çeşitliliği ve yeterliliğinin izlendiğine ve iyileştirildiğine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 82
+      },
+      {
+       "kod": "D.2",
+       "baslik": "Toplumsal Katkı Performansı",
+       "tur": "olcut"
+      },
+      {
+       "kod": "D.2.1",
+       "baslik": "Toplumsal katkı performansının izlenmesi ve değerlendirilmesi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Kurumun hedefleriyle uyumlu toplumsal katkı faaliyetleri",
+        "Toplumsal katkı performansını izlemek üzere geçerli olan tanımlı süreçler",
+        "Toplumsal katkı hedeflerine ulaşılıp ulaşılmadığını izlemek üzere oluşturulan mekanizmalar",
+        "Paydaş geri bildirimleri",
+        "Toplumsal katkı performansının izlenmesine ve iyileştirilmesine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 83
+      }
+     ]
+    },
+    {
+     "kod": "sonuc",
+     "baslik": "Sonuç ve Değerlendirme",
+     "durum": "EKSİK",
+     "altBasliklar": []
+    }
+   ]
+  },
+  "kaynak": [
+   {
+    "ad": "YÖKAK KİDR Hazırlama Kılavuzu 3.2.1",
+    "adres": "https://www.yokak.gov.tr/documents/national-doc/KIDR_Haz%C4%B1rlama_K%C4%B1lavuzu_3.2.1_yeni.pdf",
+    "sayfa": 8,
+    "sha256": "e6acbc1c4c7563c143f2f341b257793e0274247b523d7bc9ff7d24d3db9c410d",
+    "erisimTarihi": "2026-10-27"
+   },
+   {
+    "ad": "YÖKAK Değerlendirme Programları Kılavuzu 3.3, Ek-1 Dereceli Değerlendirme Anahtarı",
+    "adres": "https://www.yokak.gov.tr/documents/national-doc/1_G%C3%BCndem_De%C4%9Ferlendirme%20Programlar%C4%B1%20K%C4%B1lavuzu%203.3%20(1)%20(1).pdf",
+    "sayfa": null,
+    "sha256": "cfa3de9bf3c2ed456502ef6a17378df7ecf8a4ddf78ceafb0773a4aefd8f0dfa",
+    "erisimTarihi": "2026-10-27"
+   }
+  ]
+ },
+ "b": {
+  "sonuc": {
+   "sablon": "YÖKAK Kurum İç Değerlendirme Raporu yapısı 3.2.1",
+   "kural": "Bu iskelet yalnız yapıdır. Her olgusal cümle bir kanıta (belge ve sayfa) bağlanmalıdır; bağlanamayan içerik EKSİK kalır, yapılmış gibi yazılmaz.",
+   "bolumler": [
+    {
+     "kod": "B",
+     "baslik": "EĞİTİM VE ÖĞRETİM",
+     "durum": "EKSİK",
+     "altBasliklar": [
+      {
+       "kod": "B.1",
+       "baslik": "Program Tasarımı, Değerlendirmesi ve Güncellenmesi",
+       "tur": "olcut"
+      },
+      {
+       "kod": "B.1.1",
+       "baslik": "Programların tasarımı ve onayı",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Program tasarımı ve onayı için kullanılan tanımlı süreçler (Eğitim politikasıyla uyumu, el kitabı, kılavuz, usul ve esas vb.)",
+        "Program tasarımı ve onayı süreçlerinin yönetsel ve organizasyonel yapısı (Komisyonlar, süreç sorumluları, süreç akışı vb.)",
+        "Program amaç ve çıktılarının TYYÇ ile uyumunu gösteren kanıtlar",
+        "Uzaktan-karma program tasarımında bölüm/alan bazlı uygulama çeşitliliğine ilişkin kanıtlar (bölümlerin farklı uzaktan eğitim taleplerinin dikkate alındığına ilişkin kanıtlar vb.)",
+        "Program tasarım süreçlerine paydaş katılımını gösteren kanıtlar",
+        "Programların tasarım ve onay sürecinin izlendiği ve iyileştirildiğine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 56
+      },
+      {
+       "kod": "B.1.2",
+       "baslik": "Programın ders dağılım dengesi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Ders dağılımına ilişkin ilke ve yöntemler ile buna ilişkin kanıtlar",
+        "İlan edilmiş ders bilgi paketlerinde ders dağılım dengesinin gözetildiğine ilişkin kanıtlar",
+        "Eğitim komisyonu kararı, senato kararları vb",
+        "Ders dağılım dengesinin izlenmesine ve iyileştirilmesine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 57
+      },
+      {
+       "kod": "B.1.3",
+       "baslik": "Ders kazanımlarının program çıktılarıyla uyumu",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Program çıktıları ve ders kazanımlarının ilişkilendirilmesi",
+        "Program dışından alınan derslerin (örgün veya uzaktan) program çıktılarıyla uyumunu gösteren kanıtlar",
+        "Ders kazanımların program çıktılarıyla uyumunun izlenmesine ve iyileştirilmesine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 58
+      },
+      {
+       "kod": "B.1.4",
+       "baslik": "Öğrenci iş yüküne dayalı ders tasarımı",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "AKTS ders bilgi paketleri* (Uzaktan ve karma eğitim programları dahil)",
+        "Öğrenci iş yükü kredisinin mesleki uygulamalar, değişim programları, staj ve projeler için tanımlandığını gösteren kanıtlar*",
+        "İş yükü temelli kredilerin transferi ve tanınmasına ilişkin tanımlı süreçleri içeren belgeler",
+        "Programlarda öğrenci İş yükünün belirlenmesinde öğrenci katılımının sağlandığına ilişkin belgeler ve mekanizmalar",
+        "Diploma Eki",
+        "İş yükü temelli kredilerin geribildirimler doğrultusunda güncellendiğine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 59
+      },
+      {
+       "kod": "B.1.5",
+       "baslik": "Programların izlenmesi ve güncellenmesi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Programların izlenmesi ve güncellenmesine ilişkin periyot (yıllık ve program süresinin sonunda) ilke, kural, gösterge, plan ve uygulamalar",
+        "Kurumun misyon, vizyon ve hedefleri doğrultusunda programlarını güncellemek üzere kurduğu mekanizma örnekleri",
+        "Programların yıllık öz değerlendirme raporları (Program çıktıları açısından değerlendirme)",
+        "Program çıktılarına ulaşılıp ulaşılmadığını izleyen sistemler (Bilgi Yönetim Sistemi)",
+        "Programların yıllık ve program süresi temelli izlemelerden hareketle yapılan iyileştirmeler",
+        "Yapılan iyileştirmeler ve değişiklikler konusunda paydaşların bilgilendirildiği uygulamalar",
+        "Programın amaçlarına ulaşıp ulaşmadığına ilişkin geri bildirimler",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 60
+      },
+      {
+       "kod": "B.1.6",
+       "baslik": "Eğitim ve öğretim süreçlerinin yönetimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Eğitim ve öğretim süreçlerinin yönetimine ilişkin organizasyonel yapılanma ve iş akış şemaları",
+        "Eğitim ve öğretim ile ölçme ve değerlendirme süreçlerinin yönetimine ilişkin ilke, kurallar ve takvim",
+        "Bilgi Yönetim Sistemi",
+        "Eğitim ve öğretim süreçlerinin yönetimine ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 61
+      },
+      {
+       "kod": "B.2",
+       "baslik": "Programların Yürütülmesi (Öğrenci Merkezli Öğrenme Öğretme ve Değerlendirme)",
+       "tur": "olcut"
+      },
+      {
+       "kod": "B.2.1",
+       "baslik": "Öğretim yöntem ve teknikleri",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Ders bilgi paketlerinde öğrenci merkezli öğretim yöntemlerinin varlığı",
+        "Uzaktan eğitime özgü öğretim materyali geliştirme ve öğretim yöntemlerine ilişkin ilkeler, mekanizmalar",
+        "Aktif ve etkileşimli öğretme yöntemlerine ilişkin tanımlı süreçler ve uygulamalar",
+        "Eğiticilerin eğitimi program içeriğinde öğrenci merkezli öğrenme-öğretme yaklaşımına ilişkin uygulamalar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 62
+      },
+      {
+       "kod": "B.2.2",
+       "baslik": "Ölçme ve değerlendirme",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Programlardaki ölçme ve değerlendirme çeşitliliğine ilişkin uygulama örnekleri",
+        "Örgün/uzaktan/karma derslerde kullanılan sınav örnekleri (programda yer verilen farklı ölçme araçlarına ilişkin)",
+        "Ölçme ve değerlendirme uygulamalarının ders kazanımları ve program yeterlilikleriyle ilişkilendirildiğini, öğrenci iş yükünü temel aldığını* gösteren ders bilgi paketi örnekleri",
+        "Dezavantajlı gruplar ve çevrimiçi sınavlar gibi özel ölçme türlerine ilişkin mekanizmalar",
+        "Sınav güvenliği mekanizmaları",
+        "İzleme ve paydaş katılımına dayalı iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 63
+      },
+      {
+       "kod": "B.2.3",
+       "baslik": "Öğrenci kabulü, önceki öğrenmenin tanınması ve kredilendirilmesi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Öğrenci kabulü, önceki öğrenmenin tanınması ve kredilendirilmesine ilişkin ilke ve kurallar",
+        "Önceki öğrenmelerin tanınmasında öğrenci iş yükü temelli kredilerin kullanıldığına dair belgeler",
+        "Uygulamaların tanımlı süreçlerle uyumuna ve sürekliliğine ilişkin kanıtlar,",
+        "Paydaşların bilgilendirildiği mekanizmalar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 64
+      },
+      {
+       "kod": "B.2.4",
+       "baslik": "Yeterliliklerin sertifikalandırılması ve diploma",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Öğrencinin akademik ve kariyer gelişimini izlemek, diploma onayı ve yeterliliklerin sertifikalandırılmasına ilişkin tanımlı süreçler ve mevcut uygulamalar",
+        "Merkezi yerleştirmeyle gelen öğrenci grupları dışında kalan yatay geçiş, yabancı uyruklu öğrenci sınavı (YÖS), çift anadal programı (ÇAP), yandal öğrenci kabullerinde uygulanan kriterler",
+        "Öğrenci iş yükü kredisinin değişim programlarında herhangi bir ek çalışmaya gerek kalmaksızın tanındığını gösteren belgeler*",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 65
+      },
+      {
+       "kod": "B.3",
+       "baslik": "Öğrenme Kaynakları ve Akademik Destek Hizmetleri",
+       "tur": "olcut"
+      },
+      {
+       "kod": "B.3.1",
+       "baslik": "Öğrenme ortam ve kaynakları",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Öğrenme kaynakları ve bu kaynakların yeterlilik durumu, geliştirilmesine ilişkin planlamalar ve uygulamalar",
+        "Öğrenme kaynaklarına erişilebilirlik kanıtları (Uzaktan eğitim dahil)",
+        "Öğrenme yönetim sistemi uygulamalarına ilişkin örnekler",
+        "Öğrencilere sunulan öğrenme kaynakları ile ilgili öğrenci geri bildirim araçları (Anketler vb.)",
+        "Öğrenme kaynaklarının düzenli iyileştirildiğine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 66
+      },
+      {
+       "kod": "B.3.2",
+       "baslik": "Akademik destek hizmetleri",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Öğrenci danışmanlık sisteminde kullanılan tanımlı süreçler",
+        "Varsa uzaktan eğitimde akademik ve teknik öğrenci danışmanlığı mekanizmaları ve tanımlı süreçler",
+        "Öğrencilerin danışmanlara erişimine ilişkin mekanizmalar",
+        "Rehberlik, psikolojik danışmanlık ve kariyer hizmetlerine ilişkin planlama ve uygulamalar",
+        "Kariyer merkezi uygulamaları",
+        "Öğrencilerin katılımına ilişkin kanıtlar",
+        "Öğrencilere sunulan hizmetlerle ilgili öğrenci geri bildirim araçları (anketler vb.) sonuçları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 67
+      },
+      {
+       "kod": "B.3.3",
+       "baslik": "Tesis ve altyapılar",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Tesis ve altyapının kullanımına yönelik ilke ve kurallar",
+        "Erişim ve kullanıma ilişkin uygulamalar",
+        "Tesis ve altyapının kurumsal büyüme ile ilişkili olarak gelişim durumu (Örneğin, birim sayısındaki artış ile fiziksel alanlardaki artış arasındaki ilişki gibi)",
+        "Kurumda uzaktan eğitim programları ve uygulamaları varsa; bunlara yönelik alt yapı, tesis, donanım ve yazılım durumları",
+        "Tesis ve altyapı hizmetlerinin izlenmesi, çeşitlendirilmesi ve iyileştirilmesine ilişkin kanıtlar",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 68
+      },
+      {
+       "kod": "B.3.4",
+       "baslik": "Dezavantajlı gruplar",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Dezavantajlı öğrenci gruplarına sunulacak hizmetlerle ilgili planlama ve uygulamalar (Kurullarda temsil, engelsiz üniversite uygulamaları, varsa uzaktan eğitim süreçlerindeki uygulamalar vb.)",
+        "Geri bildirimlerin iyileştirme mekanizmalarında kullanıldığına ilişkin belgeler",
+        "Engelsiz üniversite uygulamalarına ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 69
+      },
+      {
+       "kod": "B.3.5",
+       "baslik": "Sosyal, kültürel, sportif faaliyetler",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Sosyal, kültürel ve sportif faaliyetlerin planlanması ve yürütülmesine ilişkin kanıtlar",
+        "Yıl içerisinde öğrencilere yönelik yıllık sportif, kültürel, sosyal faaliyetlerin listesi (Faaliyet türü, konusu, katılımcı sayısı vb. bilgilerle)",
+        "Faaliyetlerin erişilebilirliği ve fırsat eşitliğini gözettiğine dair kanıt örnekleri",
+        "Sosyal, kültürel ve sportif faaliyetlerin izlenmesine ilişkin araçlar, izleme raporları, iyileştirme ve çeşitlendirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 70
+      },
+      {
+       "kod": "B.4",
+       "baslik": "Öğretim Kadrosu",
+       "tur": "olcut"
+      },
+      {
+       "kod": "B.4.1",
+       "baslik": "Atama, yükseltme ve görevlendirme kriterleri",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Atama, yükseltme ve görevlendirme kriterleri",
+        "Akademik kadronun uzmanlık alanı ile yürüttükleri ders arasında uyumun sağlanmasına yönelik uygulamalar",
+        "İzleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 71
+      },
+      {
+       "kod": "B.4.2",
+       "baslik": "Öğretim yetkinlikleri ve gelişimi",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Eğiticilerin eğitimi uygulamalarına (Uzaktan eğitim uygulamaları dahil) ilişkin planlama (kapsamı, veriliş yöntemi, katılım bilgileri vb.) ve uygulamalara ilişkin kanıtlar",
+        "Öğrenme öğretme merkezi uygulamalarına ilişkin kanıtlar",
+        "Eğitim kadrosunun eğitim-öğretim performansını izleme süreçlerini gösteren belgeler ve dokümanlar (Atama-yükseltme kriterleri vb.)",
+        "Öğretim elemanlarının izleme ve iyileştirme süreçlerine katılımını gösteren kanıtlar",
+        "Öğretim yetkinliği geliştirme süreçlerine ilişkin izleme ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 72
+      },
+      {
+       "kod": "B.4.3",
+       "baslik": "Eğitim faaliyetlerine yönelik teşvik ve ödüllendirme",
+       "tur": "alt_olcut",
+       "durum": "EKSİK",
+       "gerekenKanitlar": [
+        "Eğitim kadrosunun eğitim-öğretim performansını takdir-tanıma ve ödüllendirmek üzere yapılan planlama, uygulama ve iyileştirme kanıtları",
+        "Standart uygulamalar ve mevzuatın yanı sıra; kurumun ihtiyaçları doğrultusunda geliştirdiği özgün yaklaşım ve uygulamalarına ilişkin kanıtlar"
+       ],
+       "kaynakSayfa": 73
+      }
+     ]
+    }
+   ]
+  },
+  "kaynak": [
+   {
+    "ad": "YÖKAK KİDR Hazırlama Kılavuzu 3.2.1",
+    "adres": "https://www.yokak.gov.tr/documents/national-doc/KIDR_Haz%C4%B1rlama_K%C4%B1lavuzu_3.2.1_yeni.pdf",
+    "sayfa": 8,
+    "sha256": "e6acbc1c4c7563c143f2f341b257793e0274247b523d7bc9ff7d24d3db9c410d",
+    "erisimTarihi": "2026-10-27"
+   },
+   {
+    "ad": "YÖKAK Değerlendirme Programları Kılavuzu 3.3, Ek-1 Dereceli Değerlendirme Anahtarı",
+    "adres": "https://www.yokak.gov.tr/documents/national-doc/1_G%C3%BCndem_De%C4%9Ferlendirme%20Programlar%C4%B1%20K%C4%B1lavuzu%203.3%20(1)%20(1).pdf",
+    "sayfa": null,
+    "sha256": "cfa3de9bf3c2ed456502ef6a17378df7ecf8a4ddf78ceafb0773a4aefd8f0dfa",
+    "erisimTarihi": "2026-10-27"
+   }
+  ]
+ }
+}

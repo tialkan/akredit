@@ -10,9 +10,11 @@ import {
   DOGRULANMADI,
   EPDAD_DERECELENDIRME_ANAHTARI,
   type KaynakBelge,
+  ODR_SABLONLARI,
   type Olcut,
   type OlcutEki,
   type OzguKaynak,
+  odrSablonu,
   olcutEkleri,
   ozguBagi,
   ozguBolumListesi,
@@ -315,19 +317,91 @@ const olgunlukDuzeyleri = arac({
 
 // ---------------------------------------------------------------- Öz değerlendirme iskeleti
 
+/** Program akreditasyonu ÖDR iskeleti: başlıklar resmî şablondan, her bölüm EKSİK (ilke 1, 6). */
+function programIskeleti(cerceveKod: string, bolum: string | undefined) {
+  const s = odrSablonu(cerceveKod);
+  const c = PROGRAM_CERCEVELERI.find((x) => x.kod === cerceveKod);
+  if (!s || !c) throw new AracHatasi("Bu çerçeve için öz değerlendirme şablonu yok. Çerçeve kodunu denetleyin.");
+  const secili = s.bolumler.filter((b) => !bolum || b.kod === bolum);
+  if (!secili.length)
+    throw new AracHatasi(
+      `Bu şablonda böyle bir bölüm yok. Geçerli bölümler: ${s.bolumler.map((b) => b.kod).join(", ")}.`,
+    );
+  const kaynak = s.kaynak;
+  const bolumKaynagi = (sayfa: number | null): Kaynak => ({
+    ad: BELGE_ADI[kaynak.dosya ?? ""] ?? s.ad,
+    adres: kaynak.adres,
+    sayfa,
+    sha256: kaynak.sha256,
+    erisimTarihi: kaynak.erisimTarihi,
+  });
+  const olcutler = (kodlar: readonly string[]) =>
+    kodlar.map((k) => {
+      const o = olcutBul(c, k);
+      return {
+        kod: o.kod,
+        baslik: o.baslik,
+        gerekenKanitlar: o.ornekKanitlar?.length ? o.ornekKanitlar : [DOGRULANMADI],
+      };
+    });
+  return {
+    sonuc: {
+      sablon: s.ad,
+      cerceve: `${c.ad} ${c.surum}`,
+      kural:
+        "Bu iskelet yalnız yapıdır. Her olgusal cümle bir kanıta (belge ve sayfa) bağlanmalıdır; bağlanamayan içerik EKSİK kalır, yapılmış gibi yazılmaz.",
+      esleme: s.esleme === "belgeden" ? "belgeden" : DOGRULANMADI,
+      notlar: s.notlar,
+      bolumler: secili.map((b) => ({
+        kod: b.kod,
+        baslik: b.baslik,
+        durum: "EKSİK",
+        ilgiliOlcutler: olcutler(b.olcutKodlari),
+        istenenTablolar: b.tablolar.map((t) => ({ kod: t.kod, baslik: t.baslik })),
+        kaynak: bolumKaynagi(b.sayfa),
+        altBasliklar: b.altBasliklar.map((a) => ({
+          kod: a.kod,
+          baslik: a.baslik,
+          durum: "EKSİK",
+          ilgiliOlcutler: olcutler(a.olcutKodlari),
+          kaynak: bolumKaynagi(b.sayfa),
+        })),
+      })),
+    },
+    kaynak: [
+      bolumKaynagi(secili.length === 1 ? (secili[0]?.sayfa ?? null) : null),
+      belgeKaynagi(c, c.kaynak?.dosya, null),
+    ],
+  };
+}
+
 const ozDegerlendirmeIskeleti = arac({
   ad: "oz_degerlendirme_iskeleti",
   baslik: "Öz değerlendirme raporu iskeleti",
   aciklama:
-    "Öz değerlendirme raporunun (KİDR 3.2.1) bölümlerini, alt ölçütlerini ve gereken örnek kanıtları verir. Metin yazmaz; her bölüm EKSİK gelir.",
+    "Öz değerlendirme raporunun bölümlerini, alt başlıklarını ve gereken kanıtları verir. Varsayılan YÖKAK KİDR 3.2.1; program akreditasyonu için cerceve verin (MÜDEK, FEDEK, SABAK, EPDAD ÖDR şablonu). Metin yazmaz; her bölüm EKSİK gelir.",
   sonrakiAdim: "Hocanın yazdığı bölüm metnini rapor_dil_denetle ile denetleyin. Kanıtı olmayan cümle EKSİK kalır.",
   girdi: z.object({
+    cerceve: z
+      .enum([YOKAK_KURUMSAL_3_3.kod, ...ODR_SABLONLARI.map((s) => s.cerceveKod)] as [string, ...string[]])
+      .default(YOKAK_KURUMSAL_3_3.kod)
+      .describe(
+        `Varsayılan YÖKAK (${YOKAK_KURUMSAL_3_3.kod}). Program ÖDR şablonu: ${ODR_SABLONLARI.map((s) => s.cerceveKod).join(", ")}.`,
+      ),
     bolum: z
-      .enum(["A", "B", "C", "D"])
+      .string()
+      .trim()
+      .min(1)
+      .max(10)
       .optional()
-      .describe("Yalnız bir ana başlık isteniyorsa 'A', 'B', 'C' ya da 'D'. Verilmezse bütün rapor."),
+      .describe(
+        "Yalnız bir bölüm isteniyorsa kodu. YÖKAK: 'A', 'B', 'C' ya da 'D'. Program şablonu: 'A', ölçüt numarası ('1', '2'...) ya da 'EK-I'. Verilmezse bütün rapor.",
+      ),
   }),
-  calistir: ({ bolum }) => {
+  calistir: ({ cerceve, bolum }) => {
+    if (cerceve !== YOKAK_KURUMSAL_3_3.kod) return programIskeleti(cerceve, bolum);
+    if (bolum && !["A", "B", "C", "D"].includes(bolum))
+      throw new AracHatasi("YÖKAK raporunda bölüm 'A', 'B', 'C' ya da 'D' olabilir.");
     const c = YOKAK_KIDR_3_2_1;
     const bolumler = c.raporSablonu
       .filter((b) => !bolum || b.kod === bolum)

@@ -8,6 +8,7 @@ import { inflateRawSync } from "node:zlib";
 import { metinCikar } from "@akredit/belge";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
+  DOGRULANMADI,
   EPDAD_OGRETMEN_1_1_HAM,
   EPDAD_RPD_HAM,
   FEDEK_4_1_HAM,
@@ -15,6 +16,7 @@ import {
   MUDEK_LISANS_3_1_HAM,
   MUDEK_YL_2_0_HAM,
   normalize,
+  ODR_SABLONLARI,
   PROGRAM_BELGELERI,
   PROGRAM_CERCEVELERI,
   type ProgramOlcutHam,
@@ -214,5 +216,45 @@ describe("ÖDR tablo tanımları resmî şablonla örtüşür", () => {
     if (t.baslikDurumu === "resmi") parcalar.push(["başlık", t.baslik]);
     expect(parcalar.filter(([, m]) => !gecer(m ?? "")).map(([a]) => a)).toEqual([]);
     if (dosya.endsWith(".pdf")) expect(t.sayfa).not.toBeNull();
+  });
+});
+
+describe("ÖDR iskeletleri resmî şablonla örtüşür (konsey 14)", () => {
+  it("her program çerçevesi için bir iskelet var; mudek-lisans MÜDEK ÖDR 3.1 Word şablonuna dayanır", () => {
+    expect(ODR_SABLONLARI.map((s) => s.cerceveKod).sort()).toEqual(
+      ["epdad-ogretmen", "fedek-lisans", "mudek-lisans", "sabak-genel"].sort(),
+    );
+    const m = ODR_SABLONLARI.find((s) => s.cerceveKod === "mudek-lisans");
+    expect(m?.kaynak.dosya).toBe("mudek/mudek-ozdegerlendirme-raporu-3.1.docx");
+    expect(m?.kaynak.sha256).toBe(PROGRAM_BELGELERI.mudekOdr31.sha256);
+  });
+
+  it.each(ODR_SABLONLARI.map((s) => [s.cerceveKod, s] as const))("%s", (_, s) => {
+    const dosya = s.kaynak.dosya ?? "";
+    // Kaynak, özeti beforeAll'da dosyayla denetlenmiş PROGRAM_BELGELERI kaydıdır.
+    expect(BELGELER.some((b) => b.dosya === dosya && b.sha256 === s.kaynak.sha256)).toBe(true);
+    const gecer = (metin: string, sayfa: number | null) =>
+      dosya.endsWith(".docx")
+        ? (wordMetni.get(dosya) ?? "").includes(normalize(metin))
+        : sayfadaGecer(dosya, sayfa ?? 0, metin);
+    const eksik: string[] = [];
+    for (const b of s.bolumler) {
+      if (dosya.endsWith(".pdf")) expect(b.sayfa, b.kod).not.toBeNull();
+      if (!gecer(b.baslik, b.sayfa)) eksik.push(b.baslik);
+      for (const a of b.altBasliklar) if (!gecer(a.baslik, b.sayfa)) eksik.push(a.baslik);
+      for (const t of b.tablolar) {
+        // Başlığı çıkarılamayan tabloda yalnız numara aranır.
+        const m = t.baslik === DOGRULANMADI ? t.kod : `${t.kod} ${t.baslik}`;
+        if (!(wordMetni.get(dosya) ?? "").includes(normalize(m)) && !gecer(m, t.sayfa ?? b.sayfa)) eksik.push(m);
+      }
+    }
+    expect(eksik).toEqual([]);
+    // Eşleme yalnız çerçevede var olan ölçütlere yapılır.
+    const c = PROGRAM_CERCEVELERI.find((x) => x.kod === s.cerceveKod);
+    expect(c).toBeDefined();
+    const kodlar = new Set(tumOlcutler(c?.olcutler ?? []).map((o) => o.kod));
+    const bagli = s.bolumler.flatMap((b) => [...b.olcutKodlari, ...b.altBasliklar.flatMap((a) => a.olcutKodlari)]);
+    expect(bagli.filter((k) => !kodlar.has(k))).toEqual([]);
+    if (s.esleme === "dogrulanmadi") expect(bagli).toEqual([]);
   });
 });
