@@ -150,6 +150,46 @@ describe("küçük grupta gizleme", () => {
     for (let i = 1; i <= 11; i++) puanlar[`o${String(i).padStart(2, "0")}`] = [i <= 4 ? 70 : 30];
     const g = kucukGrupGizle(dersiOlc(veri(["CK1"], puanlar)));
     expect(g.ckBasarilari[0]?.esikGecenOrani).toBeCloseTo(4 / 11, 10);
+    expect(g.ckBasarilari[0]?.esikGecenSayisi).toBe(4);
+  });
+
+  it("n<10: oranın payı gösterilmez (pay/n kesin oranı verirdi)", () => {
+    // 7 öğrenciden 4'ü geçer: oran 0,55 gösterilir; 4 yanında kalsaydı 4/7 yeniden hesaplanırdı.
+    const s = dersiOlc(veri(["CK1"], { a: [10], b: [20], c: [30], d: [60], e: [70], f: [80], g: [90] }), {
+      matris: { CK1: { P1: p(3) } },
+    });
+    const g = kucukGrupGizle(s);
+    expect(s.ckBasarilari[0]?.esikGecenSayisi).toBe(4);
+    expect(g.ckBasarilari[0]?.esikGecenSayisi).toBeNull();
+    expect(g.pcSaglanmasi[0]?.esikGecenSayisi).toBeNull();
+    expect(g.pcSaglanmasi[0]?.esikGecenOrani).toBeCloseTo(0.55, 10);
+  });
+
+  it("her oran kendi n'ine bakar: derste 20 öğrenci, ÇK yalnız 3 öğrencide", () => {
+    // 20 öğrenci; ham sonucu elle kurup CK1'i 3 öğrencide ölçülmüş yapıyoruz (2'si geçmiş: 2/3).
+    const puanlar: Record<string, number[]> = {};
+    for (let i = 1; i <= 20; i++) puanlar[`o${String(i).padStart(2, "0")}`] = [70];
+    const s = dersiOlc(veri(["CK1"], puanlar));
+    const ck = s.ckBasarilari[0];
+    if (!ck) throw new Error("ÇK yok");
+    const ham = { ...s, ckBasarilari: [{ ...ck, n: 3, esikGecenSayisi: 2, esikGecenOrani: 2 / 3 }] };
+    const g = kucukGrupGizle(ham);
+    // 2/3 = 0,667 → en yakın 0,05 katı 0,65; n=3 < 5: ortalama, ortanca, sapma gizli.
+    expect(g.ckBasarilari[0]?.esikGecenOrani).toBeCloseTo(0.65, 10);
+    expect(g.ckBasarilari[0]?.esikGecenSayisi).toBeNull();
+    expect(g.ckBasarilari[0]).toMatchObject({ ortalama: null, ortanca: null, standartSapma: null });
+    expect(g.gizlilikNotu).toBe("Küçük grup: gizlilik için gösterilmedi.");
+    // Ders n'i 20: not istatistikleri gizlenmez.
+    expect(g.notIstatistikleri.ortalama).toBe(70);
+    expect(g.notIstatistikleri.ceyrek1).not.toBeNull();
+  });
+
+  it("n=1: ÇK ve not ortalaması, ortanca, sapma gizli (ortalama o öğrencinin puanı olurdu)", () => {
+    const s = dersiOlc(veri(["CK1"], { a: [73] }));
+    expect(s.ckBasarilari[0]?.ortalama).toBe(73);
+    const g = kucukGrupGizle(s);
+    expect(g.ckBasarilari[0]).toMatchObject({ ortalama: null, ortanca: null, standartSapma: null });
+    expect(g.notIstatistikleri).toMatchObject({ ortalama: null, ortanca: null, standartSapma: null });
   });
 });
 

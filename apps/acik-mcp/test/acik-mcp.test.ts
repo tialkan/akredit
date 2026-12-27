@@ -244,15 +244,19 @@ describe("araçlar", () => {
       ckBasarilari: Record<string, unknown>[];
       pcSaglanmasi: { pcKod: string; deger: number }[];
     };
-    expect(s.ckBasarilari[0]?.ortalama).toBe(60);
+    // n=2 < 5: paylaşılan sonuçta ÇK ortalaması gizlenir (konsey 11 denetimi; n=1'de ortalama o öğrencinin
+    // puanı olurdu). Değer PÇ sağlanmasından (tek ÇK, P1 = Ö1 ortalaması) sınanır.
+    expect(s.ckBasarilari[0]?.ortalama).toBeNull();
     expect(s.ckBasarilari[0]).not.toHaveProperty("ogrenciler");
     expect(s.pcSaglanmasi[0]).toMatchObject({ pcKod: "P1", deger: 60 });
   });
 
   it("ck_pc_hesapla girmeyen öğrenciyi ayrı sayar; istenirse 0 sayar", () => {
-    // o1: 8/10 = %80, o2: 4/10 = %40, o3 hiç girmedi (puan boş).
-    // Varsayılan: o3 dışarıda; değerlendirilen 2, girmeyen 1, Ö1 = (80 + 40) / 2 = 60.
-    // girmeyeniSifirSay: o3 = 0; değerlendirilen 3, Ö1 = (80 + 40 + 0) / 3 = 40.
+    // o1..o5: 8, 4, 6, 2, 10 (/10) → %80, %40, %60, %20, %100; o6 hiç girmedi (puan boş).
+    // Varsayılan: o6 dışarıda; değerlendirilen 5, girmeyen 1, not ortalaması 300 / 5 = 60.
+    // girmeyeniSifirSay: o6 = 0; değerlendirilen 6, ortalama 300 / 6 = 50.
+    // (Konsey 11 denetimi: n < 5'te ortalama gizlendiği için örnek 5 öğrenciye çıkarıldı.)
+    const puan = (ogrenci: string, p: number | null) => ({ ogrenci, aracId: "f", soruNo: "1", puan: p });
     const girdi = {
       dersKodu: "ORN101",
       donem: "2025-2026 Güz",
@@ -260,21 +264,17 @@ describe("araçlar", () => {
       araclar: [
         { id: "f", agirlik: 100, sorular: [{ no: "1", tamPuan: 10, eslemeler: [{ ciktiKod: "Ö1", agirlik: 1 }] }] },
       ],
-      puanlar: [
-        { ogrenci: "o1", aracId: "f", soruNo: "1", puan: 8 },
-        { ogrenci: "o2", aracId: "f", soruNo: "1", puan: 4 },
-        { ogrenci: "o3", aracId: "f", soruNo: "1", puan: null },
-      ],
+      puanlar: [puan("o1", 8), puan("o2", 4), puan("o3", 6), puan("o4", 2), puan("o5", 10), puan("o6", null)],
     };
     type S = { ogrenciSayisi: number; girmeyenSayisi: number; notIstatistikleri: { ortalama: number } };
     const a = calistir("ck_pc_hesapla", girdi).veri.sonuc as S;
-    expect(a.ogrenciSayisi).toBe(2);
+    expect(a.ogrenciSayisi).toBe(5);
     expect(a.girmeyenSayisi).toBe(1);
     expect(a.notIstatistikleri.ortalama).toBe(60);
     const b = calistir("ck_pc_hesapla", { ...girdi, girmeyeniSifirSay: true }).veri.sonuc as S;
-    expect(b.ogrenciSayisi).toBe(3);
+    expect(b.ogrenciSayisi).toBe(6);
     expect(b.girmeyenSayisi).toBe(1);
-    expect(b.notIstatistikleri.ortalama).toBe(40);
+    expect(b.notIstatistikleri.ortalama).toBe(50);
   });
 
   it("öğrenci numarası takma ad yerine kabul edilmez", () => {

@@ -1,10 +1,17 @@
 // Küçük grupta gizleme (konsey 11): paylaşılan sonuçta tek öğrencinin puanı çıkarılamasın.
-//   n < 5: dağılım alanları (en küçük, en büyük, çeyrekler) null, gizlilik notu yazılır.
-//   n < 10: oranlar 5 puana (0,05) yuvarlanır.
+// Her oranın kendi n'ine bakılır: ÇK için o ÇK'nın ölçüldüğü öğrenci sayısı (c.n), PÇ için
+// olculenOgrenciSayisi, ders notu için ogrenciSayisi (konsey 11 denetimi: hepsi ders n'ine bakıyordu).
+//   n < 5: dağılım alanları null: ortalama, ortanca, standart sapma; ders notunda ayrıca en küçük,
+//          en büyük ve çeyrekler. Gizlilik notu yazılır. (n=1'de ortalama doğrudan o öğrencinin puanıdır.)
+//   n < 10: oran 5 puana (0,05) yuvarlanır ve oranın payı (esikGecenSayisi) null olur; pay yanında
+//          kalsaydı kesin oran pay/n'den yeniden hesaplanırdı.
+// Sınır: n < 20'de 0,05 adımı 1/n'den küçük olduğundan, n bilinirse yuvarlanmış oran payı yine tek
+// değere indirir. Yuvarlama sayıyı gizlemez, kesinliği gösterimden kaldırır; tek öğrenciyi koruyan n < 5
+// gizlemesidir. İmzalı kayıt (programKaydi) ham pay ve paydayı taşır (docs/olcme-yontemi.md).
 // Hedef karşılaştırmaları dersiOlc'de yuvarlanmamış değerle yapılmıştır; bu işlev yalnız gösterimi değiştirir.
 // Saf: girdiyi değiştirmez, kopya döner.
 
-import type { DersOlcmeSonucu } from "./turler.ts";
+import type { CkBasarisi, DersOlcmeSonucu, NotIstatistikleri, PcSaglanmasi } from "./turler.ts";
 
 export const GIZLEME_ESIGI = 5;
 export const YUVARLAMA_ESIGI = 10;
@@ -15,20 +22,57 @@ export function oranYuvarla5(x: number): number {
   return Math.round(x * 20) / 20;
 }
 
-export function kucukGrupGizle<T extends DersOlcmeSonucu>(s: T): T & { gizlilikNotu?: string } {
-  const n = s.ogrenciSayisi;
-  const oran = (x: number | null) => (x !== null && n < YUVARLAMA_ESIGI ? oranYuvarla5(x) : x);
+type Gizli<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
+
+export type GizliCkBasarisi = Gizli<CkBasarisi, "esikGecenSayisi">;
+export type GizliPcSaglanmasi = Gizli<PcSaglanmasi, "esikGecenSayisi">;
+
+export type GizliDersSonucu<T extends DersOlcmeSonucu> = Omit<T, "ckBasarilari" | "pcSaglanmasi"> & {
+  ckBasarilari: GizliCkBasarisi[];
+  pcSaglanmasi: GizliPcSaglanmasi[];
+  notIstatistikleri: NotIstatistikleri;
+  gizlilikNotu?: string;
+};
+
+function oranGizle(oran: number | null, n: number): number | null {
+  return oran !== null && n < YUVARLAMA_ESIGI ? oranYuvarla5(oran) : oran;
+}
+
+const DAGILIM_YOK = { ortalama: null, ortanca: null, standartSapma: null } as const;
+
+export function kucukGrupGizle<T extends DersOlcmeSonucu>(s: T): GizliDersSonucu<T> {
+  let gizlendi = false;
+  const ckBasarilari = s.ckBasarilari.map((c): GizliCkBasarisi => {
+    const kucuk = c.n < GIZLEME_ESIGI;
+    if (kucuk) gizlendi = true;
+    return {
+      ...c,
+      ...(kucuk ? DAGILIM_YOK : {}),
+      esikGecenSayisi: c.n < YUVARLAMA_ESIGI ? null : c.esikGecenSayisi,
+      esikGecenOrani: oranGizle(c.esikGecenOrani, c.n),
+    };
+  });
+  const pcSaglanmasi = s.pcSaglanmasi.map((p): GizliPcSaglanmasi => {
+    const n = p.olculenOgrenciSayisi;
+    return {
+      ...p,
+      esikGecenSayisi: n < YUVARLAMA_ESIGI ? null : p.esikGecenSayisi,
+      esikGecenOrani: oranGizle(p.esikGecenOrani, n),
+    };
+  });
   const ni = s.notIstatistikleri;
-  const gizle = n < GIZLEME_ESIGI;
+  const n = s.ogrenciSayisi;
+  const dersKucuk = n < GIZLEME_ESIGI;
+  if (dersKucuk) gizlendi = true;
   return {
     ...s,
-    ckBasarilari: s.ckBasarilari.map((c) => ({ ...c, esikGecenOrani: oran(c.esikGecenOrani) })),
-    pcSaglanmasi: s.pcSaglanmasi.map((p) => ({ ...p, esikGecenOrani: oran(p.esikGecenOrani) })),
+    ckBasarilari,
+    pcSaglanmasi,
     notIstatistikleri: {
       ...ni,
-      gecmeOrani: oran(ni.gecmeOrani),
-      ...(gizle ? { enKucuk: null, enBuyuk: null, ceyrek1: null, ceyrek3: null } : {}),
+      gecmeOrani: oranGizle(ni.gecmeOrani, n),
+      ...(dersKucuk ? { ...DAGILIM_YOK, enKucuk: null, enBuyuk: null, ceyrek1: null, ceyrek3: null } : {}),
     },
-    ...(gizle ? { gizlilikNotu: GIZLILIK_NOTU } : {}),
+    ...(gizlendi ? { gizlilikNotu: GIZLILIK_NOTU } : {}),
   };
 }

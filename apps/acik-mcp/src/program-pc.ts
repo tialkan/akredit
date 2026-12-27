@@ -214,8 +214,9 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
       dersSayisi: p.dersSayisi,
       ogrenciSayisi: p.ogrenciSayisi,
       // Oran: Σ eşiği geçen / Σ ölçülen ders-öğrenci kaydı (aynı öğrenci her derste ayrı sayılır). Payda 10'dan
-      // azsa gösterimde 5 puana yuvarlanır; hedef karşılaştırması yuvarlanmamış oranla yapılır.
-      esikGecenSayisi: p.esikGecenSayisi,
+      // azsa gösterimde 5 puana yuvarlanır ve pay gösterilmez (pay ile payda yan yana kalırsa kesin oran
+      // yeniden hesaplanır; konsey 11 denetimi); hedef karşılaştırması yuvarlanmamış oranla yapılır.
+      esikGecenSayisi: p.olculenOgrenciSayisi < YUVARLAMA_ESIGI ? null : p.esikGecenSayisi,
       olculenOgrenciSayisi: p.olculenOgrenciSayisi,
       esikGecenOrani: oran !== null && p.olculenOgrenciSayisi < YUVARLAMA_ESIGI ? oranYuvarla5(oran) : oran,
       oranDersSayisi: p.oranDersSayisi,
