@@ -210,7 +210,8 @@ describe("akredit_basla", () => {
     const s = sonuc(calistir("akredit_basla", {}));
     expect(s.hocayaGoster).toMatch(/^Merhaba\. Neye odaklanalım\?/u);
     expect(s.menu.map((m: { no: string }) => m.no)).toEqual(["1", "2", "3", "4", "5", "6"]);
-    expect(Object.keys(s.akislar)).toEqual(["1", "2", "3", "4", "5"]);
+    // Konsey 2026-12 madde 3: 6. seçimin (araç listesi) de akışı var, model listeyi uydurmasın.
+    expect(Object.keys(s.akislar)).toEqual(["1", "2", "3", "4", "5", "6"]);
     expect(s.akislar["1"]).toContain("Odak: Bologna");
     expect(s.kisaKurallar.join(" ")).toMatch(/TEK mesajda/u);
     // SDK üzerinden de parametresiz çağrılır.

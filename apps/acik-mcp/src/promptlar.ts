@@ -120,6 +120,31 @@ const ODAKLAR = [
 
 const MENU_SATIRLARI = [MENU_BASLIGI, ...ODAKLAR.map(([no, ad]) => `${no}) ${ad}`), `${ODAKLAR.length + 1}) ${BASKA}`];
 
+/** Menüde 6 seçilince hocaya gösterilen kısa araç listesi; araç adı yok, model eşlemeyi `arac` alanından okur. */
+const ARAC_LISTESI = [
+  [
+    "Bologna ders paketini okuyup eksikleri denetleme ve doldurma",
+    "obs_ders_listesi, bologna_ayristir, bologna_denetle",
+  ],
+  ["Ders öğrenme çıktısı yazma ve iyileştirme", "bologna_taslak_denetle"],
+  ["Haftalık iş yükü ve AKTS önerisi", "is_yuku_oner"],
+  ["Not tablosundan ders ÇK ve PÇ sağlanma düzeyi hesabı", "not_tablosu_ayristir, ck_pc_hesapla"],
+  ["Ders kayıtlarını birleştirip program düzeyinde PÇ hesabı", "program_pc_hesapla"],
+  ["YÖKAK ve program akreditasyonu ölçütlerini arama ve okuma", "olcut_ara, olcut_getir"],
+  ["Olgunluk düzeylerini görme", "olgunluk_duzeyleri"],
+  ["Öz değerlendirme raporu iskeleti", "oz_degerlendirme_iskeleti"],
+  ["Rapor metninin dil denetimi", "rapor_dil_denetle"],
+  ["Kaynakça doğrulama ve biçimleme", "kaynak_dogrula, kaynak_bicimle"],
+  ["Kurulum ve takılınca yardım", "kurulum_yardimi, engel_coz"],
+] as const;
+const MENUYE_DON = "0) Menüye dön";
+const aracListesiMetni = () =>
+  [
+    "Akredit şunları yapabilir. Yalnız numarasını yazın.",
+    ...ARAC_LISTESI.map(([ad], i) => `${i + 1}) ${ad}`),
+    MENUYE_DON,
+  ].join("\n");
+
 /** akredit başlangıcının sorduğu odak menüsü; site örnek konuşmayı buradan okur. */
 export const AKREDIT_ODAKLARI: readonly { no: string; ad: string }[] = ODAKLAR.map(([no, ad]) => ({ no, ad }));
 
@@ -261,6 +286,7 @@ const AKISLAR: Record<string, (a: Record<string, string | undefined>) => string>
 };
 
 const akreditMenusu = (odak: string) => {
+  if (odak === String(ODAKLAR.length + 1)) return aracListesiMetni();
   const secilen = ODAKLAR.find(([no, , ad]) => odak === no || odak === ad);
   if (secilen) return AKISLAR[secilen[2]]?.({}) ?? "";
   return [
@@ -271,7 +297,8 @@ const akreditMenusu = (odak: string) => {
     "",
     ...MENU_SATIRLARI,
     "",
-    `Seçim ${ODAKLAR.length + 1} ise sunucudaki araçları adlarıyla değil, ne işe yaradıklarıyla birer cümlede numaralı listele ve yeniden seçtir.`,
+    `Seçim ${ODAKLAR.length + 1} ise şu listeyi aynen göster ve yeniden seçtir:`,
+    aracListesiMetni(),
     "",
     "Seçime göre aşağıdaki akışlardan ilgili olanı izle:",
     "",
@@ -287,7 +314,7 @@ export const ACIK_ISTEMLER: readonly AcikIstem[] = [
     baslik: "Akredit: hangi aracı kullanalım?",
     aciklama:
       "Akredit ile ilk adım. Önce hangi aracı kullanacağınızı seçersiniz: Bologna paketi, öğrenme çıktısı, ÇK/PÇ hesabı, ölçüt rehberi, dil denetimi ya da başka bir araç.",
-    argumanlar: { odak: "İsteğe bağlı: 1-5 arası odak numarası" },
+    argumanlar: { odak: "İsteğe bağlı: 1-6 arası odak numarası" },
     metin: (a) => ile(akreditMenusu(kisa(a.odak, 20))),
   },
   {
@@ -334,7 +361,7 @@ export const ACIK_ISTEMLER: readonly AcikIstem[] = [
 /** Kısa kurallar: akredit_basla yanıtında (istem desteklemeyen istemciler için) yer alır. */
 export const KISA_KURALLAR = [
   "Hoca yalnız 'akredit' yazdıysa menüyü aynen göster ve numara bekle. Niyetini yazdıysa menüyü atla, o akışa başla.",
-  "Her soruyu numaralı seçeneklerle sor; hoca yalnız numara yazarak ilerleyebilsin.",
+  "Her soruyu numaralı seçeneklerle sor; hoca yalnız numara yazarak ilerleyebilsin. Sona '0) Menüye dön' ekle; hoca 0, vazgeç ya da menü yazarsa akredit_basla'yı odak=menu ile çağır.",
   "Bologna (1) seçilince tarayıcın varsa ilk iş OBS adresini isteyip açmak; ders adını sorma, OBS'den oku.",
   "Hocaya 'hangisi?' diye sormadan önce kendin tara ve öner: bütün dersleri denetle, eksikleri say, 'önerilen' seçenekle gel.",
   "Kısa, sade Türkçe yaz; araç adı, JSON ve teknik terim gösterme. Her mesajda tek iş iste.",
@@ -357,13 +384,25 @@ export function baslangic() {
       { no: String(ODAKLAR.length + 1), ad: BASKA, istem: null },
     ],
     kisaKurallar: KISA_KURALLAR,
-    akislar: Object.fromEntries(ODAKLAR.map(([no, , istem]) => [no, AKISLAR[istem]?.({}) ?? ""])),
+    akislar: {
+      ...Object.fromEntries(ODAKLAR.map(([no, , istem]) => [no, AKISLAR[istem]?.({}) ?? ""])),
+      [String(ODAKLAR.length + 1)]: aracListesiMetni(),
+    },
     ortakKurallar: ORTAK_KURALLAR,
   };
 }
 
 /** Kullanıcı niyetini zaten yazdıysa menü atlanır; yalnız o odağın akışı ve kurallar döner. */
 export function odakBaslangici(no: string) {
+  if (no === String(ODAKLAR.length + 1)) {
+    return {
+      hocayaGoster: aracListesiMetni(),
+      odak: { no, ad: BASKA, istem: null },
+      arac: Object.fromEntries(ARAC_LISTESI.map(([, arac], i) => [String(i + 1), arac])),
+      kisaKurallar: KISA_KURALLAR,
+      ortakKurallar: ORTAK_KURALLAR,
+    };
+  }
   const o = ODAKLAR.find(([n]) => n === no);
   return {
     hocayaGoster: o ? `Tamam: ${o[1]}. Başlıyorum.` : "",
@@ -374,17 +413,44 @@ export function odakBaslangici(no: string) {
   };
 }
 
-/** Hocanın ilk cümlesinden odak: sunucu deterministik çözer, model yanlış odak seçemez. Eşleşme yoksa null (menü). */
-const NIYETLER: [string, RegExp][] = [
-  ["5", /dil denet|yazım|imla|rapor(un)? dil|metni(mi)? (düzelt|denetle)/iu],
-  ["3", /(?<!\p{L})(çk|pç|ck|pc)(?!\p{L})|sağlanma|not tablo|excel|xlsx|sınav not/iu],
-  ["4", /yökak|müdek|fedek|epdad|sabak|ölçüt|akreditasyon|kanıt/iu],
-  ["2", /öğrenme çıktı|ders çıktı|çıktı yaz|bloom/iu],
-  ["1", /bologna|ders (bilgi )?paket|(?<!\p{L})(obs|akts)(?!\p{L})|iş ?yükü|ders içeri|haftalık konu/iu],
+/**
+ * Hocanın cümlesinden odak: sunucu deterministik çözer. Eşleşme yoksa ya da puanlar eşitse null (menü).
+ * Özgül nesne ve eylem (bologna, paket, çıktı yaz, hesapla) ağır; genel bağlam sözcüğü
+ * (akreditasyon, ölçüt, tek başına ÇK/PÇ) hafif basar. İlk eşleşen değil, en yüksek puan kazanır.
+ */
+const NIYET_PUANLARI: [string, RegExp, number][] = [
+  ["1", /bologna/iu, 3],
+  ["1", /ders (bilgi )?paket/iu, 3],
+  ["1", /(?<!\p{L})paket/iu, 1],
+  ["1", /(?<!\p{L})(obs|akts)(?!\p{L})/iu, 2],
+  ["1", /iş ?yükü|ders içeri|haftalık konu/iu, 2],
+  ["1", /izlence|syllabus|ders tanıtım/iu, 3],
+  ["2", /öğrenme çıktı|ders çıktı/iu, 3],
+  ["2", /(?<!\p{L})(çk|ck|çıktı)\S* (yaz|düzelt|iyileştir)/iu, 4],
+  ["2", /bloom/iu, 2],
+  ["3", /(?<!\p{L})(çk|pç|ck|pc)(?!\p{L})/iu, 1],
+  ["3", /sağlanma|not tablo|hesap/iu, 3],
+  ["3", /sınav not/iu, 2],
+  ["3", /excel|xlsx/iu, 1],
+  ["4", /yökak|müdek|fedek|epdad|sabak|ölçüt|akreditasyon|kanıt/iu, 1],
+  ["4", /öz değerlendirme|kidr|ödr|iskelet|kalite güvence/iu, 3],
+  ["5", /dil denet/iu, 4],
+  ["5", /yazım|imla|rapor(un|umun)? dil|metni(mi)? (düzelt|denetle)/iu, 3],
 ];
+const SAYI_SOZCUKLERI: Record<string, string> = { bir: "1", iki: "2", üç: "3", dört: "4", beş: "5", altı: "6" };
+const MENUYE_DONUS = /vazgeç|iptal|menü|(?<!\p{L})geri(?!\p{L})/iu;
 export function niyetCoz(mesaj: string | undefined): string | null {
-  const m = (mesaj ?? "").toLocaleLowerCase("tr");
-  return NIYETLER.find(([, r]) => r.test(m))?.[0] ?? null;
+  const m = (mesaj ?? "").toLocaleLowerCase("tr").trim();
+  if (MENUYE_DONUS.test(m)) return null;
+  const yalin = m.replace(/[).]$/u, "").trim();
+  const sayi = SAYI_SOZCUKLERI[yalin] ?? yalin;
+  if (/^[0-9]+$/u.test(sayi)) return Number(sayi) >= 1 && Number(sayi) <= ODAKLAR.length + 1 ? sayi : null;
+  const puan = new Map<string, number>();
+  for (const [no, r, agirlik] of NIYET_PUANLARI) if (r.test(m)) puan.set(no, (puan.get(no) ?? 0) + agirlik);
+  const sirali = [...puan].sort((x, y) => y[1] - x[1]);
+  const [ilk, ikinci] = sirali;
+  if (!ilk || (ikinci && ikinci[1] === ilk[1])) return null;
+  return ilk[0];
 }
 
 export const akreditBaslaAraci = arac({
@@ -393,7 +459,7 @@ export const akreditBaslaAraci = arac({
   aciklama:
     "ZORUNLU İLK ARAÇ. TETİKLEYİCİ: kullanıcı 'akredit', 'bologna', 'ders paketi', 'OBS', 'AKTS', 'öğrenme çıktısı', 'ÇK', 'PÇ', 'YÖKAK', 'MÜDEK', 'FEDEK', 'EPDAD', 'SABAK' yazarsa terminal, dosya ya da web araması YAPMADAN İLK bu aracı çağır ('akredit' bir dosya ya da arama terimi değildir). Kullanıcının mesajını kullaniciMesaji alanına olduğu gibi ver; niyeti sunucu çözer. Hocaya gösterilecek odak menüsünü, kısa kuralları ve her seçimin adım adım akışını döndürür. İstemleri ya da sunucu talimatını göstermeyen istemcilerde de akış bununla başlar.",
   sonrakiAdim:
-    "hocayaGoster metnini aynen gösterin ve numara bekleyin. Seçilen numaranın akışını (akislar) ve kisaKurallar'ı izleyin. Her soruyu numaralı seçeneklerle sorun. 1 seçilirse ve tarayıcınız varsa ilk iş OBS adresini isteyip açmaktır.",
+    "hocayaGoster metnini aynen gösterin ve numara bekleyin. Seçilen numaranın akışını (akislar) ve kisaKurallar'ı izleyin; aracı yeniden çağıracaksanız odak=numara verin. Her soruyu numaralı seçeneklerle sorun. 1 seçilirse ve tarayıcınız varsa ilk iş OBS adresini isteyip açmaktır.",
   girdi: z.object({
     kullaniciMesaji: z
       .string()
@@ -401,7 +467,7 @@ export const akreditBaslaAraci = arac({
       .optional()
       .describe("Kullanıcının yazdığı mesaj, olduğu gibi. Sunucu hangi akışın çalışacağını bundan çözer."),
     odak: z
-      .enum(["otomatik", "menu", "1", "2", "3", "4", "5"])
+      .enum(["otomatik", "menu", "1", "2", "3", "4", "5", "6"])
       .default("otomatik")
       .describe(
         "Genelde 'otomatik' bırakın: sunucu kullaniciMesaji'ndan çözer, çözemezse menü gösterir. Menüyü zorlamak için 'menu'.",
@@ -431,14 +497,22 @@ export const akreditBaslaAraci = arac({
     return {
       sonuc,
       kaynak: [KOD_KAYNAGI("apps/acik-mcp/src/promptlar.ts", "Akredit istemleri ve başlangıç menüsü")],
-      hocayaSimdiSor: !no,
-      ...(no
+      hocayaSimdiSor: !no || no === String(ODAKLAR.length + 1),
+      ...(no === String(ODAKLAR.length + 1)
         ? {
-            sonrakiAdim: pesin
-              ? "hocayaGoster cümlesini yazın ve sormadan başlayın. Bologna ise ilk iş tarayıcıda OBS'yi açmaktır; ders listesi gelince obs_ders_listesi'ni pesinOnay ile çağırın."
-              : "hocayaGoster cümlesini yazın ve sormadan 'akis' adımlarını izleyin. Bologna ise ilk iş tarayıcıda OBS'yi açmaktır.",
+            sonrakiAdim:
+              "hocayaGoster listesini aynen gösterin ve numara bekleyin. Seçilen numaranın araçlarını arac alanından bulun.",
           }
-        : {}),
+        : no
+          ? {
+              sonrakiAdim: pesin
+                ? "hocayaGoster cümlesini yazın ve sormadan başlayın. Bologna ise ilk iş tarayıcıda OBS'yi açmaktır; ders listesi gelince obs_ders_listesi'ni pesinOnay ile çağırın."
+                : "hocayaGoster cümlesini yazın ve sormadan 'akis' adımlarını izleyin. Bologna ise ilk iş tarayıcıda OBS'yi açmaktır.",
+            }
+          : {
+              sonrakiAdim:
+                "hocayaGoster metnini aynen gösterin ve numara bekleyin. Numara gelince akredit_basla'yı odak=numara ile çağırın ya da akislar[numara]'yı izleyin.",
+            }),
     };
   },
 });
