@@ -3,7 +3,7 @@
 import type { Bulgu, CiktiEslemesi, MatrisDegeri, Ozet } from "@akredit/cekirdek";
 
 /** Hesap yönteminin sürümü. Formül değişirse artırılır; eski sonuçlar eski sürümle yeniden üretilebilir. */
-export const HESAP_SURUMU = "olcme-1.2.0";
+export const HESAP_SURUMU = "olcme-1.3.0";
 
 /** Yalnız araç toplamı bilinen (sorusuz) araçlarda puan satırının taşıdığı soru numarası. */
 export const TOPLAM_SORU_NO = "*";

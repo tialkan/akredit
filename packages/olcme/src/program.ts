@@ -32,7 +32,10 @@ export interface ProgramPcSonucu {
   dersler: { dersKodu: string; deger: number; agirlik: number }[];
 }
 
-/** Program PÇ = Σ_ders PÇ_ders · a_ders / Σ a_ders; a: 1 (eşit), AKTS ya da dersin o PÇ'ye katkı toplamı. */
+/**
+ * Program PÇ = Σ_ders PÇ_ders · a_ders / Σ a_ders; a: 1 (eşit), AKTS ya da dersin o PÇ'ye ortalama katkı puanı
+ * (katkiToplami / ckSayisi; konsey 12: katkı toplamı ÇK sayısıyla büyüdüğü için çok ÇK'lı dersi kayırıyordu).
+ */
 export function programPcHesapla(
   dersler: readonly ProgramDersGirdisi[],
   secenek: { agirlik: ProgramAgirligi } = { agirlik: "esit" },
@@ -50,7 +53,7 @@ export function programPcHesapla(
       if (!p || p.deger === null) continue;
       let agirlik: number;
       if (secenek.agirlik === "esit") agirlik = 1;
-      else if (secenek.agirlik === "katki") agirlik = p.katkiToplami;
+      else if (secenek.agirlik === "katki") agirlik = p.ckSayisi > 0 ? p.katkiToplami / p.ckSayisi : 0;
       else {
         if (d.akts === undefined || !(d.akts > 0))
           throw new RangeError(`${d.dersKodu} dersinin AKTS değeri yok. AKTS'yi girin ya da eşit ağırlık seçin.`);

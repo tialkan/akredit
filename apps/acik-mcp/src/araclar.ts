@@ -531,13 +531,13 @@ const programPcHesaplaAraci = arac({
   aciklama:
     "Derslerin ÇK/PÇ sonuçlarını birleştirip programın her çıktısının (PÇ) program düzeyindeki sağlanma düzeyini hesaplar (eşit, AKTS ya da katkı ağırlıklı ortalama). Ders sonucu ck_pc_hesapla'nın imzalı programKaydi'dir; eski dönem ya da başka sistemin sonucu, sayıları kanıt metninde aynen geçen beyan olarak girer. Hedef altı, ölçülmeyen ve tek derste ölçülen PÇ'leri sayar.",
   sonrakiAdim:
-    "Sonucu tek tablo olarak gösterin: PÇ, program düzeyi değer, ders sayısı, hedef karşılandı mı (hedef verildiyse); altına PÇ başına katkı veren dersleri. Sayıları yalnız bu yanıttan alın, kendiniz toplamayın ya da ortalamayın. Beyanlı dersleri 'beyan' diye belirtin. Bulgulardaki hedef altı ve ölçülmeyen PÇ'ler için kısa iyileştirme önerisi taslağı yazın (sayı uydurmadan); karar program kurulunundur. Ayrıca soru sormayın.",
+    "Sonucu tek tablo olarak gösterin: PÇ, program düzeyi değer, ders sayısı, hedef karşılandı mı (hedef verildiyse); altına PÇ başına katkı veren dersleri. Sayıları yalnız bu yanıttan alın, kendiniz toplamayın ya da ortalamayın. Beyanlı dersleri 'beyan' diye, zayıf dayanaklı dersleri bulgudaki gerekçesiyle belirtin. Bulgulardaki hedef altı ve ölçülmeyen PÇ'ler için kısa iyileştirme önerisi taslağı yazın (sayı uydurmadan); karar program kurulunundur. Ayrıca soru sormayın.",
   girdi: z.object({
     program: z.string().trim().min(1).max(200).optional().describe("Program adı (gösterim için)"),
     agirlik: z
       .enum(["esit", "akts", "katki"])
       .default("esit")
-      .describe("Derslerin ağırlığı: eşit, AKTS ya da dersin o PÇ'ye katkı toplamı"),
+      .describe("Derslerin ağırlığı: eşit, AKTS ya da dersin o PÇ'ye ortalama katkı puanı"),
     hedef: pcDegeri.optional().describe("Programın PÇ hedef düzeyi (0-100). Verilmezse karşılaştırma yapılmaz."),
     oranHedefi: pcDegeri
       .optional()
@@ -558,6 +558,7 @@ const programPcHesaplaAraci = arac({
               hesapSurumu: z.string().min(1).max(40),
               aracAgirligiKullan: z.boolean().optional(),
               esik: z.number().min(0).max(100).optional(),
+              zayifDayanak: z.array(z.string().min(1).max(40)).max(10).optional(),
               pcSaglanmasi: z
                 .array(
                   z.object({
@@ -599,7 +600,7 @@ const programPcHesaplaAraci = arac({
     sonuc: {
       ...programPcBirlestir(g),
       hesapSurumu: HESAP_SURUMU,
-      not: "Program düzeyi değer, derslerin PÇ değerlerinin ağırlıklı ortalamasıdır (aynı öğrenci birden çok derste sayılır). Hesaplı dersler ck_pc_hesapla'nın imzalı kaydından gelir; beyanlı dersleri Akredit hesaplamadı. Değerlendirme ve karar programındır.",
+      not: "Program düzeyi değer, derslerin PÇ değerlerinin ağırlıklı ortalamasıdır (aynı öğrenci birden çok derste sayılır; ogrenciSayisi ders-öğrenci kaydı sayısıdır, kişi sayısı değildir). Hesaplı dersler ck_pc_hesapla'nın imzalı kaydından gelir; beyanlı dersleri Akredit hesaplamadı. Değerlendirme ve karar programındır.",
     },
     kaynak: [
       KOD_KAYNAGI("packages/olcme/src/program.ts", `Akredit ölçme motoru ${HESAP_SURUMU}, program PÇ`),

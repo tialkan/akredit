@@ -9,11 +9,27 @@
 // Ağırlıklı ortalama @akredit/olcme programPcHesapla'dır (docs/olcme-yontemi.md). Bu dosya hesap yapmaz; doğrular,
 // birleştirir ve bulguları (hedef altı, ölçülmeyen, tek derste ölçülen PÇ) sayar.
 
-import { esikGecti, oranYuvarla5, type PcSaglanmasi, programPcHesapla, YUVARLAMA_ESIGI } from "@akredit/olcme";
+import {
+  AZ_OGRENCI,
+  esikGecti,
+  HESAP_SURUMU,
+  oranYuvarla5,
+  type PcSaglanmasi,
+  programPcHesapla,
+  YUVARLAMA_ESIGI,
+} from "@akredit/olcme";
 import { surecImzasi, surecImzasiDogru } from "./kaynak-dogrula.ts";
 import { AracHatasi } from "./temel.ts";
 
 const ALAN = "akredit-program-kaydi-1";
+
+/** Ders sonucunun dayanağını zayıflatan ölçme bulguları (konsey 12); kayda girer, programda listelenir. */
+export const ZAYIF_DAYANAK_KURALLARI = ["az-ogrenci", "ck-tek-soru", "arac-dusuk-guvenirlik"] as const;
+const ZAYIF_ADI: Record<string, string> = {
+  "az-ogrenci": `${AZ_OGRENCI}'dan az öğrenci`,
+  "ck-tek-soru": "tek soruyla ölçülen çıktı",
+  "arac-dusuk-guvenirlik": "güvenirliği düşük sınav",
+};
 
 /** ck_pc_hesapla'nın bir ders için verdiği, program hesabına girecek imzalı özet. */
 export interface ProgramKaydi {
@@ -25,6 +41,8 @@ export interface ProgramKaydi {
   aracAgirligiKullan?: boolean | undefined;
   /** Öğrenci başarı eşiği (0-100); oranın anlamı buna bağlı. Eski kayıtlarda yok. */
   esik?: number | undefined;
+  /** Dersin zayıf dayanak işaretleri (ZAYIF_DAYANAK_KURALLARI). Konsey 12 öncesi kayıtlarda yok. */
+  zayifDayanak?: string[] | undefined;
   pcSaglanmasi: {
     pcKod: string;
     deger: number;
@@ -60,6 +78,8 @@ function imzaMetni(k: Omit<ProgramKaydi, "imza">): string {
         : []),
     ]),
     ...(yeni ? [k.aracAgirligiKullan ?? null, k.esik ?? null] : []),
+    // Konsey 12: yalnız varsa eklenir (eski kayıtlar doğrulanır); yeni kayıttan silinirse imza geçmez.
+    ...(k.zayifDayanak !== undefined ? [k.zayifDayanak] : []),
   ]);
 }
 
@@ -71,6 +91,7 @@ export function programKaydiUret(s: {
   hesapSurumu: string;
   aracAgirligiKullan: boolean;
   esik: number;
+  bulgular: readonly { kural: string }[];
   pcSaglanmasi: readonly PcSaglanmasi[];
 }): ProgramKaydi | null {
   const pc = s.pcSaglanmasi
@@ -93,6 +114,7 @@ export function programKaydiUret(s: {
     hesapSurumu: s.hesapSurumu,
     aracAgirligiKullan: s.aracAgirligiKullan,
     esik: s.esik,
+    zayifDayanak: ZAYIF_DAYANAK_KURALLARI.filter((z) => s.bulgular.some((b) => b.kural === z)),
     pcSaglanmasi: pc,
   };
   return { ...govde, imza: surecImzasi(ALAN, imzaMetni(govde)) };
@@ -188,6 +210,13 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
       dayanak: "kayit" in d ? ("hesap" as const) : ("beyan" as const),
       hesapSurumu: "kayit" in d ? d.kayit.hesapSurumu : undefined,
       esik: "kayit" in d ? d.kayit.esik : undefined,
+      aracAgirligiKullan: "kayit" in d ? d.kayit.aracAgirligiKullan : undefined,
+      zayif: [
+        ...new Set([
+          ...(kaynak.ogrenciSayisi < AZ_OGRENCI ? ["az-ogrenci"] : []),
+          ...("kayit" in d ? (d.kayit.zayifDayanak ?? []) : []),
+        ]),
+      ],
       ogrenciSayisi: kaynak.ogrenciSayisi,
       ...(d.akts !== undefined ? { akts: d.akts } : {}),
       pcSaglanmasi: pc.map(({ esikGecenSayisi, olculenOgrenciSayisi, ...p }) => ({
@@ -300,9 +329,32 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
       tur: "esik_farkli",
       aciklama: `Dersler farklı başarı eşikleriyle hesaplanmış (${esikler.join(", ")}); birleşik oran bu eşiklere göredir.`,
     });
+  // Konsey 12: sürüm ve yöntem karışımı birleştirmeyi durdurmaz (eski dönemler eski sürümle hesaplanmış olabilir)
+  // ama açıkça söylenir; güncel olmayan sürümlü kayıt "eski sürüm" diye listelenir.
   const surumler = [...new Set(satirlar.map((s) => s.hesapSurumu).filter(Boolean))];
   if (surumler.length > 1)
-    bulgular.push({ tur: "surum", aciklama: `Dersler farklı hesap sürümleriyle hesaplanmış: ${surumler.join(", ")}.` });
+    bulgular.push({
+      tur: "surum_karisik",
+      aciklama: `Dersler farklı hesap sürümleriyle hesaplanmış (${surumler.join(", ")}); sonuçlar tam karşılaştırılabilir değil.`,
+    });
+  const eski = satirlar.filter((s) => s.hesapSurumu !== undefined && s.hesapSurumu !== HESAP_SURUMU);
+  if (eski.length)
+    bulgular.push({
+      tur: "eski_surum",
+      aciklama: `${eski.length} dersin kaydı eski sürümle (güncel: ${HESAP_SURUMU}): ${eski.map((s) => `${s.gorunenKod} (${s.hesapSurumu})`).join(", ")}. Gerekirse yeniden hesaplayın.`,
+    });
+  const yontemler = new Set(satirlar.map((s) => s.aracAgirligiKullan).filter((y) => y !== undefined));
+  if (yontemler.size > 1)
+    bulgular.push({
+      tur: "yontem_karisik",
+      aciklama: "Derslerin bir kısmı araç ağırlıklı, bir kısmı ham puanla hesaplanmış.",
+    });
+  for (const s of satirlar)
+    if (s.zayif.length)
+      bulgular.push({
+        tur: "zayif_dayanak",
+        aciklama: `${s.gorunenKod} (${s.donem}) sonucunun dayanağı zayıf: ${s.zayif.map((z) => ZAYIF_ADI[z] ?? z).join(", ")}.`,
+      });
 
   return {
     ...(g.program ? { program: g.program } : {}),

@@ -43,7 +43,8 @@ export const ORNEK_HARF_TABLOSU: readonly HarfAraligi[] = [
 ];
 
 const VARSAYILAN_HISTOGRAM = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
-const AZ_OGRENCI = 10;
+/** Bu sayının altında öğrencili derste istatistik yorumlanmaz (az-ogrenci). */
+export const AZ_OGRENCI = 10;
 
 interface IcSoru {
   aracId: string;

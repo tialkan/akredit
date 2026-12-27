@@ -116,7 +116,8 @@ describe("araç ağırlığı (psikometri örneği)", () => {
   });
 
   it("hesap sürümü artırıldı (araç ağırlıklı formül değişti)", () => {
-    expect(HESAP_SURUMU).toBe("olcme-1.2.0");
+    // olcme-1.3.0 (konsey 12): program katkı ağırlığı ortalama hücre oldu; ders hesabı değişmedi.
+    expect(HESAP_SURUMU).toBe("olcme-1.3.0");
   });
 });
 

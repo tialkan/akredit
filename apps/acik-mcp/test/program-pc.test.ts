@@ -1,7 +1,9 @@
 // Program düzeyi PÇ aracı (program_pc_hesapla) ve ck_pc_hesapla'nın imzalı programKaydi'si. Örnek veriler uydurmadır.
 
+import { HESAP_SURUMU } from "@akredit/olcme";
 import { describe, expect, it } from "vitest";
 import { ACIK_ARACLAR, aracCalistir } from "../src/index.ts";
+import { programKaydiUret } from "../src/program-pc.ts";
 
 const SIMDI = () => new Date("2026-12-23T10:00:00Z");
 const calistir = (ad: string, girdi: unknown) => {
@@ -69,6 +71,8 @@ describe("ck_pc_hesapla programKaydi", () => {
     const k = kayitA();
     expect(k).toMatchObject({ dersKodu: "ORN101", ogrenciSayisi: 2, pcSaglanmasi: [{ pcKod: "P1", deger: 60 }] });
     expect(k.imza).toMatch(/^[g-v]{32}$/u);
+    // İki öğrencili, tek sorulu ders: az-ogrenci ve ck-tek-soru bulguları imzalı kayda zayıf dayanak olarak girer (konsey 12).
+    expect(k).toMatchObject({ zayifDayanak: ["az-ogrenci", "ck-tek-soru"] });
   });
 
   it("matris yoksa kayıt yok", () => {
@@ -258,5 +262,75 @@ describe("program_pc_hesapla", () => {
     const b = dersHesapla("ORN202", { Ö1: [9, 7] }, { Ö1: { PÇ1: 3 } });
     const s = calistir("program_pc_hesapla", { dersler: [{ kayit: a }, { kayit: b }] }).veri.sonuc as Sonuc;
     expect(s.bulgular.some((x) => x.tur === "kod_yazimi")).toBe(true);
+  });
+});
+
+describe("program_pc_hesapla: sürüm, katkı ağırlığı, zayıf dayanak (konsey 12)", () => {
+  const uret = (dersKodu: string, hesapSurumu: string, ek: Partial<Parameters<typeof programKaydiUret>[0]> = {}) =>
+    programKaydiUret({
+      dersKodu,
+      donem: "2025-2026 Güz",
+      ogrenciSayisi: 30,
+      hesapSurumu,
+      aracAgirligiKullan: false,
+      esik: 60,
+      bulgular: [],
+      pcSaglanmasi: [{ pcKod: "P1", deger: 70, katkiToplami: 3, ckSayisi: 1, n: 30 } as never],
+      ...ek,
+    });
+
+  it("farklı hesap sürümlü kayıtlar surum_karisik verir, eski sürüm tanınır", () => {
+    const a = uret("ORN101", "olcme-1.0.0");
+    const b = uret("ORN202", "olcme-1.1.0");
+    const s = calistir("program_pc_hesapla", { dersler: [{ kayit: a }, { kayit: b }] }).veri.sonuc as Sonuc;
+    const turler = s.bulgular.map((x) => x.tur);
+    expect(turler).toContain("surum_karisik");
+    expect(turler).toContain("eski_surum");
+  });
+
+  it("güncel sürümlü kayıtta eski sürüm ve sürüm karışımı yok", () => {
+    const s = calistir("program_pc_hesapla", {
+      dersler: [{ kayit: uret("ORN101", HESAP_SURUMU) }, { kayit: uret("ORN202", HESAP_SURUMU) }],
+    }).veri.sonuc as Sonuc;
+    const turler = s.bulgular.map((x) => x.tur);
+    expect(turler).not.toContain("surum_karisik");
+    expect(turler).not.toContain("eski_surum");
+    expect(turler).not.toContain("zayif_dayanak");
+  });
+
+  it("katkı ağırlığı ortalama hücre: A (6 ÇK × 3) → 3, B (2 ÇK × 5) → 5", () => {
+    const a = uret("ORN101", HESAP_SURUMU, {
+      pcSaglanmasi: [{ pcKod: "P1", deger: 60, katkiToplami: 18, ckSayisi: 6 } as never],
+    });
+    const b = uret("ORN202", HESAP_SURUMU, {
+      pcSaglanmasi: [{ pcKod: "P1", deger: 80, katkiToplami: 10, ckSayisi: 2 } as never],
+    });
+    const s = calistir("program_pc_hesapla", { agirlik: "katki", dersler: [{ kayit: a }, { kayit: b }] }).veri
+      .sonuc as { pcSonuclari: { deger: number; dersler: { agirlik: number }[] }[] };
+    expect(s.pcSonuclari[0]?.dersler.map((d) => d.agirlik)).toEqual([3, 5]);
+    // (60·3 + 80·5) / 8 = 72,5
+    expect(s.pcSonuclari[0]?.deger).toBe(72.5);
+  });
+
+  it("10'dan az öğrencili ders ve kayıttaki zayıflık işaretleri zayıf dayanak bulgusu verir", () => {
+    const az = uret("ORN101", HESAP_SURUMU, { ogrenciSayisi: 8 });
+    const tekSoru = uret("ORN202", HESAP_SURUMU, {
+      bulgular: [{ duzey: "bilgi", kural: "ck-tek-soru", konu: "Ö1", aciklama: "" } as never],
+    });
+    const s = calistir("program_pc_hesapla", { dersler: [{ kayit: az }, { kayit: tekSoru }] }).veri.sonuc as {
+      bulgular: { tur: string; aciklama: string }[];
+    };
+    const zayif = s.bulgular.filter((x) => x.tur === "zayif_dayanak");
+    expect(zayif.map((x) => x.aciklama.slice(0, 7))).toEqual(["ORN101 ", "ORN202 "]);
+  });
+
+  it("kayıttan zayıflık işareti silinirse imza geçmez", () => {
+    const k = uret("ORN101", HESAP_SURUMU, {
+      bulgular: [{ duzey: "uyari", kural: "arac-dusuk-guvenirlik", konu: "f", aciklama: "" } as never],
+    });
+    expect(k?.zayifDayanak).toEqual(["arac-dusuk-guvenirlik"]);
+    const { zayifDayanak: _z, ...silinmis } = k as NonNullable<typeof k>;
+    const r = calistir("program_pc_hesapla", { dersler: [{ kayit: silinmis }] });
+    expect(r.hata).toBe(true);
   });
 });

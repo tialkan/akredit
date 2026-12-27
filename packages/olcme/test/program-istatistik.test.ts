@@ -83,8 +83,21 @@ describe("program PÇ sağlanması", () => {
     expect(programPcHesapla(dersler, { agirlik: "akts" })[0]?.deger).toBeCloseTo(72, 12);
   });
 
-  it("katkı toplamı ağırlığı: (80·10 + 60·5)/15 = 73,333", () => {
-    expect(programPcHesapla(dersler, { agirlik: "katki" })[0]?.deger).toBeCloseTo(1100 / 15, 12);
+  it("katkı ağırlığı ortalama hücredir: B200 10/2 = 5, A100 5/1 = 5 → (80·5 + 60·5)/10 = 70", () => {
+    // Konsey 12 ile bilerek değişti: eskiden ağırlık katkı toplamıydı (10 ve 5 → 1100/15 = 73,33) ve ÇK sayısıyla
+    // büyüyordu; artık katkiToplami / ckSayisi (dersin o PÇ'ye ortalama katkı puanı).
+    expect(programPcHesapla(dersler, { agirlik: "katki" })[0]?.deger).toBeCloseTo(70, 12);
+  });
+
+  it("katkı ağırlığı ÇK sayısıyla büyümez: A (6 ÇK × 3) ağırlık 3, B (2 ÇK × 5) ağırlık 5", () => {
+    const ab: ProgramDersGirdisi[] = [
+      { dersKodu: "A", ogrenciSayisi: 20, pcSaglanmasi: [{ pcKod: "PC1", deger: 60, katkiToplami: 18, ckSayisi: 6 }] },
+      { dersKodu: "B", ogrenciSayisi: 20, pcSaglanmasi: [{ pcKod: "PC1", deger: 80, katkiToplami: 10, ckSayisi: 2 }] },
+    ];
+    const [pc] = programPcHesapla(ab, { agirlik: "katki" });
+    expect(pc?.dersler.map((d) => d.agirlik)).toEqual([3, 5]);
+    // (60·3 + 80·5) / 8 = 580 / 8 = 72,5
+    expect(pc?.deger).toBeCloseTo(72.5, 12);
   });
 
   it("AKTS eksikse açıklayıcı hata", () => {

@@ -3,7 +3,7 @@
 
 export const PAKET = "@akredit/olcme";
 
-export { dersiOlc, ORNEK_HARF_TABLOSU } from "./ders.ts";
+export { AZ_OGRENCI, dersiOlc, ORNEK_HARF_TABLOSU } from "./ders.ts";
 export { olcmeGirdiSorunlari } from "./girdi.ts";
 export * from "./gizlilik.ts";
 export * from "./istatistik.ts";
