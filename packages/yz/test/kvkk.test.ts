@@ -144,3 +144,26 @@ describe("başarım: boşluksuz uzun metin (inceleme 2026-12)", () => {
     expect(metin).toBe("Yazışma: [EPOSTA-1] adresinden.");
   });
 });
+
+// Konsey 2026-12 madde 6: ad listesi "Soyad Ad" ve büyük harf biçimlerini de yakalar. Adlar uydurmadır.
+describe("ad listesi: Soyad Ad ve büyük harf (konsey 2026-12 madde 6)", () => {
+  const kisiler = (s: string) =>
+    maskele(s)
+      .eslemeler.filter((e) => e.tur === "KİŞİ")
+      .map((e) => e.deger);
+
+  it("'Kaya Zeynep' (soyad önce) yakalanır", () => {
+    expect(kisiler("Kaya Zeynep;70;80")).toEqual(["Kaya Zeynep"]);
+  });
+
+  it("büyük harfle 'DEMİR MERT' ve 'İREM YILDIZ' yakalanır", () => {
+    expect(kisiler("DEMİR MERT;55")).toEqual(["DEMİR MERT"]);
+    expect(kisiler("İREM YILDIZ 60")).toEqual(["İREM YILDIZ"]);
+  });
+
+  it("ad öncesindeki sözcük soyadı yerine geçip asıl soyadı açıkta bırakmaz", () => {
+    // "Öğrenci Zeynep" ters biçime uysaydı ilk başlayan eşleşme kalır ve "Kaya" maskelenmezdi.
+    expect(maskele("Öğrenci Zeynep Kaya geldi.").metin).not.toContain("Kaya");
+    expect(maskele("Dün Mert Demir aradı.").metin).not.toContain("Demir");
+  });
+});

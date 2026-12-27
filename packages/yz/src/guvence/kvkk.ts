@@ -281,6 +281,23 @@ const AD_LISTESI = new RegExp(
   "gu",
 );
 
+// Konsey 2026-12 madde 6: liste ve tablolarda "Soyad Ad" ile büyük harf biçimleri de yaygındır.
+// Ters biçimde adın ardından büyük harfli bir sözcük gelirse eşleşme yok sayılır: "Öğrenci Zeynep Kaya" gibi bir
+// metinde ilk başlayan eşleşme kalacağından "Öğrenci Zeynep" kazanır ve asıl soyad açıkta kalırdı.
+const AD_LISTESI_TERS = new RegExp(
+  `(?<![\\p{L}])\\p{Lu}\\p{Ll}+\\s+(?:${TURKCE_ADLAR.join("|")})(?![\\p{L}])(?!\\s+\\p{Lu})`,
+  "gu",
+);
+const BUYUK_ADLAR = TURKCE_ADLAR.map((a) => a.toLocaleUpperCase("tr-TR")).join("|");
+const AD_LISTESI_BUYUK = new RegExp(
+  `(?<![\\p{L}])(?:${BUYUK_ADLAR})(?:\\s+\\p{Lu}{2,})?\\s+\\p{Lu}{2,}(?![\\p{L}])`,
+  "gu",
+);
+const AD_LISTESI_BUYUK_TERS = new RegExp(
+  `(?<![\\p{L}])\\p{Lu}{2,}\\s+(?:${BUYUK_ADLAR})(?![\\p{L}])(?!\\s+\\p{Lu})`,
+  "gu",
+);
+
 function kacis(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 }
@@ -319,6 +336,9 @@ function bul(metin: string, secenek: MaskeSecenegi): Bulgu[] {
     tara(AD_ETIKETLI, "KİŞİ");
     tara(UNVANLI, "KİŞİ");
     tara(AD_LISTESI, "KİŞİ");
+    tara(AD_LISTESI_TERS, "KİŞİ");
+    tara(AD_LISTESI_BUYUK, "KİŞİ");
+    tara(AD_LISTESI_BUYUK_TERS, "KİŞİ");
   }
   if (secenek.adlar?.length && !kapali.has("KİŞİ")) {
     const kucuk = konumKoruyanKucuk(metin);

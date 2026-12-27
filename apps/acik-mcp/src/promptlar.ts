@@ -19,6 +19,7 @@
 // çerez) istenmez; görülürse reddedilir ve kaydedilmez (ilke 8).
 
 import { z } from "zod";
+import { OGRENCI_VERISI_UYARISI } from "./not-tablosu.ts";
 import { pesinOnayAcilabilir, pesinOnayBelirteciUret } from "./pesin-onay.ts";
 import { arac, KOD_KAYNAGI, pesinOnayVar, TARAMA_SECENEKLERI } from "./temel.ts";
 import { GIRIS_KURALI_HOCAYA } from "./yardim.ts";
@@ -136,7 +137,7 @@ export const ORTAK_KURALLAR = [
   "- Sunucu metin üretmez. Seçenek metinlerini sen yazarsın; sunucu kural verir, denetler ve sayıları hesaplar.",
   "- Kaynak: önce sayfadaki ve hocanın kullandığı kaynakları al. Öneri gerekiyorsa kendi web arama aracınla aday bul, her birini kaynak_dogrula ile sorgula ve yalnız 'katalogda_bulundu' dönenleri künyesi ve bağlantısıyla 'öneri' olarak göster; uygunluğuna hoca karar verir. Katalogda bulunmayan kaynağı kendin önerme; hoca kullandığını söylerse 'hoca_beyani' olarak yaz.",
   "- Bologna sayfasındaki Dersi Verenler, Yardımcılar ve Koordinatör satırları hocanın yayımlanmış görev bilgisidir: olduğu gibi oku, koru, değiştirme.",
-  "- Öğrenci adı ya da numarası sohbete yapıştırılmaz: hoca Excel'de Ad, Soyad, Numara sütunlarını silip yalnız not sütunlarını yapıştırır ya da https://akredit.org/deneyin hesaplayıcısını kullanır. Not tablosu aracı kimlik sütunu görürse tabloyu işlemez.",
+  "- Öğrenci adı ya da numarası sohbete yapıştırılmaz: en güvenli yol https://akredit.org/deneyin#ck hesaplayıcısıdır; sohbette hoca Ad, Soyad, Numara sütunlarını silip yalnız not sütunlarını yapıştırır. Not tablosu aracı kimlik sütunu görürse tabloyu işlemez.",
   "- Engel çıkarsa (tarayıcı aracı yok, site açılmıyor, giriş ekranı, CAPTCHA, çerçeve, oturum düştü) engel_coz ile adımları al ve hocaya tek tek göster.",
   "- Her araç yanıtındaki sonrakiAdim önerisine uy.",
   "- Sonunda kopyalanabilir bir çıktı ver. Onaya ya da dış kuruma gönderimi hoca yapar.",
@@ -287,7 +288,7 @@ const ckPcAkisi = (dersKodu: string) =>
     "",
     "Akış:",
     "0. Hoca program düzeyi hesap istiyorsa ya da ck_pc_hesapla'nın programKaydi kod bloklarını yapıştırdıysa 1-5'i atla, doğrudan 6'ya geç.",
-    '1. Hocaya önce şunu söyle: "Kişisel veriyi yapay zekâ sohbetine yapıştırmayın: Excel\'de Ad, Soyad, Numara sütunlarını silip yalnız not sütunlarını yapıştırın ya da verinin tarayıcınızdan çıkmadığı hesaplayıcıyı kullanın: https://akredit.org/deneyin"',
+    `1. Tablo istemeden önce hocaya şunu söyle: "${OGRENCI_VERISI_UYARISI}"`,
     "   Sonra yalnız not sütunlarını yapıştırmasını iste. İlk satır başlık, her soru bir sütun; başlıkta sınav, soru, ÇK ve tam puan olursa iş biter (ör. Vize S1 (ÇK1) /20). Öğrenciler o1, o2 takma adı alır.",
     "2. Tabloyu not_tablosu_ayristir'e ver.",
     "3. Eşleme tamamsa SORMA, doğrudan hesapla (eşik 60). Başlıkta olmayan soru-çıktı eşlemesi, tam puan ya da sınav ağırlığı varsa tahmin etme; hepsini TEK mesajda sor.",

@@ -18,9 +18,11 @@ import {
   isYukuDagilimlari,
   kunyeBicimle,
   NOT_TABLOSU_KISISEL_ILETI,
+  OGRENCI_VERISI_UYARISI,
   SUNUCU_SURUMU,
   yazarListesi,
 } from "../src/index.ts";
+import { KISISEL_VERI_GITTI_NOTU } from "../src/kisisel-veri.ts";
 
 const SIMDI = () => new Date("2026-11-04T10:00:00Z");
 
@@ -408,12 +410,13 @@ describe("not_tablosu_ayristir", () => {
       const r = calistir("not_tablosu_ayristir", { tablo });
       expect(r.hata).toBe(true);
       expect(r.veri.kod).toBe("kisisel_veri");
-      expect(r.veri.hata).toBe(NOT_TABLOSU_KISISEL_ILETI);
+      // Konsey 2026-12 madde 6: red iletisine verinin sağlayıcıya zaten gittiği notu eklendi (bilerek değişti).
+      expect(r.veri.hata).toBe(`${NOT_TABLOSU_KISISEL_ILETI} ${KISISEL_VERI_GITTI_NOTU}`);
       expect(JSON.stringify(r.veri)).not.toMatch(/Ayşe|Mehmet|2026000001|202600001/u);
     }
-    expect(NOT_TABLOSU_KISISEL_ILETI).toBe(
-      "Kişisel veriyi yapay zekâ sohbetine yapıştırmayın: Excel'de Ad, Soyad, Numara sütunlarını silip yalnız not sütunlarını yapıştırın ya da verinin tarayıcınızdan çıkmadığı hesaplayıcıyı kullanın: https://akredit.org/deneyin",
-    );
+    // Konsey 2026-12 madde 6: ileti tek uyarı sabitine bağlandı ve tarayıcı hesaplayıcısını (#ck) ilk seçenek yapar.
+    expect(NOT_TABLOSU_KISISEL_ILETI).toBe(OGRENCI_VERISI_UYARISI);
+    expect(NOT_TABLOSU_KISISEL_ILETI).toContain("https://akredit.org/deneyin#ck");
   });
 
   it("yalnız not sütunları: takma ad verir, başlıktan soru ve ÇK eşlemesini sezer", () => {

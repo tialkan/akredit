@@ -142,9 +142,16 @@ const puanOku = (s: string, ayirac: Ayirac): number | null => {
   return Number.isFinite(n) ? n : null;
 };
 
+/**
+ * Öğrenci verisi uyarısı: tek kaynak (konsey 2026-12 madde 6). Akış 3'ün ilk adımı, bu aracın açıklaması ve red
+ * iletisi aynı metni kullanır. Sunucunun reddi veri sohbete yapıştırıldıktan sonra çalışır; bu yüzden ilk seçenek
+ * verinin bilgisayardan çıkmadığı tarayıcı içi hesaplayıcıdır.
+ */
+export const OGRENCI_VERISI_UYARISI =
+  "Öğrenci notlarını sohbete yapıştırırsanız yapay zekâ sağlayıcısına gider. En güvenli yol, verinin bilgisayarınızdan çıkmadığı hesaplayıcıdır: https://akredit.org/deneyin#ck. Burada devam edecekseniz Excel'de Ad, Soyad, Numara sütunlarını silip yalnız not sütunlarını yapıştırın.";
+
 /** Kişisel veri görülünce verilen ileti (aynen). */
-export const NOT_TABLOSU_KISISEL_ILETI =
-  "Kişisel veriyi yapay zekâ sohbetine yapıştırmayın: Excel'de Ad, Soyad, Numara sütunlarını silip yalnız not sütunlarını yapıştırın ya da verinin tarayıcınızdan çıkmadığı hesaplayıcıyı kullanın: https://akredit.org/deneyin";
+export const NOT_TABLOSU_KISISEL_ILETI = OGRENCI_VERISI_UYARISI;
 
 const UZUN_NUMARA = /(?<![\d.,])\d{9,11}(?![\d.,]\d)/u;
 
@@ -170,8 +177,7 @@ export const notTablosuAyristirAraci = arac({
   ad: "not_tablosu_ayristir",
   supheliTaramasi: true,
   baslik: "Not tablosunu ayrıştır",
-  aciklama:
-    "Excel ya da CSV'den yapıştırılan not tablosunu ÇK/PÇ hesabına hazırlar. ÖNCE ŞUNU SÖYLEYİN: öğrenci notları sohbete yapıştırılınca yapay zekâ sağlayıcısına gider; kimlik sütunu olmasa da en güvenli yol akredit.org/deneyin#ck sayfasındaki tarayıcı içi hesaplayıcıdır (veri bilgisayardan çıkmaz). Hoca yine burada isterse devam edin. Tabloda yalnız not sütunları olmalı: ad, soyad ya da numara sütunu ya da 9-11 haneli numara görülürse tablo işlenmez. Öğrencilere o1, o2 takma adı verir. Başlıklardan sınav, soru, tam puan ve ders çıktısı eşlemesini sezer; eksikleri listeler.",
+  aciklama: `Excel ya da CSV'den yapıştırılan not tablosunu ÇK/PÇ hesabına hazırlar. Tablo istemeden ÖNCE hocaya şunu söyleyin: "${OGRENCI_VERISI_UYARISI}" Hoca yine burada isterse devam edin. Tabloda yalnız not sütunları olmalı: ad, soyad ya da numara sütunu ya da 9-11 haneli numara görülürse tablo işlenmez. Öğrencilere o1, o2 takma adı verir. Başlıklardan sınav, soru, tam puan ve ders çıktısı eşlemesini sezer; eksikleri listeler.`,
   sonrakiAdim:
     "Eksik yoksa hocaya soru sormadan ckPcHesaplaTaslagi'ni hemen ck_pc_hesapla'ya verin. Eksik varsa (tam puan, soru-çıktı eşlemesi, sınav ağırlığı) hepsini TEK mesajda, numaralı sorun; tahmin etmeyin, sütun sütun ayrı mesaj açmayın.",
   kisiselVeriIpucu: NOT_TABLOSU_KISISEL_ILETI,

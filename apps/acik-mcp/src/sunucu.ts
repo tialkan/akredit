@@ -13,7 +13,15 @@ import {
   type AracSonucu,
   DEPO,
 } from "./araclar.ts";
-import { GIRIS_BILGISI_ILETISI, girisBilgisiVar, kisiselVeriIletisi, kisiselVeriTurleri } from "./kisisel-veri.ts";
+import {
+  GIRIS_BILGISI_ILETISI,
+  girdidenOgrenciListesiAyikla,
+  girisBilgisiVar,
+  KISISEL_VERI_GITTI_NOTU,
+  kisiselVeriIletisi,
+  kisiselVeriTurleri,
+  ogrenciListesiIletisi,
+} from "./kisisel-veri.ts";
 import { pesinOnayIptal, supheliMetinGoruldu, supheliTalimatBul } from "./pesin-onay.ts";
 import { ACIK_ISTEMLER, type AcikIstem, ASISTAN_KURALI, GUVENLIK_KURALLARI, istemSemasi, KURAL } from "./promptlar.ts";
 
@@ -75,14 +83,34 @@ function hazirla(
   girdi = ayik.girdi;
   if (girisBilgisiVar(girdi))
     return { hata: { veri: { hata: GIRIS_BILGISI_ILETISI, kod: "giris_bilgisi", not: AKREDIT_NOTU }, hata: true } };
+  const kapsam = a.kisiselVeriKapsami ?? "ogrenci";
+  // Öğrenci listesi bloğu (konsey 2026-12 madde 6): Bologna kapsamında ad tek tek aranmaz; liste düzeni atılır.
+  const atilan = [...ayik.atilan];
+  let ileti = ayik.ileti;
+  if (kapsam === "ogrenci") {
+    const liste = girdidenOgrenciListesiAyikla(girdi);
+    if (liste.atilanSatir) {
+      girdi = liste.girdi;
+      atilan.push("öğrenci listesi");
+      ileti = [
+        ileti ?? (ayik.atilan.length ? `Şu kısımlar okunmadan atıldı: ${ayik.atilan.join(", ")}.` : ""),
+        ogrenciListesiIletisi(liste.atilanSatir),
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }
+  }
   const red = a.onDenetim?.(girdi);
-  if (red) return { hata: { veri: { hata: red, kod: "kisisel_veri", not: AKREDIT_NOTU }, hata: true } };
-  const turler = kisiselVeriTurleri(girdi, a.kunyeAlanlari, a.kisiselVeriKapsami ?? "ogrenci");
+  if (red)
+    return {
+      hata: { veri: { hata: `${red} ${KISISEL_VERI_GITTI_NOTU}`, kod: "kisisel_veri", not: AKREDIT_NOTU }, hata: true },
+    };
+  const turler = kisiselVeriTurleri(girdi, a.kunyeAlanlari, kapsam);
   if (turler.length)
     return {
       hata: {
         veri: {
-          hata: [kisiselVeriIletisi(turler), a.kisiselVeriIpucu].filter(Boolean).join(" "),
+          hata: [kisiselVeriIletisi(turler), a.kisiselVeriIpucu, KISISEL_VERI_GITTI_NOTU].filter(Boolean).join(" "),
           kod: "kisisel_veri",
           not: AKREDIT_NOTU,
         },
@@ -104,7 +132,7 @@ function hazirla(
       },
     };
   }
-  return { veri: g.data, atilan: ayik.atilan, ileti: ayik.ileti };
+  return { veri: g.data, atilan, ileti };
 }
 
 /**

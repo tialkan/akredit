@@ -90,6 +90,101 @@ export function kisiselVeriTurleri(
   return [...turler].map((t) => TUR_ADI[t]);
 }
 
+/**
+ * Red iletisine eklenen not (konsey 2026-12 madde 6): sunucu girdiyi gördüğünde veri sohbet sağlayıcısına çoktan
+ * ulaşmıştır. Yalnız MCP yolunda kullanılır; tarayıcı hesaplayıcısında veri bilgisayardan çıkmaz.
+ */
+export const KISISEL_VERI_GITTI_NOTU = "Bu veri sohbet sağlayıcısına zaten gitti; sohbeti silmeyi düşünün.";
+
+// Öğrenci listesi sezgisi (konsey 2026-12 madde 6). Bologna kapsamı tek tek ad aramaz (yayımlanmış öğretim elemanı
+// adları serbesttir); ama ad-soyad ile not ya da numaranın yan yana durduğu 6 ve daha çok ardışık satır öğrenci
+// listesidir ve okunmadan atılır. Satır şu düzende olmalı: (isteğe bağlı sıra no) 2-3 büyük harfle başlayan sözcük,
+// ardından yalnız sayı ya da kısa harf notu (AA, FF, G). Ad kanıtı KVKK ad listesinden gelir; unvan ya da ders kodu
+// geçen satır (ders listesindeki öğretim elemanı) öğrenci satırı sayılmaz.
+const OGRENCI_LISTESI_ESIGI = 6;
+const SOZCUK = "(?:\\p{Lu}\\p{Ll}+|\\p{Lu}{2,})";
+const OGRENCI_SATIRI = new RegExp(
+  `^(?:\\d{1,4}[.)]?[\\s;,|]+)?(${SOZCUK}(?:\\s+${SOZCUK}){1,2})\\s*[\\s;,|]\\s*(.+)$`,
+  "u",
+);
+const NOT_YA_DA_NUMARA = /^(?:\d+(?:[.,]\d+)?|[A-Z]{1,2}[+-]?|G|GR|DZ)$/u;
+const UNVAN_YA_DA_KOD = /(?<![\p{L}])(?:Prof|Doç|Dr|Öğr|Arş|Gör|Okt|Üyesi)(?![\p{L}])|\b\p{Lu}{2,5}\s?\d{3,4}\b/u;
+const ADDAN_BASKA = TUM_TURLER.filter((t) => t !== "KİŞİ");
+
+function ogrenciSatiriMi(satir: string): boolean {
+  const t = satir.replace(/\s+/gu, " ").trim();
+  if (!t || UNVAN_YA_DA_KOD.test(t)) return false;
+  const m = OGRENCI_SATIRI.exec(t);
+  if (!m?.[1] || !m[2]) return false;
+  const parcalar = m[2].split(/[\s;,|]+/u).filter(Boolean);
+  if (!parcalar.length || !parcalar.some((p) => /\d/u.test(p))) return false;
+  if (!parcalar.every((p) => NOT_YA_DA_NUMARA.test(p))) return false;
+  return maskele(m[1], { kapali: ADDAN_BASKA }).eslemeler.length > 0;
+}
+
+/** Ardışık (boş satırlar araya girebilir) öğrenci satırı dizilerinden eşiği aşanların sıra numaraları. */
+function atilacaklar(satirlar: readonly string[]): Set<number> {
+  const atilacak = new Set<number>();
+  let dizi: number[] = [];
+  const kapat = () => {
+    if (dizi.length >= OGRENCI_LISTESI_ESIGI) for (const i of dizi) atilacak.add(i);
+    dizi = [];
+  };
+  satirlar.forEach((s, i) => {
+    if (!s.trim()) return;
+    if (ogrenciSatiriMi(s)) dizi.push(i);
+    else kapat();
+  });
+  kapat();
+  return atilacak;
+}
+
+/**
+ * Metinden öğrenci listesine benzeyen blokları atar. HTML'de tablo satırları (`<tr>`), düz metinde satırlar ele
+ * alınır. Atılan değer hiçbir yere yazılmaz; yalnız kaç satır atıldığı döner.
+ */
+export function ogrenciListesiAyikla(metin: string): { metin: string; atilanSatir: number } {
+  if (/<tr\b/iu.test(metin)) {
+    const satirlar = [...metin.matchAll(/<tr\b[\s\S]*?<\/tr\s*>/giu)];
+    const metinler = satirlar.map((m) => gorunenMetin(m[0].replace(/<\/t[dh]\s*>/giu, ";")).replace(/;\s*$/u, ""));
+    const atilacak = atilacaklar(metinler);
+    if (!atilacak.size) return { metin, atilanSatir: 0 };
+    let sonuc = "";
+    let imlec = 0;
+    satirlar.forEach((m, i) => {
+      if (!atilacak.has(i)) return;
+      sonuc += metin.slice(imlec, m.index);
+      imlec = m.index + m[0].length;
+    });
+    return { metin: sonuc + metin.slice(imlec), atilanSatir: atilacak.size };
+  }
+  const satirlar = metin.split("\n");
+  const atilacak = atilacaklar(satirlar.map((s) => s.replace(/\t/gu, ";")));
+  if (!atilacak.size) return { metin, atilanSatir: 0 };
+  return { metin: satirlar.filter((_, i) => !atilacak.has(i)).join("\n"), atilanSatir: atilacak.size };
+}
+
+/** Girdideki bütün metin değerlerine öğrenci listesi ayıklamasını uygular. */
+export function girdidenOgrenciListesiAyikla(deger: unknown): { girdi: unknown; atilanSatir: number } {
+  let atilanSatir = 0;
+  const gez = (x: unknown): unknown => {
+    if (typeof x === "string") {
+      const s = ogrenciListesiAyikla(x);
+      atilanSatir += s.atilanSatir;
+      return s.metin;
+    }
+    if (Array.isArray(x)) return x.map(gez);
+    if (x !== null && typeof x === "object") return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, gez(v)]));
+    return x;
+  };
+  const girdi = gez(deger);
+  return { girdi: atilanSatir ? girdi : deger, atilanSatir };
+}
+
+export function ogrenciListesiIletisi(atilanSatir: number): string {
+  return `Öğrenci listesine benzeyen ${atilanSatir} satırlık blok okunmadan atıldı, hiçbir yere yazılmadı. Öğrenci adlarını ve notlarını buraya yapıştırmayın.`;
+}
+
 export function kisiselVeriIletisi(turler: readonly string[]): string {
   return `Gönderdiğiniz veride kişisel veri olabilecek ifadeler var (${turler.join(", ")}). Öğrenci ve kimlik bilgileri bu araca takma adla gelmelidir. Bu kısımları takma adla (ör. "o1", "Öğrenci 1") değiştirip yeniden gönderin.`;
 }
