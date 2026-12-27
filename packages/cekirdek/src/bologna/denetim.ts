@@ -89,6 +89,15 @@ export function bolognaDenetle(veri: BolognaVerisi, secenekler: BolognaDenetimSe
           `Toplam iş yükü ${toplam} saat, AKTS ${d.akts}. AKTS başına ${oran.toFixed(1)} saat (beklenen ${aktsSaat[0]}-${aktsSaat[1]}).`,
         );
     } else if (d.akts) ekle("uyari", d.kod, "akts-isyuku", "İş yükü tablosu okunamadı ya da boş.");
+    if (d.sayfaToplami != null && toplam && Math.abs(toplam - d.sayfaToplami) > 0.5)
+      ekle(
+        "uyari",
+        d.kod,
+        "isyuku-sayfa-toplami",
+        `İş yükü satırlarının toplamı ${toplam} saat, tablodaki Toplam ${d.sayfaToplami} saat.`,
+      );
+    if (d.sayfaAkts != null && d.akts != null && d.sayfaAkts !== d.akts)
+      ekle("hata", d.kod, "akts-sayfa", `İş yükü tablosundaki AKTS ${d.sayfaAkts}, dersin AKTS'si ${d.akts}.`);
     const deg = degerlendirme.reduce((t, x) => t + (x.katki || 0), 0);
     if (degerlendirme.length && Math.round(deg) !== 100)
       ekle("hata", d.kod, "degerlendirme", `Değerlendirme katkıları toplamı %${deg}.`);

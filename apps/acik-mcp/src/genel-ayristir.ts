@@ -204,6 +204,27 @@ function onekEtiketi(s: string): { alan: GenelAlan; kalan: string } | null {
 
 export type Satir = string[];
 
+/**
+ * "Course Code: CENG101 Course Name: ... ECTS: 6" gibi bir satırda birden çok etiket varsa satırı etiket sınırlarından
+ * böler. Yalnız satır bir etiketle başlıyorsa ve kısaysa (400 karakter) bakılır; sınır, bilinen bir etiketin hemen
+ * ardından iki nokta gelen ve önünde boşluk olan yerdir. Uzun etiket önce denenir ("course name", "name"den önce).
+ */
+function etiketlereBol(s: string): string[] {
+  if (s.length > 400 || !onekEtiketi(s)) return [s];
+  const k = kucuk(s);
+  if (k.length !== s.length) return [s];
+  const sinirlar: number[] = [];
+  for (let i = s.indexOf(":"); i > 0; i = s.indexOf(":", i + 1)) {
+    const once = k.slice(0, i).trimEnd();
+    const e = ETIKET_TABLOSU.find(([x]) => once.endsWith(x))?.[0];
+    if (!e) continue;
+    const bas = once.length - e.length;
+    if (bas > 0 && /\s/u.test(k[bas - 1] ?? "")) sinirlar.push(bas);
+  }
+  if (!sinirlar.length) return [s];
+  return [0, ...sinirlar].map((b, j) => s.slice(b, sinirlar[j]).trim()).filter(Boolean);
+}
+
 /** Program çıktısı kodu (P1, PÇ2, PO3) ve ders çıktısı kodu (Ö1, ÖÇ2, LO3) ya da "Tüm" satırı. */
 const P_KODU = /^(?:P|PÇ|PC|PO|PY)\s*-?\s*(\d{1,2})$/iu;
 const O_KODU = /^(?:Ö|ÖÇ|DÖÇ|LO|CLO|ÇK)\s*-?\s*(\d{1,2})$|^(Tüm|All)$/iu;
@@ -243,6 +264,7 @@ export function satirlara(girdi: string): Satir[] {
       const h = s.split("\t").map((x) => x.replace(/\s+/gu, " ").trim());
       return matrisSatiri(h) ? h.map((x) => x || "-") : h.filter(Boolean);
     })
+    .flatMap((r) => (r.length === 1 ? etiketlereBol(r[0] ?? "").map((x) => [x]) : [r]))
     .filter((r) => r.some((x) => x && x !== "-"));
 }
 
@@ -399,6 +421,10 @@ export interface GenelDers {
   ciktilar: { kod: string; metin: string }[];
   degerlendirme: { ad: string; sayi: number | null; katki: number | null }[];
   isyuku: { ad: string; sayi: number | null; sure: number | null; toplam: number | null }[];
+  /** İş yükü tablosunun Toplam satırı (sayfada yazan; satır toplamıyla denetimde karşılaştırılır). */
+  sayfaToplami?: number;
+  /** İş yükü tablosunun AKTS satırı (sayfada yazan; dersin AKTS'siyle karşılaştırılır). */
+  sayfaAkts?: number;
   dersYapisi: { alan: string; yuzde: number | null }[];
   haftalar: number;
   haftaKonulari: string[];
@@ -411,6 +437,8 @@ export interface GenelSonuc {
   bulunan: string[];
   bulunamayan: string[];
   guven: "yüksek" | "orta" | "düşük";
+  /** Okuma sırasında görülen tutarsızlıklar (ör. iş yükü satırında çarpım tutmuyor). */
+  uyarilar: string[];
 }
 
 const ALAN_ADI: Record<string, string> = {
@@ -439,11 +467,39 @@ export const GENEL_ALAN_ADLARI = ALAN_ADI;
 const sayilar = (s: string) =>
   [...s.replace(/(\d),(\d)/gu, "$1.$2").matchAll(/(?<![\p{L}\d])%?\s*(\d+(?:\.\d+)?)/gu)].map((m) => Number(m[1]));
 const TOPLAM = /^(toplam|total|genel toplam|akts|ects)/iu;
+const SATIR_TOPLAMI = /^(genel toplam|toplam|total)/iu;
+const SATIR_AKTS = /^(dersin\s+)?(akts|ects)/iu;
+/** Ders kodu kalıbı: 2-6 büyük harf, isteğe bağlı boşluk ya da tire, 3-4 rakam, isteğe bağlı harf (CENG101, BİL 204). */
+const DERS_KODU = /^\p{Lu}{2,6}[ -]?\d{3,4}\p{Lu}?$/u;
+/** Tek hücreli satırın en çok bu uzunluğu sayı için okunur; daha uzunu tablo satırı değildir (geri izleme sınırı). */
+const SATIR_SINIRI = 300;
+/**
+ * "Ders saati 14 x 3 = 42" ya da "Laboratuvar 2 saat x 14 hafta = 28". Niceleyiciler iç içe değildir; satır uzunluğu
+ * SATIR_SINIRI ile sınırlıdır. Gruplar: ad, a, a birimi, b, b birimi, c.
+ */
+const SAYI_K = String.raw`(\d{1,4}(?:[.,]\d{1,2})?)`;
+const BIRIM_K = String.raw`(?:\s*(saat|sa|hours?|hrs?|hafta|weeks?))?`;
+const CARPIM = new RegExp(
+  String.raw`^(.*?\p{L}[^\d]*?)\s*[:=-]?\s*${SAYI_K}${BIRIM_K}\s*[x×*]\s*${SAYI_K}${BIRIM_K}\s*=\s*${SAYI_K}(?:\s*(?:saat|sa|hours?|hrs?))?\s*$`,
+  "iu",
+);
+const saatMi = (b: string | undefined) => /^(saat|sa|hours?|hrs?)$/iu.test(b ?? "");
+const haftaMi = (b: string | undefined) => /^(hafta|weeks?)$/iu.test(b ?? "");
+const ondalik = (s: string | undefined) => Number((s ?? "").replace(",", "."));
 const HAFTA = /^(?:(\d{1,2})\s*(?:\.|\)|-)?\s*(?:hafta|week)?|(?:hafta|week)\s*(\d{1,2}))(?![\d+])/iu;
 
 /** Tablo satırı ("Ara Sınav | 1 | %40") ya da düz satır ("Ara Sınav 1 %40"): ad ve sayılar. */
 function adVeSayilar(r: Satir): { ad: string; n: number[] } {
   if (r.length > 1) return { ad: (r[0] ?? "").trim(), n: sayilar(r.slice(1).join(" ")) };
+  if ((r[0] ?? "").length > SATIR_SINIRI) return { ad: (r[0] ?? "").trim(), n: [] };
+  const c = (r[0] ?? "").match(CARPIM);
+  if (c) {
+    const a = ondalik(c[2]);
+    const b = ondalik(c[4]);
+    // "2 saat x 14 hafta": sayı hafta sayısı, süre saattir (Proliz'deki "Sayısı x Süresi" sırası).
+    const ters = saatMi(c[3]) && haftaMi(c[5]);
+    return { ad: (c[1] ?? "").trim(), n: ters ? [b, a, ondalik(c[6])] : [a, b, ondalik(c[6])] };
+  }
   const m = (r[0] ?? "").match(/^(.*?\p{L}[^\d%]*?)\s*[:=-]?\s+((?:%?\s*\d+(?:[.,]\d+)?\s*%?\s*[x×]?\s*)+)$/u);
   return m ? { ad: (m[1] ?? "").trim(), n: sayilar(m[2] ?? "") } : { ad: (r[0] ?? "").trim(), n: [] };
 }
@@ -517,12 +573,24 @@ export function genelAyristir(girdi: string, kaynakSayisi = 0): GenelSonuc {
     .map(adVeSayilar)
     .filter((x) => x.ad && /\p{L}/u.test(x.ad) && x.n.length >= 1 && !TOPLAM.test(x.ad))
     .map(({ ad, n }) => ({ ad, sayi: n.length >= 2 ? (n[0] ?? null) : 1, katki: n.at(-1) ?? null }));
-  const isyuku = satirTablosu("isyuku")
-    .map(adVeSayilar)
-    .filter((x) => x.ad && /\p{L}/u.test(x.ad) && x.n.length >= 2 && !TOPLAM.test(x.ad))
+  const uyarilar: string[] = [];
+  const isyukuSatirlari = satirTablosu("isyuku").map(adVeSayilar);
+  // Toplam ve AKTS satırları atılmaz: sayfadaki değer olarak okunur, denetim satır toplamıyla karşılaştırır.
+  // "Toplam İş Yükü / 30 (s)" gibi bölme satırı sayfa toplamı değildir, alınmaz.
+  const sayfaDegeri = (k: RegExp) =>
+    isyukuSatirlari.find((x) => k.test(x.ad) && !/\/\s*\d/u.test(x.ad) && x.n.length >= 1)?.n.at(-1);
+  const sayfaToplami = sayfaDegeri(SATIR_TOPLAMI);
+  const sayfaAkts = sayfaDegeri(SATIR_AKTS);
+  const isyuku = isyukuSatirlari
+    .filter((x) => x.ad && /\p{L}/u.test(x.ad) && x.n.length >= 2 && !TOPLAM.test(x.ad) && !SATIR_AKTS.test(x.ad))
     .map(({ ad, n }) => {
       const s = n[0] ?? null;
       const sure = n[1] ?? null;
+      const c = n[2];
+      if (c !== undefined && s !== null && sure !== null && Math.abs(s * sure - c) > 0.01)
+        uyarilar.push(
+          `İş yükü satırı "${ad}": ${s} x ${sure} = ${Math.round(s * sure * 100) / 100}, sayfada ${c} yazıyor. Sayfadaki değer alındı; hoca doğrulasın.`,
+        );
       return {
         ad,
         sayi: s,
@@ -543,7 +611,7 @@ export function genelAyristir(girdi: string, kaynakSayisi = 0): GenelSonuc {
     ...(metinAlani("onKosul") ? { onKosul: metinAlani("onKosul") } : {}),
   };
   const ders: GenelDers = {
-    ...(tekDeger("kod") ? { kod: tekDeger("kod") as string } : {}),
+    ...(DERS_KODU.test(tekDeger("kod") ?? "") ? { kod: tekDeger("kod") as string } : {}),
     ...(tekDeger("ad") ? { ad: tekDeger("ad") as string } : {}),
     yariyil: sayi(tekDeger("yariyil")),
     ...(tul ? { tul } : {}),
@@ -556,6 +624,8 @@ export function genelAyristir(girdi: string, kaynakSayisi = 0): GenelSonuc {
     ciktilar,
     degerlendirme,
     isyuku,
+    ...(sayfaToplami !== undefined ? { sayfaToplami } : {}),
+    ...(sayfaAkts !== undefined ? { sayfaAkts } : {}),
     dersYapisi,
     haftalar: haftaKonulari.length,
     haftaKonulari,
@@ -588,5 +658,5 @@ export function genelAyristir(girdi: string, kaynakSayisi = 0): GenelSonuc {
     (k) => varMi[k],
   ).length;
   const guven = temel >= 7 ? "yüksek" : temel >= 4 ? "orta" : "düşük";
-  return { ders, bilgiler, bulunan, bulunamayan, guven };
+  return { ders, bilgiler, bulunan, bulunamayan, guven, uyarilar };
 }

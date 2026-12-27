@@ -174,4 +174,22 @@ describe("Bologna paket denetimi", () => {
     const b = bolognaDenetle(cliVerisi(), { aktsSaat: [15, 20], simdi: SIMDI });
     expect(b.some((x) => x.kural === "akts-isyuku")).toBe(false);
   });
+
+  it("sayfadaki Toplam ve AKTS satırı ders değerleriyle karşılaştırılır (konsey 7)", () => {
+    const veri = cliVerisi();
+    const d = veri.dersler.find((x) => x.kod === "TBP201") as BolognaOkunanDers;
+    const kural = (k: string) =>
+      bolognaDenetle(veri, { simdi: SIMDI }).find((x) => x.kural === k && x.konu === "TBP201");
+    // Satır toplamı 84 saat (yukarıdaki akts-isyuku testi), AKTS 5. Sayfa değerleri yokken iki kural da susar.
+    expect(kural("isyuku-sayfa-toplami")).toBeUndefined();
+    expect(kural("akts-sayfa")).toBeUndefined();
+    d.sayfaToplami = 84;
+    d.sayfaAkts = 5;
+    expect(kural("isyuku-sayfa-toplami")).toBeUndefined();
+    expect(kural("akts-sayfa")).toBeUndefined();
+    d.sayfaToplami = 90;
+    d.sayfaAkts = 4;
+    expect(kural("isyuku-sayfa-toplami")?.duzey).toBe("uyari");
+    expect(kural("akts-sayfa")?.duzey).toBe("hata");
+  });
 });

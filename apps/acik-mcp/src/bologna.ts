@@ -721,6 +721,8 @@ const BolognaDersGirdisi = z.object({
     .record(z.string().max(20), z.record(z.string().max(20), z.string().max(5)))
     .default({})
     .describe("Ders çıktısı ya da 'Tüm' satırı, program çıktısı kodu, katkı değeri ('1'-'5', '' ya da '-')"),
+  sayfaToplami: z.number().min(0).max(10000).optional().describe("İş yükü tablosunda yazan Toplam"),
+  sayfaAkts: z.number().min(0).max(100).optional().describe("İş yükü tablosunda yazan AKTS"),
 });
 type BolognaDersGirdisiT = z.infer<typeof BolognaDersGirdisi>;
 
@@ -792,7 +794,7 @@ function alanDurumlari(d: BolognaDersGirdisiT, sayfaBulgulari: Bulgu[]): AlanSat
       "isyuku",
       ...((): [AlanDurumu, string[]] => {
         if (!d.isyuku.length) return ["bos", []];
-        const n = sayfa(/^akts-isyuku$/u);
+        const n = sayfa(/^(akts-isyuku|isyuku-sayfa-toplami|akts-sayfa)$/u);
         return n.length ? ["zayif", n] : ["tamam", []];
       })(),
     ],
@@ -1566,6 +1568,7 @@ const ayristirAraci = arac({
         tarayiciEylemPlani: AYRISTIRMA_SONRASI,
         bilgiler: g.bilgiler,
         haftaKonulari,
+        ...(g.uyarilar.length ? { okumaUyarilari: g.uyarilar } : {}),
         ...listedenAlinanAlani(t.listedenAlinan),
         bulunan: g.bulunan.map((k) => GENEL_ALAN_ADLARI[k] ?? k),
         bulunamayan: g.bulunamayan.map((k) => GENEL_ALAN_ADLARI[k] ?? k),

@@ -51,6 +51,10 @@ export interface BolognaDersSayfasi {
   bilgiler: Record<string, string>;
   degerlendirme: BolognaDegerlendirmeKalemi[];
   isyuku: BolognaIsYukuKalemi[];
+  /** İş yükü tablosunda yazan Toplam (varsa); satır toplamıyla karşılaştırılır. */
+  sayfaToplami?: number | null | undefined;
+  /** İş yükü tablosunda yazan AKTS (varsa); dersin AKTS'siyle karşılaştırılır. */
+  sayfaAkts?: number | null | undefined;
   dersYapisi: { alan: string; yuzde: number | null }[];
   ciktilar: { kod: string; metin: string }[];
   haftalar: number;

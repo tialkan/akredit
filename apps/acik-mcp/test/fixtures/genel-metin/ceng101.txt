@@ -1,0 +1,13 @@
+Course Code: CENG101 Course Name: Programlamaya Giriş ECTS: 6
+Dersin Amacı
+Programlamanın temel kavramlarını tanıtmak.
+Dersin İçeriği
+Değişkenler, döngüler, işlevler.
+AKTS İş Yükü
+Ders saati 14 x 3 = 42
+Laboratuvar 2 saat x 14 hafta = 28
+Ödev 5 x 4 = 20
+Ara sınava hazırlık 1 x 20 = 20
+Final sınavına hazırlık 1 x 27 = 27
+Toplam 137
+AKTS 6

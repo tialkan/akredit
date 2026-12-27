@@ -1,0 +1,11 @@
+Ders Kodu: MATE102
+Ders Adı: Analiz II
+AKTS: 5
+Dersin Amacı
+Tek değişkenli integral hesabını öğretmek.
+AKTS İş Yükü
+Ders saati 14 x 3 = 40
+Ödev 4 x 10 = 40
+Sınava hazırlık 2 x 25 = 50
+Toplam 140
+AKTS 4
