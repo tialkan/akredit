@@ -277,12 +277,15 @@ const dilAkisi = () =>
     "6. Tek mesaj: numaralı eski → yeni tablosu ve düzeltilmiş metnin tamamı (kopyalanabilir). Değiştirmek istenen numara yazılır.",
   ].join("\n");
 
+const menuyeDonusEki = (akis: string) =>
+  `${akis}\nHocaya sorduğun her numaralı sorunun son seçeneği: ${MENUYE_DON}. Hoca 0 yazarsa akredit_basla'yı odak=menu ile çağır.`;
+
 const AKISLAR: Record<string, (a: Record<string, string | undefined>) => string> = {
-  bologna_doldur: (a) => bolognaAkisi(kisa(a.ders_kodu)),
-  cikti_yaz: (a) => ciktiAkisi(kisa(a.ders_kodu)),
-  ck_pc_hesabi: (a) => ckPcAkisi(kisa(a.ders_kodu)),
-  olcut_rehberi: (a) => olcutAkisi(kisa(a.cerceve)),
-  dil_denetimi: () => dilAkisi(),
+  bologna_doldur: (a) => menuyeDonusEki(bolognaAkisi(kisa(a.ders_kodu))),
+  cikti_yaz: (a) => menuyeDonusEki(ciktiAkisi(kisa(a.ders_kodu))),
+  ck_pc_hesabi: (a) => menuyeDonusEki(ckPcAkisi(kisa(a.ders_kodu))),
+  olcut_rehberi: (a) => menuyeDonusEki(olcutAkisi(kisa(a.cerceve))),
+  dil_denetimi: () => menuyeDonusEki(dilAkisi()),
 };
 
 const akreditMenusu = (odak: string) => {
@@ -429,7 +432,9 @@ const NIYET_PUANLARI: [string, RegExp, number][] = [
   ["2", /(?<!\p{L})(çk|ck|çıktı)\S* (yaz|düzelt|iyileştir)/iu, 4],
   ["2", /bloom/iu, 2],
   ["3", /(?<!\p{L})(çk|pç|ck|pc)(?!\p{L})/iu, 1],
-  ["3", /sağlanma|not tablo|hesap/iu, 3],
+  ["3", /sağlanma|not tablo/iu, 3],
+  // "hesap" tek başına hafif: "AKTS hesapla", "iş yükünü hesapla" 1'de kalsın, "ÇK hesapla" 3'e gitsin.
+  ["3", /hesap/iu, 1],
   ["3", /sınav not/iu, 2],
   ["3", /excel|xlsx/iu, 1],
   ["4", /yökak|müdek|fedek|epdad|sabak|ölçüt|akreditasyon|kanıt/iu, 1],
@@ -438,10 +443,12 @@ const NIYET_PUANLARI: [string, RegExp, number][] = [
   ["5", /yazım|imla|rapor(un|umun)? dil|metni(mi)? (düzelt|denetle)/iu, 3],
 ];
 const SAYI_SOZCUKLERI: Record<string, string> = { bir: "1", iki: "2", üç: "3", dört: "4", beş: "5", altı: "6" };
-const MENUYE_DONUS = /vazgeç|iptal|menü|(?<!\p{L})geri(?!\p{L})/iu;
+// Menüye dönüş yalnız kısa mesajda (en çok 3 sözcük): uzun ve açık niyetli cümlede "menü" geçmesi puanlamayı kesmez.
+const MENUYE_DONUS = /vazgeç|iptal|menü|(?<!\p{L})geri(?!\p{L})(?! bildirim)/iu;
+const kisaMesaj = (m: string) => m.split(/\s+/u).filter(Boolean).length <= 3;
 export function niyetCoz(mesaj: string | undefined): string | null {
   const m = (mesaj ?? "").toLocaleLowerCase("tr").trim();
-  if (MENUYE_DONUS.test(m)) return null;
+  if (kisaMesaj(m) && MENUYE_DONUS.test(m)) return null;
   const yalin = m.replace(/[).]$/u, "").trim();
   const sayi = SAYI_SOZCUKLERI[yalin] ?? yalin;
   if (/^[0-9]+$/u.test(sayi)) return Number(sayi) >= 1 && Number(sayi) <= ODAKLAR.length + 1 ? sayi : null;

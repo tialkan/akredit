@@ -7,7 +7,7 @@ import { niyetCoz } from "../../src/promptlar.ts";
  * Beklenen odak elle etiketlendi: 1 Bologna, 2 öğrenme çıktısı, 3 ÇK/PÇ hesabı,
  * 4 ölçüt rehberi, 5 dil denetimi, 6 araç listesi, null menü.
  * "(canlı)" işaretli cümleler konsey uzmanlarının canlıda ya da yerelde sınadığı cümlelerdir.
- * Etiketleri yalnız bir kişi koydu; ikinci etiketleyici henüz yok.
+ * Etiketleri yalnız bir kişi koydu; ikinci etiketleyici henüz yok (konsey ölçütü açık).
  */
 const KUME: [string, string | null][] = [
   // Menüden sonra tek numara ya da yazıyla sayı (canlı: "3", "6", "üç")
@@ -34,6 +34,9 @@ const KUME: [string, string | null][] = [
   ["geri", null],
   ["menüye dön", null],
   ["bologna değil, vazgeç", null],
+  // Denetim bulgusu: "geri bildirim" ve uzun cümlede geçen "menü" menüye götürmez
+  ["geri bildirim anketini değerlendir", null],
+  ["ders paketimi doldur, menüdeki adımları atla", "1"],
   // Soru ya da belirsiz (canlı: "kaydettim mi?", "hepsini yap ve kaydet")
   ["kaydettim mi?", null],
   ["akredit", null],
@@ -46,6 +49,10 @@ const KUME: [string, string | null][] = [
   ["ders paketi excel", "1"],
   ["MÜDEK için bologna sayfamı tamamla", "1"],
   ["akts iş yükünü hesapla", "1"],
+  // Denetim bulgusu: tek terimli AKTS/iş yükü + "hesapla" 3'e kaymamalı
+  ["AKTS hesapla", "1"],
+  ["AKTS'yi hesapla", "1"],
+  ["iş yükünü hesapla", "1"],
   ["OBS'deki derslerimin eksiklerini bul", "1"],
   ["ders izlencemi hazırla", "1"],
   ["syllabus", "1"],
@@ -126,5 +133,13 @@ describe("niyet altın kümesi", () => {
     expect(r.veri.sonrakiAdim).toContain("odak=numara");
     // biome-ignore lint/suspicious/noExplicitAny: test erişimi
     expect((r.veri.sonuc as any).kisaKurallar.join("\n")).toContain("0) Menüye dön");
+  });
+
+  it("her akışın metni sunucu tarafında 0) Menüye dön seçeneğini taşır", () => {
+    for (const odak of ["1", "2", "3", "4", "5"]) {
+      // biome-ignore lint/suspicious/noExplicitAny: test erişimi
+      const s = calistir("akredit_basla", { odak }).veri.sonuc as any;
+      expect(s.akis).toContain("0) Menüye dön");
+    }
   });
 });
