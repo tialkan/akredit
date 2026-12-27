@@ -160,11 +160,11 @@ const MENU_BASLIGI = "Merhaba. Neye odaklanalım? Yalnız numarasını yazın.";
 const BASKA = "Başka bir şey: tüm araçları kısaca listele";
 
 const ODAKLAR = [
-  ["1", "Bologna ders paketini denetle ve boş alanları doldur", "bologna_doldur"],
-  ["2", "Ders öğrenme çıktısı yaz ya da iyileştir", "cikti_yaz"],
-  ["3", "ÇK ve PÇ sağlanma düzeyini hesapla (ders ya da program)", "ck_pc_hesabi"],
-  ["4", "YÖKAK, MÜDEK, FEDEK, EPDAD ya da SABAK ölçüt ve kanıt rehberi", "olcut_rehberi"],
-  ["5", "Öz değerlendirme metninin dil denetimi", "dil_denetimi"],
+  ["1", "Ders bilgi paketimi denetle ve boş alanları doldur (Bologna)", "bologna_doldur"],
+  ["2", "Dersimin öğrenme çıktılarını yaz ya da iyileştir", "cikti_yaz"],
+  ["3", "Sınav notlarımdan öğrenme çıktılarına ulaşma oranını hesapla (ÇK/PÇ)", "ck_pc_hesabi"],
+  ["4", "Akreditasyon ölçütlerini ve istenen kanıtları göster (YÖKAK, MÜDEK, FEDEK, EPDAD, SABAK)", "olcut_rehberi"],
+  ["5", "Öz değerlendirme raporumun dilini denetle", "dil_denetimi"],
 ] as const;
 
 const MENU_SATIRLARI = [MENU_BASLIGI, ...ODAKLAR.map(([no, ad]) => `${no}) ${ad}`), `${ODAKLAR.length + 1}) ${BASKA}`];
@@ -176,10 +176,10 @@ const ARAC_LISTESI = [
     "obs_ders_listesi, bologna_ayristir, bologna_denetle",
   ],
   ["Ders öğrenme çıktısı yazma ve iyileştirme", "bologna_taslak_denetle"],
-  ["Haftalık iş yükü ve AKTS önerisi", "is_yuku_oner"],
-  ["Not tablosundan ders ÇK ve PÇ sağlanma düzeyi hesabı", "not_tablosu_ayristir, ck_pc_hesapla"],
-  ["Ders kayıtlarını birleştirip program düzeyinde PÇ hesabı", "program_pc_hesapla"],
-  ["YÖKAK ve program akreditasyonu ölçütlerini arama ve okuma", "olcut_ara, olcut_getir"],
+  ["Haftalık iş yükü ve kredi önerisi (AKTS)", "is_yuku_oner"],
+  ["Not tablosundan dersin öğrenme ve program çıktılarına ulaşma oranı (ÇK/PÇ)", "not_tablosu_ayristir, ck_pc_hesapla"],
+  ["Ders kayıtlarını birleştirip program çıktılarına ulaşma oranı (PÇ)", "program_pc_hesapla"],
+  ["Kurum ve program akreditasyonu ölçütlerini arama ve okuma (YÖKAK, MÜDEK...)", "olcut_ara, olcut_getir"],
   ["Olgunluk düzeylerini görme", "olgunluk_duzeyleri"],
   ["Öz değerlendirme raporu iskeleti", "oz_degerlendirme_iskeleti"],
   ["Rapor metninin dil denetimi", "rapor_dil_denetle"],

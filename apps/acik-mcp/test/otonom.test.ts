@@ -35,7 +35,10 @@ describe("otonom akış", () => {
     const r = calistir("akredit_basla", { odak: "3" });
     // biome-ignore lint/suspicious/noExplicitAny: test erişimi
     const s = r.veri.sonuc as any;
-    expect(s.hocayaGoster).toBe("Tamam: ÇK ve PÇ sağlanma düzeyini hesapla (ders ya da program). Başlıyorum.");
+    // Konsey 19: menü satırı hocanın diliyle yeniden yazıldı.
+    expect(s.hocayaGoster).toBe(
+      "Tamam: Sınav notlarımdan öğrenme çıktılarına ulaşma oranını hesapla (ÇK/PÇ). Başlıyorum.",
+    );
     expect(s.odak.istem).toBe("ck_pc_hesabi");
     expect(s.akis).toContain("ÇK ve PÇ sağlanma düzeyi hesabı");
     // Parametresiz çağrı menüyü döndürür.
@@ -149,8 +152,9 @@ describe("niyet çözümü ve sorma bayrağı (0.6.2)", () => {
 
   it("engel_coz çerçeve ve okunamayan sayfada önce asistanın kendisi dener", () => {
     const r = calistir("engel_coz", { engel: "cerceve" });
+    // Konsey 19: kendi toparlama asistanYonergesi.onceKendinDene alanına taşındı (hocaya giden metinden ayrıldı).
     // biome-ignore lint/suspicious/noExplicitAny: test erişimi
-    expect((r.veri.sonuc as any).asistanOnceKendisiDener).toContain("iframe");
+    expect((r.veri.sonuc as any).asistanYonergesi.onceKendinDene).toContain("iframe");
     expect(r.veri.hocayaSimdiSor).toBe(false);
     expect(calistir("engel_coz", { engel: "captcha" }).veri.hocayaSimdiSor).toBe(true);
   });

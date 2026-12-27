@@ -495,12 +495,15 @@ describe("kurulum_yardimi ve engel_coz", () => {
   it("her engel için adımlar; CAPTCHA'yı hoca çözer; tarayıcı yoksa kopyala-yapıştır yedeği gelir", () => {
     for (const engel of ENGELLER) {
       const s = sonuc(calistir("engel_coz", { engel, istemci: "chatgpt" }));
-      expect(s.adimlar.length).toBeGreaterThan(0);
+      // Konsey 19: adımlar hocayaGoster alanına taşındı.
+      expect(s.hocayaGoster.adimlar.length).toBeGreaterThan(0);
       expect(JSON.stringify(s)).not.toMatch(ISTEYEN);
     }
     expect(JSON.stringify(sonuc(calistir("engel_coz", { engel: "captcha" })))).toMatch(/siz çözün; asistan çözmez/u);
     const yok = sonuc(calistir("engel_coz", { engel: "tarayici_araci_yok", istemci: "claude_web" }));
-    expect(yok.yedekYol.map((a: { yap: string }) => a.yap).join(" ")).toMatch(/Ctrl\+A.*Ctrl\+C.*Ctrl\+V/u);
+    expect(yok.hocayaGoster.yedekYol.map((a: { yap: string }) => a.yap).join(" ")).toMatch(
+      /Ctrl\+A.*Ctrl\+C.*Ctrl\+V/u,
+    );
     expect(JSON.stringify(sonuc(calistir("engel_coz", { engel: "kaydet_basilamiyor" })))).toMatch(/siz basarsınız/u);
   });
 });

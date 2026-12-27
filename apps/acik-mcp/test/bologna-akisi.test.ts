@@ -79,11 +79,12 @@ describe("istemler (prompts)", () => {
     expect(metin).toContain("Hoca seçmeden hiçbir akışa başlama");
     expect(metin).toMatch(/6\) Başka bir şey: tüm araçları kısaca listele/u);
     expect(metin).toContain("Neye odaklanalım?");
+    // Konsey 19: menü hocanın diliyle yazıldı, kısaltmalar parantezde.
     for (const n of [
-      "1) Bologna",
-      "2) Ders öğrenme çıktısı",
-      "3) ÇK ve PÇ",
-      "4) YÖKAK, MÜDEK, FEDEK, EPDAD ya da SABAK",
+      "1) Ders bilgi paketimi denetle ve boş alanları doldur (Bologna)",
+      "2) Dersimin öğrenme çıktılarını",
+      "3) Sınav notlarımdan öğrenme çıktılarına ulaşma oranını hesapla (ÇK/PÇ)",
+      "4) Akreditasyon ölçütlerini ve istenen kanıtları göster (YÖKAK, MÜDEK, FEDEK, EPDAD, SABAK)",
       "5) Öz değerlendirme",
     ])
       expect(metin).toContain(n);

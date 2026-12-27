@@ -278,7 +278,7 @@ const ENGEL_ADIMLARI: Record<Engel, { ad: string; adimlar: HamAdim[]; yedek: boo
     ad: "Asistanın tarayıcı aracı yok",
     adimlar: [
       [
-        "Claude kullanıyorsanız Claude in Chrome eklentisini kurun (kurulum_yardimi, istemci: claude_chrome).",
+        "Claude kullanıyorsanız Claude in Chrome eklentisini kurun; asistan kurulum adımlarını tek tek verir.",
         undefined,
       ],
       ["Claude masaüstü uygulamasında sohbetin yanındaki tarayıcı panelini açmayı deneyin.", undefined, true],
@@ -422,7 +422,7 @@ export const engelCozAraci = arac({
   aciklama:
     "OBS'ye girerken ya da sayfayı okurken çıkan engel için numaralı çözüm adımları verir: tarayıcı aracı yok, site açılmıyor, giriş ekranı, CAPTCHA, çerçeve, oturum düşmesi, sayfa okunamıyor, Kaydet düğmesi, Akredit görünmüyor. Gerekirse kopyala-yapıştır yedeğini de verir.",
   sonrakiAdim:
-    "Adımları hocaya tek tek gösterin. Hiçbiri olmazsa kopyala-yapıştır yedeğine geçin. Parola, doğrulama kodu ya da çerez istemeyin.",
+    "hocayaGoster adımlarını hocaya tek tek gösterin; asistanYonergesi yalnız sizedir, hocaya göstermeyin. Hiçbiri olmazsa kopyala-yapıştır yedeğine geçin. Parola, doğrulama kodu ya da çerez istemeyin.",
   girdi: z.object({
     engel: z.enum(ENGELLER),
     istemci: z.enum(ISTEMCILER).optional(),
@@ -433,19 +433,27 @@ export const engelCozAraci = arac({
     return {
       sonuc: {
         engel: e.ad,
-        ...(KENDI_TOPARLAMA[engel] ? { asistanOnceKendisiDener: KENDI_TOPARLAMA[engel] } : {}),
-        girisKurali: GIRIS_KURALI_HOCAYA,
-        adimlar: numarala([...ozel, ...e.adimlar]),
-        ...(e.yedek ? { yedekYol: numarala(KOPYALA_YAPISTIR) } : {}),
-        obsyeYazmaYedegi:
-          "Tarayıcı aracı yoksa asistan bologna_kopya_metni ile alan alan kopyalanacak metni verir; siz OBS'de ilgili kutuya yapıştırıp Kaydet'e basarsınız.",
+        // Konsey 2026-12 madde 19: hocaya giden metin araç adı taşımaz; asistana giden yönerge ayrı alandadır.
+        hocayaGoster: {
+          girisKurali: GIRIS_KURALI_HOCAYA,
+          adimlar: numarala([...ozel, ...e.adimlar]),
+          ...(e.yedek ? { yedekYol: numarala(KOPYALA_YAPISTIR) } : {}),
+        },
+        asistanYonergesi: {
+          ...(KENDI_TOPARLAMA[engel] ? { onceKendinDene: KENDI_TOPARLAMA[engel] } : {}),
+          ...(engel === "tarayici_araci_yok"
+            ? { kurulum: "Eklenti adımları için kurulum_yardimi'nı istemci: claude_chrome ile çağırın." }
+            : {}),
+          obsyeYazmaYedegi:
+            "Tarayıcı aracı yoksa bologna_kopya_metni ile alan alan kopyalanacak metni verin; hoca OBS'de ilgili kutuya yapıştırıp Kaydet'e basar.",
+        },
       },
       kaynak: [KOD_KAYNAGI("apps/acik-mcp/src/yardim.ts", "Akredit engel çözme rehberi")],
       ...(KENDI_TOPARLAMA[engel] && engel !== "oturum_dustu"
         ? {
             hocayaSimdiSor: false,
             sonrakiAdim:
-              "Önce asistanOnceKendisiDener'i hocaya sormadan uygulayın. Çözülmezse adımları hocaya tek tek gösterin. Parola, doğrulama kodu ya da çerez istemeyin.",
+              "Önce asistanYonergesi.onceKendinDene'yi hocaya sormadan uygulayın. Çözülmezse adımları hocaya tek tek gösterin. Parola, doğrulama kodu ya da çerez istemeyin.",
           }
         : { hocayaSimdiSor: true }),
     };
