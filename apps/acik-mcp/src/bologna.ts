@@ -23,6 +23,7 @@ import { z } from "zod";
 import { GENEL_ALAN_ADLARI, genelAyikla, genelAyristir, ingilizceAlanVar, prolizMetniMi } from "./genel-ayristir.ts";
 import { kaynakImzasiDogru } from "./kaynak-dogrula.ts";
 import { girisBilgisiAyikla } from "./kisisel-veri.ts";
+import { type PesinOnayDurumu, pesinOnayDenetle, pesinOnayKullan } from "./pesin-onay.ts";
 import { prolizKaynaklariAyir, prolizMetniCoz, prolizSayfaMetniMi } from "./proliz-metin.ts";
 import {
   type AcikArac,
@@ -31,7 +32,6 @@ import {
   arac,
   KOD_KAYNAGI,
   PESIN_ONAY_ACIKLAMASI,
-  pesinOnayVar,
   TARAMA_SECENEKLERI,
 } from "./temel.ts";
 
@@ -1418,7 +1418,13 @@ const ayristirAraci = arac({
   kisiselVeriKapsami: BOLOGNA_KAPSAMI,
   kunyeAlanlari: BOLOGNA_KUNYE_ALANLARI,
   onAyikla: ayristirOnAyikla,
+  supheliTaramasi: true,
   girdi: z.object({
+    pesinOnay: z
+      .string()
+      .max(500)
+      .optional()
+      .describe("Varsa peşin onay belirteci; sayfada talimat benzeri metin görülürse kapatılır"),
     html: z
       .string()
       .min(20)
@@ -2028,6 +2034,13 @@ const kodBilinmiyor = (kod: string | undefined) => !kod?.trim() || kod.trim().to
 const KOD_BILINMIYOR_ADIMI =
   "OBS'ye yazmayın: dersin kodu bilinmiyor, kod olmadan yanlış derse yazma koruması çalışmaz. Ders listesindeki kodu (obs_ders_listesi) dersIpucu ile verip sayfayı bologna_ayristir ile yeniden ayrıştırın; sonra bu adımı yineleyin. Listede de kod yoksa hocaya dersin kodunu tek soruyla sorun.";
 
+/** Yanıttaki peşin onay kaydı: hangi belirteçle, ne zamana kadar, en çok kaç ders. */
+const pesinKaydi = (d: Extract<PesinOnayDurumu, { durum: "gecerli" }>) => ({
+  belirtecKimligi: d.kimlik,
+  sonKullanma: d.sonKullanma,
+  dersSiniri: d.dersSiniri,
+});
+
 const PESIN_ONAY_YAZMA =
   "Peşin onay var (pesinOnayKaydi): hocaya sormadan yalnız bu paketteki alanları OBS'ye yazın, Kaydet'e basın, sayfayı geri okuyup obs_karsilastir ile doğrulayın. yazilamayan ve kalanEksikler'i uydurmayın, boş bırakın. Başka ders kaldıysa sormadan ona geçin. Hepsi bitince TEK rapor: ders ders yazılan alanlar, 'EKSİK' bırakılanlar (değerlendirme yüzdesi, kaynak), geri okuma sonucu, ve 'Onaya Gönder'e siz basarsınız; itirazınız olan alanı OBS'de düzeltin ya da bana numarasını yazın.' dur/fark çıkarsa o derste durun, rapora yazın.";
 
@@ -2044,15 +2057,12 @@ const KopyaMetniGirdisi = z.object({
 });
 
 /** bologna_kopya_metni hesabı. Ayrı işlevdir: bologna_toplu_ozet her ders için aynı kapıları çalıştırır. */
-const kopyaPaketi = ({
-  ders,
-  alanlar: gelen,
-  programCiktilari,
-  ingilizce,
-  oncekiDegerler,
-  pesinOnay,
-}: z.infer<typeof KopyaMetniGirdisi>) => {
-  const pesin = pesinOnayVar(pesinOnay);
+const kopyaPaketi = (
+  { ders, alanlar: gelen, programCiktilari, ingilizce, oncekiDegerler }: z.infer<typeof KopyaMetniGirdisi>,
+  pesinDurumu: PesinOnayDurumu,
+) => {
+  // Peşin onay yalnız akredit_basla'nın imzalı belirteciyle açılır (konsey 2026-12 madde 1).
+  const pesin = pesinDurumu.durum === "gecerli";
   // Yazma paketi kapısı: doğrulanmamış kaynak ve teyitsiz değerlendirme yüzdesi pakete giremez (ilke 1-3).
   const yazilamayan: { alan: string; neden: string }[] = [];
   const kaynaklar = gelen.kaynaklar?.filter((k, i) => {
@@ -2201,7 +2211,8 @@ const kopyaPaketi = ({
         ...(ders.donem ? { donem: ders.donem } : {}),
         beklenen: numarali.map((x) => ({ alan: x.alan, deger: x.deger })),
       },
-      ...(pesin ? { pesinOnayKaydi: pesinOnay } : {}),
+      ...(pesinDurumu.durum === "gecerli" ? { pesinOnayKaydi: pesinKaydi(pesinDurumu) } : {}),
+      ...(pesinDurumu.durum !== "yok" && pesinDurumu.durum !== "gecerli" ? { pesinOnayReddi: pesinDurumu.neden } : {}),
       // Kalan eksik varken "geçti" denmez (bologna_taslak_denetle'nin notuyla aynı kural).
       not: `${kalanEksikler.length ? "Biçim denetiminden geçmeyen alanlar var (kalanEksikler); düzeltilmeden 'geçti' denmez. İçerik teyidi: hoca." : "Biçim denetiminden geçti; içerik teyidi: hoca."} ${
         pesin
@@ -2215,10 +2226,9 @@ const kopyaPaketi = ({
           hocayaSimdiSor: false,
           sonrakiAdim: PESIN_ONAY_YAZMA,
         }
-      : pesinOnay
+      : pesinDurumu.durum !== "yok"
         ? {
-            sonrakiAdim:
-              "pesinOnay metninde kayıt sözü yok ya da söz olumsuz; peşin onay sayılmadı. degisiklikOzeti'ni gösterip kayıt onayını isteyin: 1) OBS'ye yaz ve kaydet 2) formu doldur, Kaydet'e ben basayım 3) kopya metni.",
+            sonrakiAdim: `${pesinDurumu.neden} Peşin onay sayılmadı. degisiklikOzeti'ni gösterip kayıt onayını isteyin: 1) OBS'ye yaz ve kaydet 2) formu doldur, Kaydet'e ben basayım 3) kopya metni.`,
           }
         : {}),
     ...(kalanEksikler.length && !pesin
@@ -2243,7 +2253,7 @@ const kopyaMetniAraci = arac({
   kisiselVeriKapsami: BOLOGNA_KAPSAMI,
   kunyeAlanlari: BOLOGNA_KUNYE_ALANLARI,
   girdi: KopyaMetniGirdisi,
-  calistir: kopyaPaketi,
+  calistir: (g, b) => kopyaPaketi(g, pesinOnayKullan(g.pesinOnay, b.simdi(), [g.ders.kod ?? ""])),
 });
 
 /** OBS'de ders listesi açılınca: hocaya "hangi ders?" sordurmaz, tarama planını ve rapor biçimini verir. */
@@ -2272,8 +2282,9 @@ const dersListesiAraci = arac({
       ),
     pesinOnay: z.string().max(500).optional().describe(PESIN_ONAY_ACIKLAMASI),
   }),
-  calistir: ({ dersler, baslangic, pesinOnay }) => {
-    const pesin = pesinOnayVar(pesinOnay);
+  calistir: ({ dersler, baslangic, pesinOnay }, b) => {
+    const pesinDurumu = pesinOnayDenetle(pesinOnay, b.simdi());
+    const pesin = pesinDurumu.durum === "gecerli";
     const DILIM = 15;
     const plan = dersler.slice(baslangic, baslangic + DILIM);
     const sonraki = baslangic + plan.length;
@@ -2320,7 +2331,7 @@ const dersListesiAraci = arac({
       hocayaSimdiSor: false,
       ...(pesin
         ? {
-            sonrakiAdim: `Peşin onay var: rapor durağı yok. Her ders için sırayla: bologna_ayristir → eksik alanları bologna_alan_rehberi ve bologna_taslak_denetle ile hazırla → bologna_kopya_metni'ni pesinOnay ile çağır → yaz, Kaydet, geri oku, obs_karsilastir. Sayfada olmayan değerlendirme yüzdesi ve kaynağı sorma, EKSİK bırak.${kalan > 0 ? ` Dilim bitince obs_ders_listesi'ni baslangic=${sonraki} ve aynı pesinOnay ile çağır.` : ""} Hepsi bitince TEK rapor: ders ders yazılanlar, EKSİK kalanlar, geri okuma sonucu; Onaya Gönder hocada.`,
+            sonrakiAdim: `Peşin onay var: rapor durağı yok. Her ders için sırayla: bologna_ayristir (pesinOnay ile; supheliTalimat dolu dönerse peşin onay biter) → eksik alanları bologna_alan_rehberi ve bologna_taslak_denetle ile hazırla → bologna_kopya_metni'ni pesinOnay ile çağır → yaz, Kaydet, geri oku, obs_karsilastir. Sayfada olmayan değerlendirme yüzdesi ve kaynağı sorma, EKSİK bırak.${kalan > 0 ? ` Dilim bitince obs_ders_listesi'ni baslangic=${sonraki} ve aynı pesinOnay ile çağır.` : ""} Hepsi bitince TEK rapor: ders ders yazılanlar, EKSİK kalanlar, geri okuma sonucu; Onaya Gönder hocada.`,
           }
         : kalan > 0
           ? {
@@ -2352,10 +2363,16 @@ const topluOzetAraci = arac({
     dersler: z.array(KopyaMetniGirdisi).min(1).max(15).describe("Her öğe bologna_kopya_metni girdisiyle aynı"),
     pesinOnay: z.string().max(500).optional().describe(PESIN_ONAY_ACIKLAMASI),
   }),
-  calistir: (g) => {
-    const pesin = pesinOnayVar(g.pesinOnay);
+  calistir: (g, b) => {
+    // Toplu yazmada bütün dersler bir kez sayılır; sınır aşılırsa hiçbiri peşin onayla yazılmaz.
+    const pesinDurumu = pesinOnayKullan(
+      g.pesinOnay,
+      b.simdi(),
+      g.dersler.map((d) => d.ders.kod ?? ""),
+    );
+    const pesin = pesinDurumu.durum === "gecerli";
     const satirlar = g.dersler.map((d, i) => {
-      const s = kopyaPaketi(d).sonuc;
+      const s = kopyaPaketi(d, pesinDurumu).sonuc;
       const dayanak = d.alanlar.degerlendirmeDayanagi;
       const degerlendirme = d.alanlar.degerlendirme
         ? degerlendirmeTeyitli(d.alanlar)
@@ -2409,7 +2426,10 @@ const topluOzetAraci = arac({
               ]),
           "Onaya Gönder'e siz basarsınız.",
         ].join("\n"),
-        ...(pesin ? { pesinOnayKaydi: g.pesinOnay } : {}),
+        ...(pesinDurumu.durum === "gecerli" ? { pesinOnayKaydi: pesinKaydi(pesinDurumu) } : {}),
+        ...(pesinDurumu.durum !== "yok" && pesinDurumu.durum !== "gecerli"
+          ? { pesinOnayReddi: pesinDurumu.neden }
+          : {}),
         not: `${
           satirlar.some((x) => x.kalanEksik)
             ? `Biçim denetiminden geçmeyen alanı olan dersler var: ${satirlar

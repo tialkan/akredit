@@ -168,6 +168,7 @@ export const SUTUN_ESLEME_REHBERI = [
 
 export const notTablosuAyristirAraci = arac({
   ad: "not_tablosu_ayristir",
+  supheliTaramasi: true,
   baslik: "Not tablosunu ayrıştır",
   aciklama:
     "Excel ya da CSV'den yapıştırılan not tablosunu ÇK/PÇ hesabına hazırlar. ÖNCE ŞUNU SÖYLEYİN: öğrenci notları sohbete yapıştırılınca yapay zekâ sağlayıcısına gider; kimlik sütunu olmasa da en güvenli yol akredit.org/deneyin#ck sayfasındaki tarayıcı içi hesaplayıcıdır (veri bilgisayardan çıkmaz). Hoca yine burada isterse devam edin. Tabloda yalnız not sütunları olmalı: ad, soyad ya da numara sütunu ya da 9-11 haneli numara görülürse tablo işlenmez. Öğrencilere o1, o2 takma adı verir. Başlıklardan sınav, soru, tam puan ve ders çıktısı eşlemesini sezer; eksikleri listeler.",

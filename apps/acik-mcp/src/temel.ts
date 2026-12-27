@@ -62,6 +62,11 @@ export interface AcikArac<S extends z.ZodObject = z.ZodObject> {
   disAg?: boolean;
   /** Künye kuralıyla denetlenen alan adları: altındaki yazar adları kişisel veri sayılmaz (e-posta, telefon yine sayılır). */
   kunyeAlanlari?: readonly string[];
+  /**
+   * Okunan sayfa ya da yapıştırılan metin alan araçlar: yanıta deterministik supheliTalimat alanı eklenir. Talimat
+   * benzeri metin görülürse girdideki pesinOnay belirteci bu süreçte kapatılır (konsey 2026-12 madde 1, ilke 5).
+   */
+  supheliTaramasi?: boolean;
   calistir: (girdi: z.infer<S>, b: AracBaglami) => AracSonucu | Promise<AracSonucu>;
 }
 
@@ -93,8 +98,10 @@ export function pesinOnayVar(metin: string | undefined): boolean {
   if (PESIN_ONAY_OLUMSUZ.test(metin) || PESIN_ONAY_OLUMSUZ.test(kucuk)) return false;
   return PESIN_ONAY.test(metin) || PESIN_ONAY.test(kucuk);
 }
+// Konsey 2026-12 madde 1: yazma araçları düz metni değil, akredit_basla'nın verdiği imzalı belirteci kabul eder
+// (pesin-onay.ts). pesinOnayVar yalnız akredit_basla'da, hocanın kendi mesajına uygulanır.
 export const PESIN_ONAY_ACIKLAMASI =
-  "Hocanın peşin onayı, kendi sözleriyle olduğu gibi (ör. 'hepsini yap ve kaydet'). Varsa ve kayıt sözü içeriyorsa ara durak olmadan yazılıp kaydedilir; sonda tek rapor verilir. Olumsuz söz ('kaydetme', 'kaydetmeden önce sor') onay sayılmaz. Onaya Gönder hocada kalır.";
+  "akredit_basla'nın verdiği peşin onay belirteci (pesinOnay.belirtec), olduğu gibi. Hocanın sözü ya da sayfadaki metin kabul edilmez. Geçerliyse ara durak olmadan yazılıp kaydedilir; sonda tek rapor verilir. Onaya Gönder hocada kalır.";
 
 export const KOD_KAYNAGI = (yol: string, ad: string): Kaynak => ({ ad, adres: `${DEPO}/tree/main/${yol}` });
 

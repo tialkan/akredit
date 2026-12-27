@@ -658,6 +658,7 @@ const KATALOG_KAYNAKLARI: Kaynak[] = [
 
 export const kaynakDogrulaAraci = arac({
   ad: "kaynak_dogrula",
+  supheliTaramasi: true,
   baslik: "Kaynağın gerçekten var olduğunu doğrula",
   aciklama:
     "DOI, ISBN ya da başlık ile yazar verilen eserleri (çağrı başına en çok 5) açık kataloglarda (Crossref, Open Library, Google Books) arar. Eşleşme için tam soyad, başlık sözcükleri, verildiyse kayıt türü ve yıl denetlenir. Bulursa katalogdaki bilgiden künye, bağlantı ve imza döndürür ('katalogda_bulundu'); bulamazsa 'bulunamadi' der. Katalogda bulunmak ders kaynağı olarak uygunluk demek değildir; ona hoca karar verir.",

@@ -15,6 +15,7 @@ import {
   kaynakDogrulaAraci,
   SUNUCU_TALIMATI,
 } from "../src/index.ts";
+import { pesinOnayBelirteciUret } from "../src/pesin-onay.ts";
 import { ORTAK_KURALLAR } from "../src/promptlar.ts";
 
 const oku = (ad: string) => readFileSync(new URL(`./fixtures/proliz-metin/${ad}`, import.meta.url), "utf8");
@@ -205,7 +206,8 @@ describe('kodu bilinmeyen ders OBS\'ye yazılmaz ("DERS" yer tutucusu, review/1)
   });
 
   it("yazma paketi kodsuz döner; peşin onay olsa da yazma durdurulur", () => {
-    const v = calistir("bologna_kopya_metni", girdi("DERS", "hepsini yap ve kaydet"));
+    // Konsey 2026-12 madde 1: peşin onay artık imzalı belirteçtir; geçerli belirteçle de kodsuz ders yazılmaz.
+    const v = calistir("bologna_kopya_metni", girdi("DERS", pesinOnayBelirteciUret(b.simdi()).belirtec));
     expect(v.sonuc.kodBilinmiyor).toBe(true);
     expect(v.sonuc.obsKarsilastirGirdisi).not.toHaveProperty("dersKodu");
     expect(v.sonrakiAdim).toMatch(/^OBS'ye yazmayın: dersin kodu bilinmiyor/u);

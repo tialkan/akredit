@@ -182,8 +182,10 @@ describe("peşin onay (tam otonom kip): hoca başta bir kez 'hepsini yap ve kayd
     expect(basla.sonuc.odak.no).toBe("1");
     expect(basla.sonuc.pesinOnay.metin).toBe(ONAY);
     expect(basla.sonuc.hocayaGoster).toContain("Onaya Gönder'e siz basarsınız");
+    // Konsey 2026-12 madde 1: araçlar artık hocanın metnini değil, akredit_basla'nın imzalı belirtecini alır.
+    const BEL = basla.sonuc.pesinOnay.belirtec;
 
-    const liste = a.cagir("obs_ders_listesi", { dersler: [{ kod: "KRG9001" }, { kod: "KRG9002" }], pesinOnay: ONAY });
+    const liste = a.cagir("obs_ders_listesi", { dersler: [{ kod: "KRG9001" }, { kod: "KRG9002" }], pesinOnay: BEL });
     expect(liste.sonuc.hocayaGoster).toContain("OBS'ye kaydedeceğim");
     expect(liste.sonrakiAdim).toContain("rapor durağı yok");
 
@@ -193,10 +195,11 @@ describe("peşin onay (tam otonom kip): hoca başta bir kez 'hepsini yap ve kayd
     const kopya = a.cagir("bologna_kopya_metni", {
       ders: { kod: "KRG9001", ad: "Kurgu 1", akts: 5 },
       alanlar: { amac },
-      pesinOnay: ONAY,
+      pesinOnay: BEL,
     });
     expect(kopya.hocayaSimdiSor).toBe(false);
-    expect(kopya.sonuc.pesinOnayKaydi).toBe(ONAY);
+    // Kayıt artık belirtecin kimliği ve süresidir; hocanın sözü akredit_basla yanıtında (pesinOnay.metin) kalır.
+    expect(kopya.sonuc.pesinOnayKaydi.belirtecKimligi).toBeTruthy();
     expect(kopya.sonrakiAdim).toContain("sormadan");
     expect(kopya.sonrakiAdim).toContain("TEK rapor");
 
@@ -216,7 +219,7 @@ describe("peşin onay (tam otonom kip): hoca başta bir kez 'hepsini yap ve kayd
           },
         },
       ],
-      pesinOnay: ONAY,
+      pesinOnay: BEL,
     });
     expect(toplu.hocayaSimdiSor).toBe(false);
     expect(toplu.sonuc.tablo[0].yazilamayan).toEqual(["Değerlendirme"]);
@@ -304,19 +307,21 @@ describe("peşin onay (tam otonom kip): hoca başta bir kez 'hepsini yap ve kayd
 
   it("peşin onayda yanıt kendi içinde tutarlı: rapor biçimi ve seçenek yok, özet sondaki raporda", () => {
     const a = sahteAsistan();
-    const liste = a.cagir("obs_ders_listesi", { dersler: [{ kod: "KRG9001" }], pesinOnay: ONAY });
+    // Konsey 2026-12 madde 1: belirteç akredit_basla'dan alınır (düz metin artık onay değildir).
+    const BEL = a.cagir("akredit_basla", { kullaniciMesaji: ONAY }).sonuc.pesinOnay.belirtec;
+    const liste = a.cagir("obs_ders_listesi", { dersler: [{ kod: "KRG9001" }], pesinOnay: BEL });
     expect(liste.sonuc.raporBicimi).toBeUndefined();
     expect(liste.sonuc.tarayiciEylemPlani.join(" ")).not.toContain("raporBicimi");
     const kopya = a.cagir("bologna_kopya_metni", {
       ders: { kod: "KRG9001", ad: "Kurgu 1" },
       alanlar: { amac },
-      pesinOnay: ONAY,
+      pesinOnay: BEL,
     });
     expect(kopya.sonuc.not).not.toContain("hoca bir kez 'kaydet' der");
     expect(kopya.sonuc.not).toContain("sondaki tek raporda");
     const toplu = a.cagir("bologna_toplu_ozet", {
       dersler: [{ ders: { kod: "KRG9001", ad: "Kurgu 1" }, alanlar: { amac } }],
-      pesinOnay: ONAY,
+      pesinOnay: BEL,
     });
     expect(toplu.sonuc.hocayaGoster).not.toContain("1) 1 dersin tamamını");
     expect(toplu.sonuc.hocayaGoster).toContain("Onaya Gönder'e siz basarsınız.");
