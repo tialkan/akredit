@@ -454,7 +454,7 @@ const ckPcHesapla = arac({
       .optional()
       .describe("Eşiği geçen öğrenci yüzdesi hedefi (0-100). Verilirse ÇK ve PÇ için karşılandı mı yazılır."),
   }),
-  calistir: (g) => {
+  calistir: (g, b) => {
     const matris: CkPcMatrisi | undefined = g.matris
       ? Object.fromEntries(
           Object.entries(g.matris).map(([ck, satir]) => [
@@ -509,7 +509,13 @@ const ckPcHesapla = arac({
         girdiOzeti: s.girdiOzeti,
         // Program düzeyi hesap için imzalı özet (program_pc_hesapla). PÇ değeri yoksa (matris verilmediyse) yok.
         ...(() => {
-          const k = programKaydiUret(s);
+          // Bağlam imzaya girer (konsey 13): yöntem bayrağı, anahtarlı girdi özeti, hesap zamanı.
+          const k = programKaydiUret({
+            ...s,
+            girmeyeniSifirSay: g.girmeyeniSifirSay,
+            girdiOzeti: s.girdiOzeti,
+            hesapZamani: b.simdi().toISOString(),
+          });
           return k ? { programKaydi: k } : {};
         })(),
         not: "Sayılar belirlenimci hesaptır; aynı girdi her zaman aynı sonucu verir. Harf tablosu örnektir, kurumun tablosu değildir.",
@@ -559,6 +565,9 @@ const programPcHesaplaAraci = arac({
               aracAgirligiKullan: z.boolean().optional(),
               esik: z.number().min(0).max(100).optional(),
               zayifDayanak: z.array(z.string().min(1).max(40)).max(10).optional(),
+              girmeyeniSifirSay: z.boolean().optional(),
+              girdiOzeti: z.string().min(1).max(64).optional(),
+              hesapZamani: z.string().datetime().optional(),
               pcSaglanmasi: z
                 .array(
                   z.object({

@@ -51,12 +51,23 @@ export async function sinirli<T>(is: () => Promise<T>): Promise<T> {
 
 // Anahtar ilk kullanımda üretilir: modül tarayıcı araçlarına da (/deneyin) girer ve orada imza hiç kullanılmaz.
 let imzaAnahtari: Buffer | undefined;
+function ortamAnahtari(): string | undefined {
+  const ortam = typeof process !== "undefined" ? process.env.AKREDIT_MCP_IMZA_ANAHTARI : undefined;
+  return ortam && ortam.length >= 16 ? ortam : undefined;
+}
+// Ortamda anahtar yoksa süreç başına rastgele anahtar: yalnız stdio ve yerel denemede kabul edilir. Canlı HTTP
+// işleyicisi bu durumda açılmaz (imzaAnahtariVarMi, http.ts; konsey 2026-12 madde 13).
 function anahtar(): Buffer {
   if (!imzaAnahtari) {
-    const ortam = typeof process !== "undefined" ? process.env.AKREDIT_MCP_IMZA_ANAHTARI : undefined;
-    imzaAnahtari = ortam && ortam.length >= 16 ? Buffer.from(ortam) : randomBytes(32);
+    const ortam = ortamAnahtari();
+    imzaAnahtari = ortam ? Buffer.from(ortam) : randomBytes(32);
   }
   return imzaAnahtari;
+}
+
+/** Ortamda geçerli (en az 16 karakter) AKREDIT_MCP_IMZA_ANAHTARI var mı? */
+export function imzaAnahtariVarMi(): boolean {
+  return ortamAnahtari() !== undefined;
 }
 
 /** Katalog kaydının imzası: künye ve bağlantı üzerinden HMAC-SHA256 (ilk 32 onaltılık hane). */

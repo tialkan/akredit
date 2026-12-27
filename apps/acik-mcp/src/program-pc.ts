@@ -22,6 +22,9 @@ import { surecImzasi, surecImzasiDogru } from "./kaynak-dogrula.ts";
 import { AracHatasi } from "./temel.ts";
 
 const ALAN = "akredit-program-kaydi-1";
+const GIRDI_ALANI = "akredit-program-girdisi-1";
+/** İmza anahtarı sürümü (konsey 13). Anahtar döndürülürse artırılır; öneksiz kayıtlar konsey 13 öncesidir. */
+const ANAHTAR_SURUMU = "k1";
 
 /** Ders sonucunun dayanağını zayıflatan ölçme bulguları (konsey 12); kayda girer, programda listelenir. */
 export const ZAYIF_DAYANAK_KURALLARI = ["az-ogrenci", "ck-tek-soru", "arac-dusuk-guvenirlik"] as const;
@@ -43,6 +46,15 @@ export interface ProgramKaydi {
   esik?: number | undefined;
   /** Dersin zayıf dayanak işaretleri (ZAYIF_DAYANAK_KURALLARI). Konsey 12 öncesi kayıtlarda yok. */
   zayifDayanak?: string[] | undefined;
+  /** Hiç girmeyen öğrenci 0 sayıldı mı (yöntem bayrağı, konsey 13). Eski kayıtlarda yok. */
+  girmeyeniSifirSay?: boolean | undefined;
+  /**
+   * Not tablosu, matris ve seçeneklerin sunucu anahtarlı özeti (HMAC, rakamsız). Tuzsuz özet kullanılmaz: küçük
+   * tablo deneme yoluyla bulunabilir. Aynı sayıların başka bir girdiden geldiğini ayırır (konsey 13).
+   */
+  girdiOzeti?: string | undefined;
+  /** Hesabın yapıldığı an (ISO 8601). Eski kayıtlarda yok. */
+  hesapZamani?: string | undefined;
   pcSaglanmasi: {
     pcKod: string;
     deger: number;
@@ -80,6 +92,10 @@ function imzaMetni(k: Omit<ProgramKaydi, "imza">): string {
     ...(yeni ? [k.aracAgirligiKullan ?? null, k.esik ?? null] : []),
     // Konsey 12: yalnız varsa eklenir (eski kayıtlar doğrulanır); yeni kayıttan silinirse imza geçmez.
     ...(k.zayifDayanak !== undefined ? [k.zayifDayanak] : []),
+    // Konsey 13: bağlam alanları; aynı kural (yalnız varsa eklenir, yeni kayıttan silinirse imza geçmez).
+    ...(k.girmeyeniSifirSay !== undefined || k.girdiOzeti !== undefined || k.hesapZamani !== undefined
+      ? [k.girmeyeniSifirSay ?? null, k.girdiOzeti ?? null, k.hesapZamani ?? null]
+      : []),
   ]);
 }
 
@@ -91,6 +107,10 @@ export function programKaydiUret(s: {
   hesapSurumu: string;
   aracAgirligiKullan: boolean;
   esik: number;
+  girmeyeniSifirSay?: boolean | undefined;
+  /** Ölçme motorunun girdi özeti; kayda sunucu anahtarıyla yeniden özetlenerek girer. */
+  girdiOzeti?: string | undefined;
+  hesapZamani?: string | undefined;
   bulgular: readonly { kural: string }[];
   pcSaglanmasi: readonly PcSaglanmasi[];
 }): ProgramKaydi | null {
@@ -115,14 +135,28 @@ export function programKaydiUret(s: {
     aracAgirligiKullan: s.aracAgirligiKullan,
     esik: s.esik,
     zayifDayanak: ZAYIF_DAYANAK_KURALLARI.filter((z) => s.bulgular.some((b) => b.kural === z)),
+    ...(s.girmeyeniSifirSay !== undefined ? { girmeyeniSifirSay: s.girmeyeniSifirSay } : {}),
+    ...(s.girdiOzeti !== undefined ? { girdiOzeti: surecImzasi(GIRDI_ALANI, s.girdiOzeti) } : {}),
+    ...(s.hesapZamani !== undefined ? { hesapZamani: s.hesapZamani } : {}),
     pcSaglanmasi: pc,
   };
-  return { ...govde, imza: surecImzasi(ALAN, imzaMetni(govde)) };
+  return { ...govde, imza: `${ANAHTAR_SURUMU}.${surecImzasi(ALAN, imzaMetni(govde))}` };
+}
+
+/**
+ * Kaydın imza denetimi. "anahtar": k1 önekli kayıt geçmedi; değiştirilmiş ya da sunucunun imza anahtarı değişmiş
+ * olabilir (ikisi ayırt edilemez). "surum": tanınmayan anahtar sürümü. Öneksiz kayıt konsey 13 öncesidir.
+ */
+export function programKaydiDenetle(k: ProgramKaydi): "gecerli" | "gecersiz" | "anahtar" | "surum" {
+  const { imza, ...govde } = k;
+  const onek = /^(k\d+)\.(.*)$/u.exec(String(imza));
+  if (!onek) return surecImzasiDogru(ALAN, imzaMetni(govde), imza) ? "gecerli" : "gecersiz";
+  if (onek[1] !== ANAHTAR_SURUMU) return "surum";
+  return surecImzasiDogru(ALAN, imzaMetni(govde), onek[2] ?? "") ? "gecerli" : "anahtar";
 }
 
 export function programKaydiDogru(k: ProgramKaydi): boolean {
-  const { imza, ...govde } = k;
-  return surecImzasiDogru(ALAN, imzaMetni(govde), imza);
+  return programKaydiDenetle(k) === "gecerli";
 }
 
 export interface Beyan {
@@ -172,6 +206,12 @@ export interface ProgramPcGirdisi {
 const yuvarla = (x: number) => Math.round(x * 10) / 10;
 const anahtar = (d: { dersKodu: string; donem: string }) => `${d.dersKodu}\u0000${d.donem}`;
 
+const KAYIT_SORUNU = {
+  gecersiz: "değiştirilmiş ya da sunucu yeniden kurulmuş",
+  anahtar: "kayıt değiştirilmiş ya da sunucunun imza anahtarı değişti",
+  surum: "imza anahtarı sürümü tanınmıyor",
+} as const;
+
 export function programPcBirlestir(g: ProgramPcGirdisi) {
   // 1) Doğrulama: bütün sorunlar birlikte söylenir; biri bile varsa hesap yapılmaz.
   const sorunlar: string[] = [];
@@ -182,9 +222,10 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
     if (gorulen.has(anahtar(kaynak))) sorunlar.push(`${ad} iki kez verilmiş. Her dersi bir kez verin.`);
     gorulen.add(anahtar(kaynak));
     if ("kayit" in d) {
-      if (!programKaydiDogru(d.kayit))
+      const durum = programKaydiDenetle(d.kayit);
+      if (durum !== "gecerli")
         sorunlar.push(
-          `${ad}: kayıt doğrulanamadı (değiştirilmiş ya da sunucu yeniden kurulmuş). Bu dersi ck_pc_hesapla ile yeniden hesaplayıp yeni programKaydi'ni verin.`,
+          `${ad}: kayıt doğrulanamadı (${KAYIT_SORUNU[durum]}). Bu dersi ck_pc_hesapla ile yeniden hesaplayıp yeni programKaydi'ni verin.`,
         );
     } else {
       const eksik = beyanSorunlari(d.beyan);

@@ -7,6 +7,7 @@
 // için adres başına ayrı kova (varsayılan dakikada 5).
 
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { imzaAnahtariVarMi } from "./kaynak-dogrula.ts";
 import { acikSunucu } from "./sunucu.ts";
 
 export interface GunlukKaydi {
@@ -33,6 +34,17 @@ export interface AcikHttpSecenekleri {
   guvenilenVekil?: number;
   /** kaynak_dogrula için adres başına ayrı kova (dış katalog sorgusu pahalıdır). Varsayılan dakikada 5. */
   kaynakHizi?: { kapasite: number; saniyede: number };
+  /**
+   * AKREDIT_MCP_IMZA_ANAHTARI yoksa işleyici açılmasın mı (konsey 2026-12 madde 13). Rastgele süreç anahtarı
+   * canlıda her yeniden başlatmada ve her kopyada başka olur, imzalı kayıtlar sessizce geçersizleşir. Varsayılan:
+   * canlı çalışmada (NODE_ENV=production) evet, Next derleme aşamasında ve yerel denemede hayır.
+   */
+  imzaAnahtariZorunlu?: boolean;
+}
+
+function canliMi(): boolean {
+  if (typeof process === "undefined") return false;
+  return process.env.NODE_ENV === "production" && process.env.NEXT_PHASE !== "phase-production-build";
 }
 
 /**
@@ -157,6 +169,10 @@ function yontemVeArac(govde: unknown): { yontem: string; arac: string | null } {
 }
 
 export function acikMcpIsleyici(s: AcikHttpSecenekleri = {}) {
+  if ((s.imzaAnahtariZorunlu ?? canliMi()) && !imzaAnahtariVarMi())
+    throw new Error(
+      "AKREDIT_MCP_IMZA_ANAHTARI tanımlı değil (en az 16 karakter). Canlı sunucu imza anahtarı olmadan açılmaz.",
+    );
   const simdi = s.simdi ?? (() => new Date());
   const enBuyuk = s.enBuyukGovde ?? 512 * 1024;
   const kova = new AdresKovasi(s.hiz?.kapasite ?? 60, s.hiz?.saniyede ?? 1);
