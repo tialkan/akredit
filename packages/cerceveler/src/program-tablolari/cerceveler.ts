@@ -21,6 +21,18 @@ const noktaliUst = (kod: string) => (kod.includes(".") ? kod.slice(0, kod.lastIn
 /** EPDAD: alan → alt standart (iki düzey): "1.1.1" → "1". */
 const alanUst = (kod: string) => (kod.includes(".") ? (kod.split(".")[0] ?? null) : null);
 
+/**
+ * Resmî belgede başlığı olmayan ölçüt için iç başlık: metnin ilk cümlesi, uzunsa sözcük sınırında
+ * kısaltılır. Resmî metin değişmez; başlık "ic" olarak işaretlenir (konsey 15).
+ */
+export function baslikTuret(metin: string, enFazla = 80): string {
+  const ilk = (metin.split(/(?<=[.!?])\s/u)[0] ?? metin).trim().replace(/[.!?]$/u, "");
+  if (ilk.length <= enFazla) return ilk;
+  const kes = ilk.slice(0, enFazla);
+  const bosluk = kes.lastIndexOf(" ");
+  return `${(bosluk > 0 ? kes.slice(0, bosluk) : kes).replace(/[,;:]$/u, "")}…`;
+}
+
 function agacKur(
   ham: readonly (ProgramOlcutHam | AltStandartHam)[],
   ust: (kod: string) => string | null,
@@ -32,8 +44,9 @@ function agacKur(
     const kanitlar = "kanitlar" in h ? h.kanitlar.map((k) => k.metin) : [];
     const o: Olcut = {
       kod: h.kod,
-      baslik: h.baslik,
-      baslikDurumu: "resmi",
+      ...(h.baslik === h.kod
+        ? { baslik: baslikTuret(h.metin), baslikDurumu: "ic" as const }
+        : { baslik: h.baslik, baslikDurumu: "resmi" as const }),
       metin: h.metin,
       metinDurumu: "resmi",
       kaynakSayfa: h.sayfa,

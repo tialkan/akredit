@@ -155,7 +155,10 @@ export const cerceveSemasi = z
         ["başlık", o.baslikDurumu],
       ] as const) {
         if (!c.resmi && durum === "resmi") sorun(`${o.kod}: iç çerçevede resmî ${alan} olamaz.`);
-        if (c.resmi && durum === "ic") sorun(`${o.kod}: resmî çerçevede iç ${alan} olamaz.`);
+        // Konsey 15: resmî belgede başlığı olmayan ölçütte başlık resmî metinden türetilip "ic" işaretlenebilir;
+        // iç metin ise resmî çerçevede hiç olamaz.
+        if (c.resmi && durum === "ic" && (alan === "metin" || o.metinDurumu !== "resmi"))
+          sorun(`${o.kod}: resmî çerçevede iç ${alan} olamaz.`);
         if (durum === "resmi" && !belgeOzeti(o.kaynakDosya))
           sorun(`${o.kod}: resmî ${alan} için kaynak belgenin SHA-256 özeti kayıtlı olmalı.`);
       }
@@ -171,7 +174,7 @@ export const cerceveSemasi = z
       for (const k of b.olcutKodlari) if (!kodlar.has(k)) sorun(`Rapor bölümü ${b.kod} bilinmeyen ölçüte bağlı: ${k}`);
     if (c.dogrulandi) {
       if (!c.dogrulayan || !c.dogrulamaZamani) sorun("Doğrulanan çerçevede doğrulayan ve zaman yazılmalı.");
-      if (c.resmi && hepsi.some((o) => o.metinDurumu !== "resmi" || o.baslikDurumu !== "resmi"))
+      if (c.resmi && hepsi.some((o) => o.metinDurumu !== "resmi" || o.baslikDurumu === "dogrulanmadi"))
         sorun("Doğrulanmamış ölçüt metni ya da başlığı varken çerçeve doğrulandı sayılamaz.");
       if (c.resmi && hepsi.length === 0) sorun("Ölçütü olmayan çerçeve doğrulanamaz.");
     }

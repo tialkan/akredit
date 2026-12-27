@@ -197,7 +197,9 @@ describe("araçlar", () => {
   });
 
   it("öz değerlendirme iskeleti varsayılan çağrısı konsey 14 öncesiyle aynı (eşdeğerlik)", () => {
-    // Fikstür, cerceve parametresi eklenmeden önceki kodun çıktısıyla üretildi.
+    // Fikstür, cerceve parametresi eklenmeden önceki kodun çıktısıyla üretildi. Konsey 15'te bilerek değişti:
+    // alt ölçüt kaynakSayfa'sı {belge, sayfa} oldu, Kılavuz 3.3 kaynağında 'sayfa: null' yerine sayfaAraligi geldi;
+    // geri kalan her alan önceki fikstürle birebir aynı olduğu yeniden üretilirken denetlendi.
     const beklenen = JSON.parse(
       readFileSync(new URL("fixtures/oz-degerlendirme-kidr-varsayilan.json", import.meta.url), "utf8"),
     );

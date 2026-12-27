@@ -114,7 +114,7 @@ export function taslakCerceve(girdi: {
 export function uzmanOnayi(cerceve: Cerceve, onay: { dogrulayan: string; zaman: string }): Cerceve {
   if (!onay.dogrulayan.trim()) throw new Error("Onaylayanın adı yazılmalı. Onayı yapay zekâ veremez.");
   if (!cerceve.resmi) throw new Error("İç çerçeve resmî metin olarak onaylanamaz.");
-  if (tumOlcutler(cerceve.olcutler).some((o) => o.metinDurumu !== "resmi" || o.baslikDurumu !== "resmi"))
+  if (tumOlcutler(cerceve.olcutler).some((o) => o.metinDurumu !== "resmi" || o.baslikDurumu === "dogrulanmadi"))
     throw new Error("Doğrulanmamış ölçüt metni var. Önce metni resmî belgeden alın.");
   return cerceveSemasi.parse({
     ...structuredClone(cerceve),

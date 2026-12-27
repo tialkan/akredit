@@ -138,7 +138,9 @@ describe.each(HAM)("%s ölçüt metni", (kod, dosya, ham) => {
     const c = PROGRAM_CERCEVELERI.find((x) => x.kod === kod);
     const hepsi = tumOlcutler(c?.olcutler ?? []);
     expect(hepsi.map((o) => o.kod)).toEqual(ham.map((h) => h.kod));
-    expect(hepsi.every((o) => o.metinDurumu === "resmi" && o.baslikDurumu === "resmi")).toBe(true);
+    // Konsey 15: belgede başlığı olmayan ölçütün (ham başlık = kod) başlığı metinden türetilir ve "ic" olur.
+    expect(hepsi.every((o) => o.metinDurumu === "resmi")).toBe(true);
+    expect(hepsi.map((o) => o.baslikDurumu)).toEqual(ham.map((h) => (h.baslik === h.kod ? "ic" : "resmi")));
     expect(c?.dogrulandi).toBe(false);
   });
 });

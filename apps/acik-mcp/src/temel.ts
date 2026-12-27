@@ -14,6 +14,8 @@ export interface Kaynak {
   ad: string;
   adres: string;
   sayfa?: number | null;
+  /** Yanıtta bu belgeden birden çok sayfa anıldığında aralık, ör. "56-73" (konsey 15). */
+  sayfaAraligi?: string;
   sha256?: string | null;
   erisimTarihi?: string;
 }

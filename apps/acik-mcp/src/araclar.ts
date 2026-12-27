@@ -109,6 +109,15 @@ function belgeKaynagi(c: Cerceve, dosya: string | null | undefined, sayfa: numbe
   };
 }
 
+/** Kaynakta tek sayfa yoksa 'sayfa: null' yerine anılan sayfaların aralığı yazılır (konsey 15). */
+function aralikli(k: Kaynak, sayfalar: readonly (number | null | undefined)[]): Kaynak {
+  const { sayfa: _s, ...geri } = k;
+  const n = sayfalar.filter((x): x is number => typeof x === "number");
+  if (!n.length) return geri;
+  const [en, eb] = [Math.min(...n), Math.max(...n)];
+  return { ...geri, sayfaAraligi: en === eb ? String(en) : `${en}-${eb}` };
+}
+
 const olcutKaynagi = (c: Cerceve, o: Olcut) => belgeKaynagi(c, o.kaynakDosya, o.kaynakSayfa);
 
 function olcutBul(c: Cerceve, kod: string): Olcut {
@@ -254,6 +263,7 @@ const olcutGetir = arac({
         duzey: duzey(o.kod),
         metin: metinGoster(o),
         metinDurumu: o.metinDurumu,
+        baslikDurumu: o.baslikDurumu,
         ust: ust ? { kod: ust.kod, baslik: ust.baslik } : null,
         altOlcutler: o.altOlcutler.map((a) => ({ kod: a.kod, baslik: a.baslik })),
         olgunlukDuzeyiVar: Boolean(o.olgunlukTanimlari?.length),
@@ -307,7 +317,12 @@ const olgunlukDuzeyleri = arac({
           ? (o.olgunlukTanimlari ?? []).map((d) => ({ duzey: d.duzey, metin: d.metin }))
           : [1, 2, 3, 4, 5].map((d) => ({ duzey: d, metin: DOGRULANMADI })),
         ornekKanitlar: o.ornekKanitlar?.length ? o.ornekKanitlar : [DOGRULANMADI],
-        kanitTurleri: o.kanitGereksinimleri.map((k) => ({ tur: k.tur, aciklama: k.aciklama })),
+        ...(o.kanitGereksinimleri.length
+          ? { kanitTurleri: o.kanitGereksinimleri.map((k) => ({ tur: k.tur, aciklama: k.aciklama })) }
+          : {
+              kanitTurleriNotu:
+                "Kanıt türleri henüz işlenmedi; bu, kanıt gerekmediği anlamına gelmez. Örnek kanıtlara bakın.",
+            }),
         hatirlatma: "Olgunluk düzeyi kararı kurumun ve değerlendiricinin kararıdır; düzeye kanıtla karar verilir.",
       },
       kaynak: [olcutKaynagi(CERCEVE, o)],
@@ -372,8 +387,13 @@ function programIskeleti(cerceveKod: string, bolum: string | undefined) {
       })),
     },
     kaynak: [
-      bolumKaynagi(secili.length === 1 ? (secili[0]?.sayfa ?? null) : null),
-      belgeKaynagi(c, c.kaynak?.dosya, null),
+      secili.length === 1 && typeof secili[0]?.sayfa === "number"
+        ? bolumKaynagi(secili[0].sayfa)
+        : aralikli(
+            bolumKaynagi(null),
+            secili.flatMap((b) => [b.sayfa, ...b.altBasliklar.map((a) => a.sayfa)]),
+          ),
+      aralikli(belgeKaynagi(c, c.kaynak?.dosya, null), []),
     ],
   };
 }
@@ -427,7 +447,8 @@ const ozDegerlendirmeIskeleti = arac({
                   tur: "alt_olcut",
                   durum: "EKSİK",
                   gerekenKanitlar: o.ornekKanitlar?.length ? o.ornekKanitlar : [DOGRULANMADI],
-                  kaynakSayfa: o.kaynakSayfa,
+                  // Sayfa hangi belgeye aitse onun adıyla verilir; KİDR kılavuzuna ait sanılmasın (konsey 15).
+                  kaynakSayfa: { belge: olcutKaynagi(YOKAK_KURUMSAL_3_3, o).ad, sayfa: o.kaynakSayfa },
                 },
           ),
         };
@@ -441,7 +462,10 @@ const ozDegerlendirmeIskeleti = arac({
       },
       kaynak: [
         belgeKaynagi(c, c.kaynak?.dosya, 8),
-        belgeKaynagi(YOKAK_KURUMSAL_3_3, YOKAK_KURUMSAL_3_3.kaynak?.dosya, null),
+        aralikli(
+          belgeKaynagi(YOKAK_KURUMSAL_3_3, YOKAK_KURUMSAL_3_3.kaynak?.dosya, null),
+          bolumler.flatMap((b) => b.altBasliklar.map((a) => a.kaynakSayfa?.sayfa)),
+        ),
       ],
     };
   },
