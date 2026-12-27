@@ -10,7 +10,7 @@
 //   verilirse ±%10 toleransla). Her bulgu kuralTuru ve dayanak taşır; resmî olduğu doğrulanamayan kural resmî sayılmaz.
 
 import type { Bulgu, KuralTuru } from "../turler.ts";
-import { BOLOGNA_ESIKLERI as E, kurumAraligi } from "./esikler.ts";
+import { BOLOGNA_ESIKLERI as E, kurumAraligi, kurumAraligindaMi, turuneGoreDuzey } from "./esikler.ts";
 import type { BolognaTaslagi } from "./turler.ts";
 
 export interface TaslakDenetimSonucu {
@@ -133,9 +133,10 @@ export function taslakDenetle(t: DenetlenecekTaslak, secenek: TaslakDenetimSecen
   const bulgular: Bulgu[] = [];
   const hata = (kural: string, aciklama: string) => bulgular.push({ duzey: "hata", kural, aciklama });
   const uyari = (kural: string, aciklama: string) => bulgular.push({ duzey: "uyari", kural, aciklama });
-  // Konsey 9: dayanaksız biçim kuralları (Yetkinlik çıktısı, hafta sayısı, hafta konusu uzunluğu, SKA sayısı)
-  // "guncel" sette uyarıdır; CLI seti eski davranışı korur. K4, K5 sayısı, K8 gibi içerik kuralları hata kalır:
-  // açık MCP yalnız hata düzeyini eksik sayar, bunları uyarıya indirmek ölçülemeyen çıktıyı "geçti"ye taşır.
+  // Konsey 9: "guncel" sette hata düzeyi yalnız resmî kurala aittir; resmî belgesi bağlanmış kural henüz yok.
+  // Bu yüzden bütün bulgular sonda uyarıya iner (turuneGoreDuzey). Boş alan, tutmayan toplam, ölçülemeyen çıktı
+  // gibi bulgular "engel" işaretini taşır ve "geçti"yi yine engeller; dayanaksız biçim kuralları (Yetkinlik
+  // çıktısı, hafta sayısı, hafta konusu uzunluğu, SKA sayısı) engel değildir. CLI seti eski davranışı korur.
   const oneri = guncel ? uyari : hata;
 
   for (const alan of ["kod", "ad", "akts", "tul"] as const) if (bos(t[alan])) hata("Temel", `"${alan}" alanı boş.`);
@@ -190,7 +191,7 @@ export function taslakDenetle(t: DenetlenecekTaslak, secenek: TaslakDenetimSecen
     const akts = Number(t.akts);
     hedefAraligi = kurum ? kurumAraligi(akts, kurum) : [akts * alt, akts * ust];
     hedef = kurum ? akts * kurum : akts * ust;
-    if (kurum && (isToplam < hedefAraligi[0] || isToplam > hedefAraligi[1]))
+    if (kurum && !kurumAraligindaMi(isToplam, akts, kurum))
       bulgular.push({
         duzey: "hata",
         kural: "K8",
@@ -325,14 +326,17 @@ export function taslakDenetle(t: DenetlenecekTaslak, secenek: TaslakDenetimSecen
   const ascii = [...new Set(trMetinler.flatMap((m) => [...String(m).matchAll(tumu)].map((x) => x[0])))];
   if (ascii.length) hata("Türkçe", `Türkçe karakteri düşürülmüş kelimeler: ${ascii.slice(0, 10).join(", ")}.`);
 
-  // CLI hataları önce, uyarıları sonra listeler; sıra korunur.
+  // CLI hataları önce, uyarıları sonra listeler; "guncel" sette engeller önce gelir. Sıra korunur.
   const etiketli: Bulgu[] = guncel
-    ? bulgular.map((b) => ({
-        ...b,
-        kuralTuru: b.kuralTuru ?? ("Akredit önerisi" satisfies KuralTuru),
-        dayanak: b.dayanak ?? TASLAK_DAYANAK.akredit,
-      }))
+    ? bulgular.map((b) =>
+        turuneGoreDuzey({
+          ...b,
+          kuralTuru: b.kuralTuru ?? ("Akredit önerisi" satisfies KuralTuru),
+          dayanak: b.dayanak ?? TASLAK_DAYANAK.akredit,
+        }),
+      )
     : bulgular;
-  const sirali = [...etiketli.filter((b) => b.duzey === "hata"), ...etiketli.filter((b) => b.duzey !== "hata")];
+  const once = (b: Bulgu) => b.duzey === "hata" || b.engel === true;
+  const sirali = [...etiketli.filter(once), ...etiketli.filter((b) => !once(b))];
   return { bulgular: sirali, isToplam, hedef, ...(hedefAraligi ? { hedefAraligi } : {}) };
 }

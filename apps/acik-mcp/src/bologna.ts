@@ -17,8 +17,11 @@ import {
   type Bulgu,
   bolognaDenetle,
   type DenetlenecekTaslak,
+  engelMi,
   kurumAraligi,
+  kurumOranAraligi,
   taslakDenetle,
+  turuneGoreDuzey,
 } from "@akredit/cekirdek";
 import { DOGRULANMADI as DOGRULANMADI_ISARETI } from "@akredit/cerceveler";
 import { z } from "zod";
@@ -547,7 +550,8 @@ export function alanBulgulari(
   );
   if (verilen.has("kaynakSayisi")) verilen.add("kaynaklar");
   const sonuc = new Map<AlanKodu | "genel", Bulgu[]>();
-  const ekle = (a: AlanKodu | "genel", b: Bulgu) => sonuc.set(a, [...(sonuc.get(a) ?? []), b]);
+  // Konsey 9: resmî olmayan hata uyarıya iner, engel olarak "geçti"yi yine durdurur.
+  const ekle = (a: AlanKodu | "genel", b: Bulgu) => sonuc.set(a, [...(sonuc.get(a) ?? []), turuneGoreDuzey(b)]);
   if (verilen.has("kaynaklar") && alanlar.kaynaklar)
     for (const [i, k] of alanlar.kaynaklar.entries()) {
       if (kaynakDurumu(k) === "dogrulanmamis")
@@ -765,7 +769,7 @@ function alanDurumlari(d: BolognaDersGirdisiT, sayfaBulgulari: Bulgu[]): AlanSat
   // Sayfada çıktı türü görünmez; türle ilgili kurallar burada denetlenmez.
   const turKurali = /Yetkinlik|Beceri|türü/u;
   const nedenler = (a: AlanKodu) =>
-    (b.get(a) ?? []).filter((x) => x.duzey === "hata" && !turKurali.test(x.aciklama)).map((x) => x.aciklama);
+    (b.get(a) ?? []).filter((x) => engelMi(x) && !turKurali.test(x.aciklama)).map((x) => x.aciklama);
   const sayfa = (re: RegExp) => sayfaBulgulari.filter((x) => re.test(x.kural)).map((x) => x.aciklama);
   const metinAlan = (a: AlanKodu, deger: string | undefined): [AlanDurumu, string[]] =>
     deger === undefined
@@ -885,8 +889,11 @@ const bolognaDenetimi = (
 ) => {
   // Kurum değeri ±%10 toleransla denetlenir; taslak denetimiyle aynı eşik (konsey 9).
   const tolerans = BOLOGNA_ESIKLERI.kurumToleransi;
+  // AKTS biliniyorsa taslak denetimiyle aynı yuvarlanmış saat sınırları (kurumAraligi) orana çevrilir.
   const aktsSaat: [number, number] | undefined = kurumBoleni
-    ? [kurumBoleni * (1 - tolerans), kurumBoleni * (1 + tolerans)]
+    ? ders.akts
+      ? kurumOranAraligi(ders.akts, kurumBoleni)
+      : [kurumBoleni * (1 - tolerans), kurumBoleni * (1 + tolerans)]
     : aralik;
   const { amac: _a, icerik: _i, yontem: _y, notlar: _n, kaynakSayisi: _k, kaynaklar: _kk, ...sayfaAlanlari } = ders;
   const sayfa: BolognaDersSayfasi & { kod: string } = {
@@ -918,8 +925,8 @@ const bolognaDenetimi = (
     tyycIsaret: null,
     dersler: [{ ...sayfa, zorunlu: ders.zorunlu, bos: false, kaynak: "kullanici-girdisi" }],
   };
-  let bulgular: Bulgu[] = bolognaDenetle(veri, { simdi: b.simdi().getTime(), ...(aktsSaat ? { aktsSaat } : {}) }).map(
-    (x) => ({
+  let bulgular: Bulgu[] = bolognaDenetle(veri, { simdi: b.simdi().getTime(), ...(aktsSaat ? { aktsSaat } : {}) })
+    .map((x) => ({
       ...x,
       kuralTuru: x.kural === "akts-isyuku" && kurumBoleni ? ("kurum" as const) : ("Akredit önerisi" as const),
       dayanak:
@@ -928,8 +935,8 @@ const bolognaDenetimi = (
             ? "Kurumun verdiği AKTS başına saat değeri; ±%10 sapma kabul edilir (Akredit önerisi)."
             : "AKTS başına 25-30 saat yaygın uygulamadır; resmî metinle DOĞRULANMADI."
           : "Akredit iç kuralı (packages/cekirdek/src/bologna/denetim.ts); resmî dayanağı DOĞRULANMADI.",
-    }),
-  );
+    }))
+    .map(turuneGoreDuzey);
   // Program düzeyi kuralları yalnız program çıktıları verildiyse anlamlıdır.
   if (!programCiktilari) bulgular = bulgular.filter((x) => x.konu !== "-");
   const alanlar = alanDurumlari(ders, bulgular);
@@ -937,8 +944,9 @@ const bolognaDenetimi = (
   return {
     sonuc: {
       ders: ders.kod,
-      hataSayisi: bulgular.filter((x) => x.duzey === "hata").length,
-      uyariSayisi: bulgular.filter((x) => x.duzey === "uyari").length,
+      // hataSayisi "geçti"yi engelleyen bulguları sayar (resmî hata ya da engel); kalanlar uyarıdır.
+      hataSayisi: bulgular.filter(engelMi).length,
+      uyariSayisi: bulgular.filter((x) => !engelMi(x)).length,
       ozet: doldurulacak.length
         ? `${doldurulacak.length} alan doldurulmalı ya da iyileştirilmeli: ${doldurulacak.map((a) => `${a.no}) ${a.ad}`).join(", ")}.`
         : "Gönderilen alanlarda boş ya da zayıf alan bulunmadı.",
@@ -1069,23 +1077,19 @@ const taslakDenetleAraci = arac({
     const sonuclar = secenekler.map((s) => {
       const b = alanBulgulari(ders, s.alanlar, { ingilizce, programCiktilari });
       const hepsi = [...b.entries()].flatMap(([alan, xs]) => xs.map((x) => ({ alan, ...x })));
-      const eksikler = hepsi
-        .filter((x) => x.duzey === "hata")
-        .map((x) => ({
-          alan: x.alan,
-          kural: x.kural,
-          neden: x.aciklama,
-          kuralTuru: x.kuralTuru ?? "Akredit önerisi",
-          dayanak: x.dayanak ?? "",
-        }));
+      const eksikler = hepsi.filter(engelMi).map((x) => ({
+        alan: x.alan,
+        kural: x.kural,
+        neden: x.aciklama,
+        kuralTuru: x.kuralTuru ?? "Akredit önerisi",
+        dayanak: x.dayanak ?? "",
+      }));
       return {
         etiket: s.etiket,
         bicimDenetimi: eksikler.length === 0 ? "geçti" : "geçmedi",
         icerikTeyidi: "hoca",
         eksikler,
-        uyarilar: hepsi
-          .filter((x) => x.duzey !== "hata")
-          .map((x) => ({ alan: x.alan, kural: x.kural, neden: x.aciklama })),
+        uyarilar: hepsi.filter((x) => !engelMi(x)).map((x) => ({ alan: x.alan, kural: x.kural, neden: x.aciklama })),
         hesap: bolognaHesabi(ders, s.alanlar),
       };
     });
@@ -1634,11 +1638,11 @@ const durumAraci = arac({
         ? Boolean(alanlar.kaynaklar?.length ?? alanlar.kaynakSayisi)
         : alanlar[a as keyof TaslakAlanlariT] !== undefined;
     const satirlar = zorunlu.map((a, i) => {
-      const hatalar = (b.get(a) ?? []).filter((x) => x.duzey === "hata").map((x) => x.aciklama);
+      const hatalar = (b.get(a) ?? []).filter(engelMi).map((x) => x.aciklama);
       const durum = !dolu(a) ? "eksik" : hatalar.length ? "kurala_uymuyor" : "tamam";
       return { no: i + 1, alan: a, ad: ALANLAR[a].ad, durum, nedenler: hatalar };
     });
-    const genel = (b.get("genel") ?? []).filter((x) => x.duzey === "hata").map((x) => x.aciklama);
+    const genel = (b.get("genel") ?? []).filter(engelMi).map((x) => x.aciklama);
     const kalan = satirlar.filter((s) => s.durum !== "tamam");
     const tamamlandi = kalan.length === 0 && genel.length === 0;
     const teyitBekleyen = [
@@ -2222,7 +2226,7 @@ const kopyaPaketi = (
   if (!bolumler.length && !yazilamayan.length) throw new AracHatasi("Kopyalanacak alan yok. En az bir alan gönderin.");
   const b = alanBulgulari(ders, alanlar, { ingilizce, programCiktilari });
   const kalanEksikler = [...b.entries()].flatMap(([alan, xs]) =>
-    xs.filter((x) => x.duzey === "hata").map((x) => ({ alan, neden: x.aciklama })),
+    xs.filter(engelMi).map((x) => ({ alan, neden: x.aciklama })),
   );
   const baslik = [ders.kod, ders.ad].filter(Boolean).join(" ") || "Ders";
   const sirali = [...bolumler].sort(

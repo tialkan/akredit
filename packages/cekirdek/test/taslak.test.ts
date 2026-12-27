@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type TaslakDenetimSonucu, taslakDenetle } from "../src/index.ts";
+import { engelMi, type TaslakDenetimSonucu, taslakDenetle } from "../src/index.ts";
 import { cliTaslak, ornekTaslak } from "./cli.ts";
 
 const metinler = (s: TaslakDenetimSonucu, duzey: "hata" | "uyari") =>
@@ -117,7 +117,13 @@ describe("Bologna taslak denetimi", () => {
 describe("Bologna taslak denetimi: güncel kural seti (dış inceleme 2026-11-05)", () => {
   const guncel = (t: Parameters<typeof taslakDenetle>[0], s: Parameters<typeof taslakDenetle>[1] = {}) =>
     taslakDenetle(t, { kuralSeti: "guncel", ...s });
-  const yaz = (s: TaslakDenetimSonucu, duzey: "hata" | "uyari") => metinler(s, duzey).join("\n");
+  // Konsey 9 denetimi: "guncel" sette resmî olmayan hata uyarıya iner ve "engel" işaretini taşır. Bu bölümdeki
+  // "hata" beklentileri "geçti"yi engelleyen bulgu demektir (engelMi); "uyari" engellemeyen bulgudur.
+  const yaz = (s: TaslakDenetimSonucu, duzey: "hata" | "uyari") =>
+    s.bulgular
+      .filter((b) => engelMi(b) === (duzey === "hata"))
+      .map((b) => `${b.kural}: ${b.aciklama}`)
+      .join("\n");
 
   it("ÖÇ sayısı 4-10 geçerli, 5-8 dışı uyarı, 3 ve 11 hata", () => {
     const t = ornekTaslak();

@@ -108,7 +108,8 @@ describe("Bologna rehberi ile kod", () => {
         })),
       } as DenetlenecekTaslak)
         .filter((b) => b.kural === "K5" && /öğrenme çıktısı var/u.test(b.aciklama))
-        .map((b) => b.duzey)[0] ?? "yok";
+        // Konsey 9 denetimi: resmî olmayan hata uyarıya iner, "engel" olarak geçmeyi durdurur; "hata" burada engel demek.
+        .map((b) => (b.engel ? "hata" : b.duzey))[0] ?? "yok";
     expect(k5(enAzCikti - 1)).toBe("hata");
     expect(k5(enAzCikti)).toBe("uyari");
     expect(k5(onerilenEnAz)).toBe("yok");

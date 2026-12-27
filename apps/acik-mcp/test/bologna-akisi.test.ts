@@ -339,7 +339,26 @@ describe("bologna_taslak_denetle", () => {
     const kurum = sonuc(calistir("bologna_denetle", { ders: ders120, kurumBoleni: 30 }));
     expect(kurum.bulgular.find((x: { kural: string }) => x.kural === "akts-isyuku")).toMatchObject({
       kuralTuru: "kurum",
+      duzey: "uyari",
+      engel: true,
     });
+    // Konsey 9 denetimi: hata yalnız resmî kural olabilir; engel hataSayisi'na girer.
+    expect(
+      kurum.bulgular.filter(
+        (x: { duzey: string; kuralTuru?: string }) => x.duzey === "hata" && x.kuralTuru !== "resmî",
+      ),
+    ).toEqual([]);
+    expect(kurum.hataSayisi).toBeGreaterThan(0);
+    // Kesirli toplam: 5 × 25 = 125, ±%10 → yuvarlanmış 113-137. 112,5 saat taslak denetimindeki gibi düşer.
+    const kesirli = (sure: number) =>
+      sonuc(
+        calistir("bologna_denetle", {
+          ders: { ...ders, isyuku: [{ ad: "Toplam", sayi: 1, sure, toplam: sure }] },
+          kurumBoleni: 25,
+        }),
+      ).bulgular.some((x: { kural: string }) => x.kural === "akts-isyuku");
+    expect(kesirli(112.5)).toBe(true);
+    expect(kesirli(113)).toBe(false);
   });
 
   it("yalnız verilen alanları denetler; kısa amaç K2 ile düşer, İngilizce istenmezse aranmaz", () => {

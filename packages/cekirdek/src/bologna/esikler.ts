@@ -1,3 +1,5 @@
+import type { Bulgu } from "../turler.ts";
+
 // Bologna denetim eşikleri tek yerde (konsey 9). Hiçbiri resmî belgeyle doğrulanmadı (DOĞRULANMADI): hepsi
 // Akredit önerisidir. Kurum değeri (AKTS başına saat) verilirse o kullanılır ve ±%10 toleransla denetlenir.
 // CLI eşdeğer set ("cli") kendi eski eşiklerini korur; bu dosya "guncel" seti ve sayfa denetimini besler.
@@ -26,4 +28,33 @@ export function kurumAraligi(akts: number, katsayi: number): [number, number] {
   const hedef = akts * katsayi;
   const pay = hedef * BOLOGNA_ESIKLERI.kurumToleransi;
   return [Math.ceil(hedef - pay), Math.floor(hedef + pay)];
+}
+
+/**
+ * Kurum katsayısıyla AKTS başına saat aralığı: kurumAraligi'nin saat sınırları AKTS'ye bölünür. Sayfa denetimi
+ * oranla, taslak denetimi saatle karşılaştırır; ikisi aynı yuvarlanmış sınırı kullanır.
+ */
+export function kurumOranAraligi(akts: number, katsayi: number): [number, number] {
+  const [alt, ust] = kurumAraligi(akts, katsayi);
+  return [alt / akts, ust / akts];
+}
+
+/** Toplam saat kurum aralığında mı (sınırlar dahil). */
+export function kurumAraligindaMi(toplam: number, akts: number, katsayi: number): boolean {
+  const [alt, ust] = kurumAraligi(akts, katsayi);
+  return toplam >= alt && toplam <= ust;
+}
+
+/**
+ * Konsey 9: "hata" düzeyi yalnız resmî kurala aittir. Resmî olmayan (kurum, Akredit önerisi ya da türü
+ * belirtilmemiş) hata uyarıya iner ve engel olarak işaretlenir: düzey dayanağı, engel "geçti" kararını taşır.
+ */
+export function turuneGoreDuzey(b: Bulgu): Bulgu {
+  if (b.duzey !== "hata" || b.kuralTuru === "resmî") return b;
+  return { ...b, duzey: "uyari", engel: true };
+}
+
+/** Bulgu "geçti" kararını engeller mi: resmî hata ya da engel işaretli bulgu. */
+export function engelMi(b: Pick<Bulgu, "duzey" | "engel">): boolean {
+  return b.duzey === "hata" || b.engel === true;
 }

@@ -245,6 +245,11 @@ export interface Bulgu {
   kuralTuru?: KuralTuru;
   /** Kuralın kaynağı (belge, kod yolu ya da "DOĞRULANMADI" notu). */
   dayanak?: string;
+  /**
+   * Bulgu giderilmeden "geçti" denmez (boş zorunlu alan, kendi içinde çelişki, tutmayan toplam). Düzeyden
+   * ayrıdır: resmî dayanağı olmayan kural "hata" olamaz, ama engel olabilir (konsey 9).
+   */
+  engel?: boolean;
 }
 
 export type KuralTuru = "resmî" | "kurum" | "Akredit önerisi";
