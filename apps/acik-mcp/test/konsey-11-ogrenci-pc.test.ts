@@ -1,0 +1,169 @@
+// Konsey 11: ck_pc_hesapla'da öğrenci düzeyinde PÇ oranı, oran hedefi, araç ağırlığı seçeneği ve küçük grupta gizleme;
+// program_pc_hesapla'da oranın pay ve paydalar toplanarak birleşmesi. Takma adlar ve puanlar uydurmadır.
+
+import { describe, expect, it } from "vitest";
+import { ACIK_ARACLAR, aracCalistir } from "../src/index.ts";
+import { surecImzasi } from "../src/kaynak-dogrula.ts";
+
+const SIMDI = () => new Date("2026-12-28T10:00:00Z");
+const calistir = (ad: string, girdi: unknown) => {
+  const a = ACIK_ARACLAR.find((x) => x.ad === ad);
+  if (!a) throw new Error(ad);
+  return aracCalistir(a, girdi, { simdi: SIMDI });
+};
+
+type Kayit = Record<string, unknown> & {
+  pcSaglanmasi: { pcKod: string; deger: number; esikGecenSayisi?: number; olculenOgrenciSayisi?: number }[];
+};
+
+/** Tek araç, tek ÇK (tam 100), ÇK1 → P1 katkı 3. */
+function ders(dersKodu: string, puanlar: number[], ek: Record<string, unknown> = {}) {
+  return calistir("ck_pc_hesapla", {
+    dersKodu,
+    donem: "2026-2027 Güz",
+    ciktilar: [{ kod: "CK1" }],
+    araclar: [
+      { id: "F", agirlik: 100, sorular: [{ no: "1", tamPuan: 100, eslemeler: [{ ciktiKod: "CK1", agirlik: 1 }] }] },
+    ],
+    puanlar: puanlar.map((puan, i) => ({ ogrenci: `ogr${i + 1}`, aracId: "F", soruNo: "1", puan })),
+    matris: { CK1: { P1: 3 } },
+    ...ek,
+  });
+}
+
+describe("ck_pc_hesapla: öğrenci düzeyinde PÇ oranı", () => {
+  // PÇ puanları 50, 62, 70, 80; eşik 60 → 62, 70, 80 geçer: 3/4.
+  const r = ders("ORN401", [50, 62, 70, 80]);
+  const s = r.veri.sonuc as {
+    pcSaglanmasi: { esikGecenSayisi: number; olculenOgrenciSayisi: number; esikGecenOrani: number }[];
+    notIstatistikleri: { ceyrek1: number | null; ceyrek3: number | null; enKucuk: number | null };
+    gizlilikNotu?: string;
+    aracAgirligiKullan: boolean;
+    programKaydi: Kayit;
+  };
+
+  it("oran 3/4 ve imzalı kayıtta pay/payda", () => {
+    expect(r.hata).toBe(false);
+    expect(s.pcSaglanmasi[0]).toMatchObject({ esikGecenSayisi: 3, olculenOgrenciSayisi: 4, esikGecenOrani: 0.75 });
+    expect(s.programKaydi.pcSaglanmasi[0]).toMatchObject({ esikGecenSayisi: 3, olculenOgrenciSayisi: 4 });
+    expect(s.programKaydi).toMatchObject({ aracAgirligiKullan: false, esik: 60 });
+  });
+
+  it("n=4: çeyrekler ve en küçük gösterilmez", () => {
+    expect(s.notIstatistikleri.ceyrek1).toBeNull();
+    expect(s.notIstatistikleri.ceyrek3).toBeNull();
+    expect(s.notIstatistikleri.enKucuk).toBeNull();
+    expect(s.gizlilikNotu).toBe("Küçük grup: gizlilik için gösterilmedi.");
+  });
+
+  it("yanıtta takma ad ve 'mezun' sözcüğü yok", () => {
+    const metin = JSON.stringify(r.veri);
+    expect(metin).not.toMatch(/ogr[1-4]/u);
+    expect(metin.toLocaleLowerCase("tr")).not.toContain("mezun");
+  });
+
+  it("araç ağırlığı varsayılan kapalı; yöntem sonuçta yazılır", () => {
+    expect(s.aracAgirligiKullan).toBe(false);
+  });
+});
+
+describe("ck_pc_hesapla: araç ağırlığı (psikometri örneği)", () => {
+  // Kısa sınav %30 (tam 10, alınan 10), final %70 (tam 100, alınan 40), ikisi de ÇK1'e eşli.
+  //   false: (10 + 40)/110 = 45,45   true: (30·1 + 70·0,4)/100 = 58,0
+  const girdi = (aracAgirligiKullan?: boolean) => ({
+    dersKodu: "PS101",
+    donem: "2026-2027 Güz",
+    ciktilar: [{ kod: "CK1" }],
+    araclar: [
+      { id: "K", agirlik: 30, sorular: [{ no: "1", tamPuan: 10, eslemeler: [{ ciktiKod: "CK1", agirlik: 1 }] }] },
+      { id: "F", agirlik: 70, sorular: [{ no: "1", tamPuan: 100, eslemeler: [{ ciktiKod: "CK1", agirlik: 1 }] }] },
+    ],
+    puanlar: [
+      { ogrenci: "o1", aracId: "K", soruNo: "1", puan: 10 },
+      { ogrenci: "o1", aracId: "F", soruNo: "1", puan: 40 },
+    ],
+    matris: { CK1: { P1: 2 } },
+    ...(aracAgirligiKullan === undefined ? {} : { aracAgirligiKullan }),
+  });
+  const ck1 = (r: ReturnType<typeof calistir>) =>
+    (r.veri.sonuc as { ckBasarilari: { ortalama: number }[] }).ckBasarilari[0]?.ortalama;
+
+  it("false (varsayılan) 45,5; true 58,0 ve kayıtta yazılır", () => {
+    expect(ck1(calistir("ck_pc_hesapla", girdi()))).toBeCloseTo(500 / 11, 10);
+    expect(ck1(calistir("ck_pc_hesapla", girdi(false)))).toBeCloseTo(500 / 11, 10);
+    const t = calistir("ck_pc_hesapla", girdi(true));
+    expect(ck1(t)).toBeCloseTo(58, 10);
+    expect((t.veri.sonuc as { programKaydi: Kayit }).programKaydi.aracAgirligiKullan).toBe(true);
+  });
+});
+
+describe("ck_pc_hesapla: oran hedefi", () => {
+  it("ortalama 62 ama %45 eşik altı: hedef %70 karşılanmadı", () => {
+    // 9 öğrenci 40, 11 öğrenci 80 → ortalama (360 + 880)/20 = 62; geçen 11/20 = %55 < %70.
+    const r = ders("ORN402", [...Array(9).fill(40), ...Array(11).fill(80)], { oranHedefi: 70 });
+    const c = (r.veri.sonuc as { ckBasarilari: { ortalama: number; oranHedefiKarsilandi: boolean }[] }).ckBasarilari[0];
+    expect(c?.ortalama).toBeCloseTo(62, 10);
+    expect(c?.oranHedefiKarsilandi).toBe(false);
+  });
+});
+
+describe("program_pc_hesapla: oran pay ve paydalar toplanarak", () => {
+  const kayit = (r: ReturnType<typeof calistir>) => (r.veri.sonuc as { programKaydi: Kayit }).programKaydi;
+  // A: 3/4 geçer. B: 6 öğrenciden 1'i geçer (70; diğerleri 30). Program: (3 + 1)/(4 + 6) = 0,4.
+  const a = () => kayit(ders("ORN401", [50, 62, 70, 80]));
+  const b = () => kayit(ders("ORN403", [70, 30, 30, 30, 30, 30]));
+  type P = {
+    esikGecenSayisi: number;
+    olculenOgrenciSayisi: number;
+    esikGecenOrani: number | null;
+    oranDersSayisi: number;
+    oranHedefiKarsilandi?: boolean;
+  };
+
+  it("Σpay/Σpayda; oran hedefi karşılaştırılır", () => {
+    const r = calistir("program_pc_hesapla", { oranHedefi: 50, dersler: [{ kayit: a() }, { kayit: b() }] });
+    expect(r.hata).toBe(false);
+    const s = r.veri.sonuc as { pcSonuclari: P[]; bulgular: { tur: string }[] };
+    // payda 10 (< 10 değil): yuvarlanmaz, 0,4.
+    expect(s.pcSonuclari[0]).toMatchObject({
+      esikGecenSayisi: 4,
+      olculenOgrenciSayisi: 10,
+      esikGecenOrani: 0.4,
+      oranDersSayisi: 2,
+      oranHedefiKarsilandi: false,
+    });
+    expect(s.bulgular.map((x) => x.tur)).toContain("oran_hedef_alti");
+  });
+
+  it("pay değiştirilmiş kayıt reddedilir", () => {
+    const k = a();
+    const p0 = k.pcSaglanmasi[0];
+    const sahte = { ...k, pcSaglanmasi: [{ ...p0, esikGecenSayisi: 4 }] };
+    expect(calistir("program_pc_hesapla", { dersler: [{ kayit: sahte }] }).hata).toBe(true);
+  });
+
+  it("eski biçimli kayıt (pay/paydasız) hâlâ doğrulanır, orana katılmaz", () => {
+    const govde = {
+      dersKodu: "ESK100",
+      donem: "2025-2026 Bahar",
+      ogrenciSayisi: 12,
+      hesapSurumu: "olcme-1.1.0",
+      pcSaglanmasi: [{ pcKod: "P1", deger: 70, katkiToplami: 3, ckSayisi: 1 }],
+    };
+    // Eski imza metni (olcme-1.1.0 dönemindeki biçim): beş alan, PÇ başına dört değer.
+    const metin = JSON.stringify([
+      govde.dersKodu,
+      govde.donem,
+      govde.ogrenciSayisi,
+      govde.hesapSurumu,
+      govde.pcSaglanmasi.map((p) => [p.pcKod, p.deger, p.katkiToplami, p.ckSayisi]),
+    ]);
+    const eski = { ...govde, imza: surecImzasi("akredit-program-kaydi-1", metin) };
+    const r = calistir("program_pc_hesapla", { dersler: [{ kayit: eski }, { kayit: a() }] });
+    expect(r.hata).toBe(false);
+    const p = (r.veri.sonuc as { pcSonuclari: P[] }).pcSonuclari[0];
+    // Yalnız A orana girer: 3/4; payda 4 < 10 → 5 puana yuvarlanır (0,75 zaten katı).
+    expect(p).toMatchObject({ esikGecenSayisi: 3, olculenOgrenciSayisi: 4, oranDersSayisi: 1 });
+    expect(p?.esikGecenOrani).toBe(0.75);
+  });
+});

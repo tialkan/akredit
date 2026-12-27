@@ -3,7 +3,7 @@
 import type { Bulgu, CiktiEslemesi, MatrisDegeri, Ozet } from "@akredit/cekirdek";
 
 /** Hesap yönteminin sürümü. Formül değişirse artırılır; eski sonuçlar eski sürümle yeniden üretilebilir. */
-export const HESAP_SURUMU = "olcme-1.1.0";
+export const HESAP_SURUMU = "olcme-1.2.0";
 
 /** Yalnız araç toplamı bilinen (sorusuz) araçlarda puan satırının taşıdığı soru numarası. */
 export const TOPLAM_SORU_NO = "*";
@@ -20,8 +20,13 @@ export interface HarfAraligi {
 export interface OlcmeSecenekleri {
   /** ÇK başarısı ve öğrenci başarısı için eşik (0-100). Varsayılan 60. */
   esik?: number;
-  /** ÇK başarısında soru katkısını aracın ders notundaki ağırlığıyla çarp. Varsayılan false. */
+  /**
+   * ÇK başarısını araç başına oranların ders notu ağırlığıyla ortalaması olarak hesapla (ders notuyla aynı biçim).
+   * Varsayılan false: ÇK'ya eşli soruların ham puanları toplanır (tam puanı büyük araç baskın olur).
+   */
   aracAgirligiKullan?: boolean;
+  /** Oran hedefi (0-100): eşiği geçen öğrenci yüzdesi en az bu olmalı. Verilmezse karşılaştırma yapılmaz. */
+  oranHedefi?: number;
   /** ÇK × PÇ katkı matrisi. Verilmezse PÇ sağlanması boş döner. */
   matris?: CkPcMatrisi;
   /** Sorusuz araçlar için araç → ÇK eşlemesi (yedek yöntem). */
@@ -51,8 +56,12 @@ export interface CkBasarisi extends DagilimOzeti {
   ckKod: string;
   /** ÇK'yı ölçen soru (ya da sorusuz araç) sayısı. */
   soruSayisi: number;
+  /** Eşiği geçen öğrenci sayısı (oranın payı; paydası `n`). */
+  esikGecenSayisi: number;
   /** Eşiği geçen öğrenci oranı (0-1); ölçülen öğrenci yoksa null. */
   esikGecenOrani: number | null;
+  /** Oran hedefi verildiyse: eşiği geçen oran hedefe ulaştı mı. */
+  oranHedefiKarsilandi?: boolean;
   /** Öğrenci takma adı → başarı (0-100); ölçülmeyen öğrenci null. */
   ogrenciler: Record<string, number | null>;
 }
@@ -63,6 +72,17 @@ export interface PcSaglanmasi {
   deger: number | null;
   katkiToplami: number;
   ckSayisi: number;
+  /**
+   * Öğrenci düzeyinde PÇ: her öğrencinin PÇ puanı = Σ ÇK(ö)·katkı / Σ katkı (ölçüldüğü ÇK'lar üzerinden).
+   * Öğrenci puanları yalnız bellekte hesaplanır; sonuçta yalnız pay ve payda kalır.
+   */
+  olculenOgrenciSayisi: number;
+  /** PÇ puanı eşiği geçen öğrenci sayısı (oranın payı). */
+  esikGecenSayisi: number;
+  /** esikGecenSayisi / olculenOgrenciSayisi; ölçülen öğrenci yoksa null. */
+  esikGecenOrani: number | null;
+  /** Oran hedefi verildiyse: eşiği geçen oran hedefe ulaştı mı. */
+  oranHedefiKarsilandi?: boolean;
 }
 
 export interface NotIstatistikleri extends DagilimOzeti {
@@ -113,6 +133,10 @@ export interface DersOlcmeSonucu {
   donem: string;
   yontem: Yontem;
   esik: number;
+  /** ÇK başarısında araç ağırlığı kullanıldı mı. */
+  aracAgirligiKullan: boolean;
+  /** Oran hedefi (0-100), verildiyse. */
+  oranHedefi?: number;
   /** Değerlendirilen öğrenci sayısı (en az bir araca giren; `girmeyeniSifirSay` ile girmeyenler de). */
   ogrenciSayisi: number;
   /** Hiçbir araca girmeyen (bütün puanları boş) öğrenci sayısı. */

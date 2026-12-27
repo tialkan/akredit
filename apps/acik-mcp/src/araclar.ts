@@ -22,7 +22,7 @@ import {
   YOKAK_KIDR_3_2_1,
   YOKAK_KURUMSAL_3_3,
 } from "@akredit/cerceveler";
-import { type CkPcMatrisi, dersiOlc, HESAP_SURUMU, olcmeGirdiSorunlari } from "@akredit/olcme";
+import { type CkPcMatrisi, dersiOlc, HESAP_SURUMU, kucukGrupGizle, olcmeGirdiSorunlari } from "@akredit/olcme";
 import { z } from "zod";
 import { BOLOGNA_ARACLARI, bolognaDenetleAraci } from "./bologna.ts";
 import { kaynakBicimleAraci } from "./kaynak.ts";
@@ -442,6 +442,17 @@ const ckPcHesapla = arac({
       .boolean()
       .default(false)
       .describe("Hiçbir sınava girmeyen öğrenciyi 0 say. Varsayılan: ayrı sayılır (girmeyenSayisi)."),
+    // Varsayılan kurucu kararına kadar false (konsey 11, kurucu kararı bekliyor); yöntem sonuçta ve kayıtta yazılır.
+    aracAgirligiKullan: z
+      .boolean()
+      .default(false)
+      .describe("ÇK başarısını ders notundaki araç ağırlıklarıyla hesapla. Varsayılan: ham puanlar toplanır."),
+    oranHedefi: z
+      .number()
+      .min(0)
+      .max(100)
+      .optional()
+      .describe("Eşiği geçen öğrenci yüzdesi hedefi (0-100). Verilirse ÇK ve PÇ için karşılandı mı yazılır."),
   }),
   calistir: (g) => {
     const matris: CkPcMatrisi | undefined = g.matris
@@ -464,24 +475,35 @@ const ckPcHesapla = arac({
       throw new AracHatasi(`Not tablosu tutarsız, hesap yapılmadı. Düzeltip yeniden deneyin: ${sorunlar.join(" ")}`);
     let s: ReturnType<typeof dersiOlc>;
     try {
-      s = dersiOlc(veri, { esik: g.esik, girmeyeniSifirSay: g.girmeyeniSifirSay, ...(matris ? { matris } : {}) });
+      s = dersiOlc(veri, {
+        esik: g.esik,
+        girmeyeniSifirSay: g.girmeyeniSifirSay,
+        aracAgirligiKullan: g.aracAgirligiKullan,
+        ...(g.oranHedefi !== undefined ? { oranHedefi: g.oranHedefi } : {}),
+        ...(matris ? { matris } : {}),
+      });
     } catch (e) {
       throw new AracHatasi(e instanceof Error ? e.message : "Hesap yapılamadı. Girdiyi denetleyin.");
     }
-    const { notlar: _notlar, ...notIstatistikleri } = s.notIstatistikleri;
+    // Paylaşılan sonuçta küçük grup gizlenir (n < 5 dağılım, n < 10 oran yuvarlama); imzalı kayıt ham hesaptan.
+    const gs = kucukGrupGizle(s);
+    const { notlar: _notlar, ...notIstatistikleri } = gs.notIstatistikleri;
     return {
       sonuc: {
         dersKodu: s.dersKodu,
         donem: s.donem,
         yontem: s.yontem,
         esik: s.esik,
+        aracAgirligiKullan: s.aracAgirligiKullan,
+        ...(s.oranHedefi !== undefined ? { oranHedefi: s.oranHedefi } : {}),
         // Değerlendirilen öğrenci; hiçbir sınava girmeyenler ayrıca girmeyenSayisi'nda.
         ogrenciSayisi: s.ogrenciSayisi,
         girmeyenSayisi: s.girmeyenSayisi,
         girmeyeniSifirSay: g.girmeyeniSifirSay,
-        ckBasarilari: s.ckBasarilari.map(({ ogrenciler: _o, ...c }) => c),
-        pcSaglanmasi: s.pcSaglanmasi,
+        ckBasarilari: gs.ckBasarilari.map(({ ogrenciler: _o, ...c }) => c),
+        pcSaglanmasi: gs.pcSaglanmasi,
         notIstatistikleri,
+        ...(gs.gizlilikNotu ? { gizlilikNotu: gs.gizlilikNotu } : {}),
         bulgular: s.bulgular,
         hesapSurumu: s.hesapSurumu,
         girdiOzeti: s.girdiOzeti,
@@ -517,6 +539,9 @@ const programPcHesaplaAraci = arac({
       .default("esit")
       .describe("Derslerin ağırlığı: eşit, AKTS ya da dersin o PÇ'ye katkı toplamı"),
     hedef: pcDegeri.optional().describe("Programın PÇ hedef düzeyi (0-100). Verilmezse karşılaştırma yapılmaz."),
+    oranHedefi: pcDegeri
+      .optional()
+      .describe("Eşiği geçen ders-öğrenci kaydı yüzdesi hedefi (0-100). Verilmezse karşılaştırma yapılmaz."),
     programCiktilari: z
       .array(kimlik)
       .max(60)
@@ -531,6 +556,8 @@ const programPcHesaplaAraci = arac({
               donem: z.string().trim().min(1).max(40),
               ogrenciSayisi: z.number().int().min(0).max(100_000),
               hesapSurumu: z.string().min(1).max(40),
+              aracAgirligiKullan: z.boolean().optional(),
+              esik: z.number().min(0).max(100).optional(),
               pcSaglanmasi: z
                 .array(
                   z.object({
@@ -538,6 +565,8 @@ const programPcHesaplaAraci = arac({
                     deger: pcDegeri,
                     katkiToplami: z.number().min(0).max(10_000),
                     ckSayisi: z.number().int().min(0).max(100),
+                    esikGecenSayisi: z.number().int().min(0).max(100_000).optional(),
+                    olculenOgrenciSayisi: z.number().int().min(0).max(100_000).optional(),
                   }),
                 )
                 .min(1)

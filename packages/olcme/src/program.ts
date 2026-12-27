@@ -10,7 +10,9 @@ export interface ProgramDersGirdisi {
   /** "akts" ağırlığında zorunlu. */
   akts?: number;
   ogrenciSayisi: number;
-  pcSaglanmasi: PcSaglanmasi[];
+  /** Öğrenci düzeyi pay ve payda olmayan (beyanlı, eski kayıtlı) derste bu iki alan yoktur. */
+  pcSaglanmasi: (Pick<PcSaglanmasi, "pcKod" | "deger" | "katkiToplami" | "ckSayisi"> &
+    Partial<Pick<PcSaglanmasi, "esikGecenSayisi" | "olculenOgrenciSayisi">>)[];
 }
 
 export interface ProgramPcSonucu {
@@ -19,6 +21,14 @@ export interface ProgramPcSonucu {
   dersSayisi: number;
   /** Katkı veren derslerin öğrenci sayıları toplamı (aynı öğrenci birden çok derste sayılabilir). */
   ogrenciSayisi: number;
+  /** Eşiği geçen ders-öğrenci kaydı sayısı (Σ pay); aynı öğrenci her derste ayrı sayılır. */
+  esikGecenSayisi: number;
+  /** Ölçülen ders-öğrenci kaydı sayısı (Σ payda). */
+  olculenOgrenciSayisi: number;
+  /** Σ pay / Σ payda; pay ve paydası olan ders yoksa null. */
+  esikGecenOrani: number | null;
+  /** Orana katılan ders sayısı (pay ve paydası olan). */
+  oranDersSayisi: number;
   dersler: { dersKodu: string; deger: number; agirlik: number }[];
 }
 
@@ -32,6 +42,9 @@ export function programPcHesapla(
   return pcler.map((pc) => {
     const katkilar: ProgramPcSonucu["dersler"] = [];
     let ogrenciSayisi = 0;
+    let gecen = 0;
+    let olculen = 0;
+    let oranDersSayisi = 0;
     for (const d of sirali) {
       const p = d.pcSaglanmasi.find((x) => x.pcKod === pc);
       if (!p || p.deger === null) continue;
@@ -45,9 +58,25 @@ export function programPcHesapla(
       }
       katkilar.push({ dersKodu: d.dersKodu, deger: p.deger, agirlik });
       ogrenciSayisi += d.ogrenciSayisi;
+      // Oran pay ve paydalar toplanarak birleşir; pay/paydası olmayan ders 0 sayılmaz, dışarıda kalır.
+      if (p.esikGecenSayisi !== undefined && p.olculenOgrenciSayisi !== undefined && p.olculenOgrenciSayisi > 0) {
+        gecen += p.esikGecenSayisi;
+        olculen += p.olculenOgrenciSayisi;
+        oranDersSayisi++;
+      }
     }
     const at = katkilar.reduce((t, x) => t + x.agirlik, 0);
     const deger = at > 0 ? katkilar.reduce((t, x) => t + x.deger * x.agirlik, 0) / at : null;
-    return { pcKod: pc, deger, dersSayisi: katkilar.length, ogrenciSayisi, dersler: katkilar };
+    return {
+      pcKod: pc,
+      deger,
+      dersSayisi: katkilar.length,
+      ogrenciSayisi,
+      esikGecenSayisi: gecen,
+      olculenOgrenciSayisi: olculen,
+      esikGecenOrani: olculen > 0 ? gecen / olculen : null,
+      oranDersSayisi,
+      dersler: katkilar,
+    };
   });
 }

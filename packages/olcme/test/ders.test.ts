@@ -145,9 +145,11 @@ describe("elle hesaplanmış örnek (5 öğrenci, 2 araç, 6 soru, 3 ÇK, 4 PÇ)
 
   it("araç ağırlığıyla ÇK başarısı", () => {
     const a = dersiOlc(ornekVeri(), { aracAgirligiKullan: true });
-    // ÇK1, o2: V payı (8+7)·40 = 600, paydası (10+10)·40 = 800; F payı 8·60 = 480, paydası 10·60 = 600
-    // → 1080/1400 = 77,142857
-    expect(ck(a, "CK1")?.ogrenciler.o2).toBeCloseTo(1080 / 14, 10);
+    // olcme-1.2.0 ile bilerek değişti (konsey 11): eskiden ham puan araç ağırlığıyla çarpılıyordu (1080/1400 = 77,14),
+    // tam puanı büyük araç yine baskındı. Şimdi araç başına oran, ders notu ağırlığıyla ortalanır:
+    // ÇK1, o2: V oranı (8 + 0,5·14)/(10 + 0,5·20) = 15/20 = 0,75; F oranı 8/10 = 0,8
+    // → (40·0,75 + 60·0,8)/100 = (30 + 48)/100 = 78
+    expect(ck(a, "CK1")?.ogrenciler.o2).toBeCloseTo(78, 10);
     // o5 yalnız F'ye girdi: ağırlık sadeleşir → 60
     expect(ck(a, "CK1")?.ogrenciler.o5).toBeCloseTo(60, 10);
     expect(a.pcSaglanmasi).toEqual([]);
@@ -476,6 +478,7 @@ describe("sınava girmeyen öğrenci, eşik toleransı, eksik soru satırı (olc
   });
 
   it("hesap sürümü artırıldı", () => {
-    expect(HESAP_SURUMU).toBe("olcme-1.1.0");
+    // olcme-1.2.0 (konsey 11): araç ağırlıklı ÇK formülü değişti; 1.1.0 değişikliğinin üstüne gelir.
+    expect(HESAP_SURUMU).toBe("olcme-1.2.0");
   });
 });

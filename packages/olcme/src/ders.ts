@@ -100,6 +100,7 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
   const aracAgirligiKullan = secenekler.aracAgirligiKullan ?? false;
   const gecmeNotu = secenekler.gecmeNotu ?? 60;
   const girmeyeniSifirSay = secenekler.girmeyeniSifirSay ?? false;
+  const oranHedefi = secenekler.oranHedefi;
   const harfTablosu = [...(secenekler.harfTablosu ?? ORNEK_HARF_TABLOSU)].sort((a, b) => b.alt - a.alt);
   const harfTablosuAdi = secenekler.harfTablosu ? "kurum" : "örnek";
   const sinirlar = [...(secenekler.histogramSinirlari ?? VARSAYILAN_HISTOGRAM)].sort((a, b) => a - b);
@@ -117,6 +118,8 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
       aracEslemeleri,
       aracTamPuani: secenekler.aracTamPuani ?? null,
       girmeyeniSifirSay,
+      // Yalnız verildiyse özete girer: oran hedefsiz eski girdilerin özeti değişmez.
+      ...(oranHedefi !== undefined ? { oranHedefi } : {}),
     },
   });
 
@@ -185,20 +188,31 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
       for (const q of a.sorular) if (q.tamPuan > 0 && q.eslemeler.some((e) => e.ciktiKod === ck)) soruSayisi++;
     const ogr: Record<string, number | null> = {};
     for (const o of ogrenciler) {
+      // Ham: Σ puan·w / Σ tam·w (bütün araçlar birlikte).
+      // Araç ağırlıklı (olcme-1.2.0): Σ_a ağırlık(a)·(pay_a/payda_a) / Σ_a ağırlık(a), ders notuyla aynı biçim.
       let pay = 0;
       let payda = 0;
+      let agirlikli = 0;
+      let agirlikTop = 0;
       for (const a of araclar) {
         if (!girdiMi(o, a)) continue;
-        const k = aracAgirligiKullan ? a.agirlik : 1;
+        let payA = 0;
+        let paydaA = 0;
         for (const q of a.sorular) {
           if (!(q.tamPuan > 0)) continue;
           const w = q.eslemeler.find((e) => e.ciktiKod === ck)?.agirlik ?? 0;
           if (w === 0) continue;
-          pay += puaniAl(o, a, q) * w * k;
-          payda += q.tamPuan * w * k;
+          payA += puaniAl(o, a, q) * w;
+          paydaA += q.tamPuan * w;
         }
+        if (paydaA <= 0) continue;
+        pay += payA;
+        payda += paydaA;
+        agirlikli += a.agirlik * (payA / paydaA);
+        agirlikTop += a.agirlik;
       }
-      ogr[o] = payda > 0 ? (100 * pay) / payda : null;
+      if (aracAgirligiKullan) ogr[o] = agirlikTop > 0 ? (100 * agirlikli) / agirlikTop : null;
+      else ogr[o] = payda > 0 ? (100 * pay) / payda : null;
     }
     const degerler = ogrenciler.map((o) => ogr[o]).filter((x): x is number => x !== null);
     const ort = ortalama(degerler);
@@ -206,6 +220,11 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
     else if (soruSayisi === 1) bulgu("bilgi", "ck-tek-soru", ck, "Bu çıktı yalnız bir soruyla ölçülüyor.");
     if (ort !== null && !esikGecti(ort, esik))
       bulgu("uyari", "ck-esik-alti", ck, `Çıktının ortalama başarısı eşiğin (${esik}) altında.`);
+    const gecen = degerler.filter((x) => esikGecti(x, esik)).length;
+    const oran = degerler.length === 0 ? null : gecen / degerler.length;
+    const oranKarsilandi = oranHedefi !== undefined && oran !== null ? esikGecti(100 * oran, oranHedefi) : undefined;
+    if (oranKarsilandi === false)
+      bulgu("uyari", "ck-oran-hedefi-alti", ck, `Eşiği geçen öğrenci oranı hedefin (%${oranHedefi}) altında.`);
     return {
       ckKod: ck,
       soruSayisi,
@@ -213,14 +232,15 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
       ortalama: ort,
       ortanca: ortanca(degerler),
       standartSapma: standartSapma(degerler),
-      esikGecenOrani:
-        degerler.length === 0 ? null : degerler.filter((x) => esikGecti(x, esik)).length / degerler.length,
+      esikGecenSayisi: gecen,
+      esikGecenOrani: oran,
+      ...(oranKarsilandi !== undefined ? { oranHedefiKarsilandi: oranKarsilandi } : {}),
       ogrenciler: ogr,
     };
   });
 
   // --- PÇ sağlanması (ders içi) ---
-  const pcSaglanmasi = pcHesapla(secenekler.matris, ckBasarilari, bulgu);
+  const pcSaglanmasi = pcHesapla(secenekler.matris, ckBasarilari, ogrenciler, esik, oranHedefi, bulgu);
 
   // --- Not istatistikleri ---
   const notlar: Record<string, number> = {};
@@ -361,6 +381,8 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
     donem: veri.donem,
     yontem,
     esik,
+    aracAgirligiKullan,
+    ...(oranHedefi !== undefined ? { oranHedefi } : {}),
     ogrenciSayisi: degerlendirilen.length,
     girmeyenSayisi: girmeyenler.length,
     ckBasarilari,
@@ -374,10 +396,17 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
   };
 }
 
-/** Ders içi PÇ: Σ ort(ÇK)·katkı / Σ katkı; yalnız puanlı hücreler ve ölçülmüş ÇK'lar. */
+/**
+ * Ders içi PÇ: değer Σ ort(ÇK)·katkı / Σ katkı; yalnız puanlı hücreler ve ölçülmüş ÇK'lar.
+ * Öğrenci düzeyi: PÇ(ö) = Σ ÇK(ö)·katkı / Σ katkı (öğrencinin ölçüldüğü ÇK'lar); eşiği geçen sayı ve oran.
+ * Öğrenci PÇ puanları yalnız bu işlevin içinde kalır.
+ */
 function pcHesapla(
   matris: CkPcMatrisi | undefined,
   ck: CkBasarisi[],
+  ogrenciler: readonly string[],
+  esik: number,
+  oranHedefi: number | undefined,
   bulgu: (d: Bulgu["duzey"], k: string, konu: string | undefined, a: string) => void,
 ): PcSaglanmasi[] {
   if (!matris) return [];
@@ -386,15 +415,45 @@ function pcHesapla(
     let pay = 0;
     let katkiToplami = 0;
     let ckSayisi = 0;
+    const katkili: { c: CkBasarisi; katki: number }[] = [];
     for (const c of ck) {
       const hucre = matris[c.ckKod]?.[pc];
       if (hucre?.tur !== "puan" || c.ortalama === null) continue;
       pay += c.ortalama * hucre.puan;
       katkiToplami += hucre.puan;
       ckSayisi++;
+      katkili.push({ c, katki: hucre.puan });
     }
+    let olculen = 0;
+    let gecen = 0;
+    for (const o of ogrenciler) {
+      let p = 0;
+      let k = 0;
+      for (const { c, katki } of katkili) {
+        const v = c.ogrenciler[o];
+        if (v === null || v === undefined) continue;
+        p += v * katki;
+        k += katki;
+      }
+      if (k <= 0) continue;
+      olculen++;
+      if (esikGecti(p / k, esik)) gecen++;
+    }
+    const oran = olculen > 0 ? gecen / olculen : null;
+    const oranKarsilandi = oranHedefi !== undefined && oran !== null ? esikGecti(100 * oran, oranHedefi) : undefined;
     if (ckSayisi === 0)
       bulgu("bilgi", "pc-katkisiz", pc, "Bu program çıktısına katkı veren ölçülmüş ders çıktısı yok.");
-    return { pcKod: pc, deger: ckSayisi > 0 ? pay / katkiToplami : null, katkiToplami, ckSayisi };
+    if (oranKarsilandi === false)
+      bulgu("uyari", "pc-oran-hedefi-alti", pc, `Eşiği geçen öğrenci oranı hedefin (%${oranHedefi}) altında.`);
+    return {
+      pcKod: pc,
+      deger: ckSayisi > 0 ? pay / katkiToplami : null,
+      katkiToplami,
+      ckSayisi,
+      olculenOgrenciSayisi: olculen,
+      esikGecenSayisi: gecen,
+      esikGecenOrani: oran,
+      ...(oranKarsilandi !== undefined ? { oranHedefiKarsilandi: oranKarsilandi } : {}),
+    };
   });
 }

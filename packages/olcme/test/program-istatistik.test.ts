@@ -65,7 +65,18 @@ describe("program PÇ sağlanması", () => {
     // dersler ders koduna göre sıralı
     expect(pc1?.dersler.map((d) => d.dersKodu)).toEqual(["A100", "B200"]);
     // PÇ2'ye hiçbir dersten değer gelmiyor
-    expect(pc2).toEqual({ pcKod: "PC2", deger: null, dersSayisi: 0, ogrenciSayisi: 0, dersler: [] });
+    // Konsey 11 ile bilerek genişledi: program sonucu eşiği geçen oranın pay ve paydasını da taşır.
+    expect(pc2).toEqual({
+      pcKod: "PC2",
+      deger: null,
+      dersSayisi: 0,
+      ogrenciSayisi: 0,
+      esikGecenSayisi: 0,
+      olculenOgrenciSayisi: 0,
+      esikGecenOrani: null,
+      oranDersSayisi: 0,
+      dersler: [],
+    });
   });
 
   it("AKTS ağırlığı: (80·6 + 60·4)/10 = 72", () => {

@@ -9,7 +9,7 @@
 // Ağırlıklı ortalama @akredit/olcme programPcHesapla'dır (docs/olcme-yontemi.md). Bu dosya hesap yapmaz; doğrular,
 // birleştirir ve bulguları (hedef altı, ölçülmeyen, tek derste ölçülen PÇ) sayar.
 
-import { esikGecti, type PcSaglanmasi, programPcHesapla } from "@akredit/olcme";
+import { esikGecti, oranYuvarla5, type PcSaglanmasi, programPcHesapla, YUVARLAMA_ESIGI } from "@akredit/olcme";
 import { surecImzasi, surecImzasiDogru } from "./kaynak-dogrula.ts";
 import { AracHatasi } from "./temel.ts";
 
@@ -21,18 +21,45 @@ export interface ProgramKaydi {
   donem: string;
   ogrenciSayisi: number;
   hesapSurumu: string;
-  pcSaglanmasi: { pcKod: string; deger: number; katkiToplami: number; ckSayisi: number }[];
+  /** ÇK hesabında araç ağırlığı kullanıldı mı (konsey 11). Eski kayıtlarda yok. */
+  aracAgirligiKullan?: boolean | undefined;
+  /** Öğrenci başarı eşiği (0-100); oranın anlamı buna bağlı. Eski kayıtlarda yok. */
+  esik?: number | undefined;
+  pcSaglanmasi: {
+    pcKod: string;
+    deger: number;
+    katkiToplami: number;
+    ckSayisi: number;
+    /** Eşiği geçen öğrenci sayısı (oranın payı). Eski kayıtlarda yok. */
+    esikGecenSayisi?: number | undefined;
+    /** Ölçülen öğrenci sayısı (oranın paydası). Eski kayıtlarda yok. */
+    olculenOgrenciSayisi?: number | undefined;
+  }[];
   imza: string;
 }
 
-/** İmzalanan metin: alanlar sabit sırada; sayılar JSON'un kendi yazımıyla (gidiş-dönüşte değişmez). */
+/**
+ * İmzalanan metin: alanlar sabit sırada; sayılar JSON'un kendi yazımıyla (gidiş-dönüşte değişmez).
+ * Konsey 11 alanları yalnız varsa eklenir: önceki biçimde verilmiş kayıtlar doğrulanmaya devam eder, yeni kayıttan
+ * bu alanları silmek ise imza metnini değiştirir ve imza geçmez.
+ */
 function imzaMetni(k: Omit<ProgramKaydi, "imza">): string {
+  const yeni = k.aracAgirligiKullan !== undefined || k.esik !== undefined;
   return JSON.stringify([
     k.dersKodu,
     k.donem,
     k.ogrenciSayisi,
     k.hesapSurumu,
-    k.pcSaglanmasi.map((p) => [p.pcKod, p.deger, p.katkiToplami, p.ckSayisi]),
+    k.pcSaglanmasi.map((p) => [
+      p.pcKod,
+      p.deger,
+      p.katkiToplami,
+      p.ckSayisi,
+      ...(p.esikGecenSayisi !== undefined || p.olculenOgrenciSayisi !== undefined
+        ? [p.esikGecenSayisi ?? null, p.olculenOgrenciSayisi ?? null]
+        : []),
+    ]),
+    ...(yeni ? [k.aracAgirligiKullan ?? null, k.esik ?? null] : []),
   ]);
 }
 
@@ -42,6 +69,8 @@ export function programKaydiUret(s: {
   donem: string;
   ogrenciSayisi: number;
   hesapSurumu: string;
+  aracAgirligiKullan: boolean;
+  esik: number;
   pcSaglanmasi: readonly PcSaglanmasi[];
 }): ProgramKaydi | null {
   const pc = s.pcSaglanmasi
@@ -53,6 +82,8 @@ export function programKaydiUret(s: {
       deger: Math.round(p.deger * 100) / 100,
       katkiToplami: p.katkiToplami,
       ckSayisi: p.ckSayisi,
+      esikGecenSayisi: p.esikGecenSayisi,
+      olculenOgrenciSayisi: p.olculenOgrenciSayisi,
     }));
   if (!pc.length) return null;
   const govde = {
@@ -60,6 +91,8 @@ export function programKaydiUret(s: {
     donem: s.donem,
     ogrenciSayisi: s.ogrenciSayisi,
     hesapSurumu: s.hesapSurumu,
+    aracAgirligiKullan: s.aracAgirligiKullan,
+    esik: s.esik,
     pcSaglanmasi: pc,
   };
   return { ...govde, imza: surecImzasi(ALAN, imzaMetni(govde)) };
@@ -108,6 +141,8 @@ export interface ProgramPcGirdisi {
   program?: string | undefined;
   agirlik: Agirlik;
   hedef?: number | undefined;
+  /** Oran hedefi (0-100): eşiği geçen ders-öğrenci kaydı yüzdesi en az bu olmalı. */
+  oranHedefi?: number | undefined;
   programCiktilari?: string[] | undefined;
   dersler: ProgramDersi[];
 }
@@ -142,7 +177,7 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
     }
     if (g.agirlik === "akts" && !(d.akts !== undefined && d.akts > 0))
       sorunlar.push(`${ad}: AKTS yok. AKTS'yi yazın ya da eşit ağırlık seçin.`);
-    const pc: PcSaglanmasi[] =
+    const pc: ProgramKaydi["pcSaglanmasi"] =
       "kayit" in d
         ? d.kayit.pcSaglanmasi.map((p) => ({ ...p }))
         : Object.entries(d.beyan.pcDegerleri).map(([pcKod, deger]) => ({ pcKod, deger, katkiToplami: 0, ckSayisi: 0 }));
@@ -152,9 +187,15 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
       donem: kaynak.donem,
       dayanak: "kayit" in d ? ("hesap" as const) : ("beyan" as const),
       hesapSurumu: "kayit" in d ? d.kayit.hesapSurumu : undefined,
+      esik: "kayit" in d ? d.kayit.esik : undefined,
       ogrenciSayisi: kaynak.ogrenciSayisi,
       ...(d.akts !== undefined ? { akts: d.akts } : {}),
-      pcSaglanmasi: pc,
+      pcSaglanmasi: pc.map(({ esikGecenSayisi, olculenOgrenciSayisi, ...p }) => ({
+        ...p,
+        ...(esikGecenSayisi !== undefined && olculenOgrenciSayisi !== undefined
+          ? { esikGecenSayisi, olculenOgrenciSayisi }
+          : {}),
+      })),
     };
   });
   if (sorunlar.length)
@@ -166,11 +207,21 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
 
   const pcSonuclari = hesap.map((p) => {
     const deger = p.deger === null ? null : yuvarla(p.deger);
+    const oran = p.esikGecenOrani;
     return {
       pcKod: p.pcKod,
       deger,
       dersSayisi: p.dersSayisi,
       ogrenciSayisi: p.ogrenciSayisi,
+      // Oran: Σ eşiği geçen / Σ ölçülen ders-öğrenci kaydı (aynı öğrenci her derste ayrı sayılır). Payda 10'dan
+      // azsa gösterimde 5 puana yuvarlanır; hedef karşılaştırması yuvarlanmamış oranla yapılır.
+      esikGecenSayisi: p.esikGecenSayisi,
+      olculenOgrenciSayisi: p.olculenOgrenciSayisi,
+      esikGecenOrani: oran !== null && p.olculenOgrenciSayisi < YUVARLAMA_ESIGI ? oranYuvarla5(oran) : oran,
+      oranDersSayisi: p.oranDersSayisi,
+      ...(g.oranHedefi !== undefined && oran !== null
+        ? { oranHedefiKarsilandi: esikGecti(100 * oran, g.oranHedefi) }
+        : {}),
       // Karşılaştırma yuvarlanmamış değerle ve yalnız kayan nokta toleransıyla (esikGecti): 64,96 hedef 65'i karşılamaz.
       ...(g.hedef !== undefined && p.deger !== null ? { hedefKarsilandi: esikGecti(p.deger, g.hedef) } : {}),
       dersler: p.dersler.map((x) => {
@@ -197,6 +248,18 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
         tur: "hedef_alti",
         pcKod: p.pcKod,
         aciklama: `${p.pcKod}: ${p.deger}, hedefin (${g.hedef}) altında.`,
+      });
+    if (p.oranHedefiKarsilandi === false)
+      bulgular.push({
+        tur: "oran_hedef_alti",
+        pcKod: p.pcKod,
+        aciklama: `${p.pcKod}: eşiği geçen oran hedefin (%${g.oranHedefi}) altında.`,
+      });
+    if (g.oranHedefi !== undefined && p.deger !== null && p.oranDersSayisi < p.dersSayisi)
+      bulgular.push({
+        tur: "oran_eksik",
+        pcKod: p.pcKod,
+        aciklama: `${p.pcKod}: ${p.dersSayisi - p.oranDersSayisi} dersin öğrenci düzeyi sonucu yok; oran yalnız ${p.oranDersSayisi} dersten.`,
       });
     if (p.dersSayisi === 1)
       bulgular.push({
@@ -230,6 +293,12 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
       tur: "beyan",
       aciklama: `${beyanli.length} dersin sonucu beyandır (Akredit hesaplamadı): ${beyanli.map((s) => s.gorunenKod).join(", ")}.`,
     });
+  const esikler = [...new Set(satirlar.map((s) => s.esik).filter((e) => e !== undefined))];
+  if (esikler.length > 1)
+    bulgular.push({
+      tur: "esik_farkli",
+      aciklama: `Dersler farklı başarı eşikleriyle hesaplanmış (${esikler.join(", ")}); birleşik oran bu eşiklere göredir.`,
+    });
   const surumler = [...new Set(satirlar.map((s) => s.hesapSurumu).filter(Boolean))];
   if (surumler.length > 1)
     bulgular.push({ tur: "surum", aciklama: `Dersler farklı hesap sürümleriyle hesaplanmış: ${surumler.join(", ")}.` });
@@ -238,6 +307,7 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
     ...(g.program ? { program: g.program } : {}),
     agirlik: g.agirlik,
     ...(g.hedef !== undefined ? { hedef: g.hedef } : {}),
+    ...(g.oranHedefi !== undefined ? { oranHedefi: g.oranHedefi } : {}),
     kapsam: {
       dersSayisi: satirlar.length,
       hesapliDers: satirlar.length - beyanli.length,

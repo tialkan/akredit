@@ -1,4 +1,4 @@
-# Ölçme yöntemi (`@akredit/olcme`, hesap sürümü `olcme-1.1.0`)
+# Ölçme yöntemi (`@akredit/olcme`, hesap sürümü `olcme-1.2.0`)
 
 Bu belge ölçme motorunun hesapladığı her sayının formülünü, parametrelerini ve yorumlama sınırlarını verir. Raporlardaki ÇK/PÇ sayıları yalnız bu hesaplardan gelir; yapay zekâ sayı üretmez.
 
@@ -12,7 +12,7 @@ Bu belge ölçme motorunun hesapladığı her sayının formülünü, parametrel
 
 **ÇK başarısı (öğrenci).**
 `başarı(ö, ÇK) = 100 · Σ puan(ö, s)·w(s, ÇK)·k(a) / Σ tamPuan(s)·w(s, ÇK)·k(a)`
-Toplam, öğrencinin girdiği araçlardaki (en az bir sayısal puan) ve tam puanı > 0 olan sorular üzerindendir. `k(a)` = aracın ders notundaki ağırlığı (`aracAgirligiKullan: true`) ya da 1 (varsayılan). Girmediği araçların soruları paydaya katılmaz. Girdiği araçta puan satırı olmayan soru 0 sayılır. Paydası 0 olan öğrenci o ÇK'da ölçülmemiştir (`null`).
+Toplam, öğrencinin girdiği araçlardaki (en az bir sayısal puan) ve tam puanı > 0 olan sorular üzerindendir. Varsayılan (`aracAgirligiKullan: false`) budur: ÇK'ya eşli soruların ham puanları toplanır, tam puanı büyük araç baskın olur. `aracAgirligiKullan: true` ile (olcme-1.2.0) araç başına oran ders notundaki ağırlıkla ortalanır: `başarı = 100 · Σ_a ağırlık(a)·(pay_a/payda_a) / Σ_a ağırlık(a)`, yalnız ÇK'yı ölçen ve öğrencinin girdiği araçlar. Elle örnek: kısa sınav %30 (tam 10, alınan 10), final %70 (tam 100, alınan 40): ham 50/110 = 45,5; araç ağırlıklı 0,3·1 + 0,7·0,4 = 58,0. Herkese açık MCP'de `ck_pc_hesapla` parametresidir, varsayılanı kurucu kararına kadar false; kullanılan yöntem sonuçta ve imzalı kayıtta yazar. Girmediği araçların soruları paydaya katılmaz. Girdiği araçta puan satırı olmayan soru 0 sayılır. Paydası 0 olan öğrenci o ÇK'da ölçülmemiştir (`null`).
 
 **ÇK başarısı (ders).** Ölçülen öğrenciler üzerinden ortalama, ortanca, örneklem standart sapması (n − 1; n < 2 için `null`) ve eşiği (varsayılan 60) geçen öğrenci oranı.
 
@@ -20,7 +20,11 @@ Toplam, öğrencinin girdiği araçlardaki (en az bir sayısal puan) ve tam puan
 
 **Ders içi PÇ.** `PÇ = Σ_ÇK ort(ÇK)·katkı(ÇK, PÇ) / Σ_ÇK katkı(ÇK, PÇ)`, yalnız 1-5 puanlı hücreler ve ölçülmüş ÇK'lar. `iliskisiz` ve `yetersiz_kanit` hücreleri katılmaz.
 
-**Program PÇ.** `Σ_ders PÇ_ders·a / Σ a`; `a` = 1 (eşit), AKTS ya da dersin o PÇ'ye katkı toplamı. Sonuç katkı veren dersleri, ağırlıklarını, ders ve öğrenci sayısını taşır. Herkese açık MCP'de `program_pc_hesapla` aracıdır (0.9.0): ders sonuçları `ck_pc_hesapla`'nın imzalı `programKaydi`'sinden gelir (asistan sayıyı değiştiremez; imza bozulur), eski dönem sonuçları her sayısı kanıt metninde geçen "beyan" olarak girer ve sonuçta öyle işaretlenir. Kayıttaki ders değeri iki ondalığa yuvarlanıp imzalanır (kopyalanan kayıt bozulmasın, 0.9.1); program değeri bir ondalıkla gösterilir, hedef karşılaştırması yuvarlanmamış değerle yapılır. Tarayıcı içi araçlarda (`/deneyin`) aynı hesap, aynı oturumda hesaplanan derslerle yapılır (sunucu imzası yok, veri tarayıcıdan çıkmaz).
+**Öğrenci düzeyinde PÇ ve eşiği geçen oran.** Her öğrenci için `PÇ(ö) = Σ_ÇK başarı(ö, ÇK)·katkı / Σ katkı` (öğrencinin ölçüldüğü ÇK'lar). Sonuçta yalnız pay (`esikGecenSayisi`: eşiği geçen), payda (`olculenOgrenciSayisi`) ve oran (`esikGecenOrani`) kalır; öğrenci puanları bellekte hesaplanır, kayda girmez. `oranHedefi` (0-100) verilirse ÇK ve PÇ için `oranHedefiKarsilandi` yazılır: ortalaması eşiği geçen ama öğrencilerinin önemli kısmı eşik altında kalan çıktı böyle görünür. Hedef iki parçalıdır: değer eşiği (`esik`) ve oran hedefi (`oranHedefi`).
+
+**Küçük grupta gizleme.** Paylaşılan sonuçta (`kucukGrupGizle`, `ck_pc_hesapla`): n < 5 ise en küçük, en büyük ve çeyrekler `null`, "Küçük grup: gizlilik için gösterilmedi." notu; n < 10 ise oranlar 5 puana yuvarlanır. Hedef karşılaştırmaları yuvarlanmamış değerle yapılır. İmzalı kayıt ham pay ve paydayı taşır (program birleştirmesi için gerekir); bu bir sınırdır.
+
+**Program PÇ.** `Σ_ders PÇ_ders·a / Σ a`; `a` = 1 (eşit), AKTS ya da dersin o PÇ'ye katkı toplamı. Sonuç katkı veren dersleri, ağırlıklarını, ders ve öğrenci sayısını taşır. Herkese açık MCP'de `program_pc_hesapla` aracıdır (0.9.0): ders sonuçları `ck_pc_hesapla`'nın imzalı `programKaydi`'sinden gelir (asistan sayıyı değiştiremez; imza bozulur), eski dönem sonuçları her sayısı kanıt metninde geçen "beyan" olarak girer ve sonuçta öyle işaretlenir. Kayıttaki ders değeri iki ondalığa yuvarlanıp imzalanır (kopyalanan kayıt bozulmasın, 0.9.1); program değeri bir ondalıkla gösterilir, hedef karşılaştırması yuvarlanmamış değerle yapılır. Program oranı pay ve paydalar toplanarak birleşir: `Σ eşiği geçen / Σ ölçülen ders-öğrenci kaydı` (aynı öğrenci her derste ayrı sayılır; sonuç mezun düzeyi değil, ders-öğrenci kaydı tabanlıdır). Pay ve paydası olmayan (beyanlı ya da eski) ders orana katılmaz, `oranDersSayisi` kaç dersin katıldığını söyler. Program `oranHedefi` ayrı bir parametredir. Tarayıcı içi araçlarda (`/deneyin`) aynı hesap, aynı oturumda hesaplanan derslerle yapılır (sunucu imzası yok, veri tarayıcıdan çıkmaz).
 
 **Girmeyen öğrenci.** Hiçbir araçta sayısal puanı olmayan öğrenci `girmeyenSayisi` ile ayrı sayılır; not dağılımına, harf dağılımına, örnek kâğıtlara ve `ogrenciSayisi`'na (değerlendirilen öğrenci) girmez. ÇK'da zaten ölçülmemiştir (`null`), ÇK `n`'ini değiştirmez. Devamsızı 0 saymak isteyen kurum `girmeyeniSifirSay: true` verir; o zaman bu öğrenciler notu 0 olarak dağılıma ve `ogrenciSayisi`'na girer. Herkese açık MCP'de `ck_pc_hesapla` iki sayıyı da döndürür ve `girmeyeniSifirSay` seçeneğini alır; `/deneyin` sonucu ve CSV'si girmeyen sayısını ayrıca yazar.
 
@@ -76,9 +80,10 @@ Testlerdeki 5 öğrenci, 2 araç, 6 soru, 3 ÇK, 4 PÇ'lik örnek ve adımları:
 
 ## Sürüm geçmişi
 
+- `olcme-1.2.0`: araç ağırlıklı ÇK formülü araç başına oranların ağırlıklı ortalaması oldu (önceden ham puan ağırlıkla çarpılıyordu); öğrenci düzeyinde PÇ oranı, oran hedefi, küçük grupta gizleme. Varsayılan (ham) hesap değişmedi.
 - `olcme-1.1.0`: girmeyen öğrenci ayrı sayılır (`girmeyenSayisi`, `girmeyeniSifirSay`), eşik karşılaştırmasına 1e-9 tolerans, `soru-puan-eksik` uyarısı.
 - `olcme-1.0.0`: ilk sürüm.
 
 ## Kurumların farklı yöntemleri için parametreler
 
-`esik`, `aracAgirligiKullan`, `gecmeNotu`, `girmeyeniSifirSay`, `harfTablosu`, `histogramSinirlari`, `aracEslemeleri`, `aracTamPuani`, program için `agirlik` (`esit` | `akts` | `katki`). Kurum yöntemi bunlarla anlatılamıyorsa yeni parametre ve yeni `hesapSurumu` gerekir.
+`esik`, `aracAgirligiKullan`, `oranHedefi`, `gecmeNotu`, `girmeyeniSifirSay`, `harfTablosu`, `histogramSinirlari`, `aracEslemeleri`, `aracTamPuani`, program için `agirlik` (`esit` | `akts` | `katki`). Kurum yöntemi bunlarla anlatılamıyorsa yeni parametre ve yeni `hesapSurumu` gerekir.
