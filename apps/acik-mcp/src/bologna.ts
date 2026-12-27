@@ -11,11 +11,13 @@
 
 import { dersSayfasiCoz, programCiktilari, tablolar } from "@akredit/baglayicilar/bologna-ayristir";
 import {
+  BOLOGNA_ESIKLERI,
   type BolognaDersSayfasi,
   type BolognaVerisi,
   type Bulgu,
   bolognaDenetle,
   type DenetlenecekTaslak,
+  kurumAraligi,
   taslakDenetle,
 } from "@akredit/cekirdek";
 import { DOGRULANMADI as DOGRULANMADI_ISARETI } from "@akredit/cerceveler";
@@ -613,14 +615,18 @@ export function bolognaHesabi(ders: DersTemeliT, alanlar: TaslakAlanlariT) {
     ders.akts === undefined
       ? null
       : ders.bolen
-        ? [ders.akts * ders.bolen, ders.akts * ders.bolen]
-        : [ders.akts * 25, ders.akts * 30];
-  const hedef = hedefAraligi ? hedefAraligi[1] : null;
+        ? kurumAraligi(ders.akts, ders.bolen)
+        : [ders.akts * BOLOGNA_ESIKLERI.aktsSaat[0], ders.akts * BOLOGNA_ESIKLERI.aktsSaat[1]];
+  const hedef = hedefAraligi
+    ? ders.bolen && ders.akts !== undefined
+      ? ders.akts * ders.bolen
+      : hedefAraligi[1]
+    : null;
   const hedefMetni = !hedefAraligi
     ? ""
     : ders.bolen
-      ? `${ders.akts} x ${ders.bolen} (kurum değeri) = ${hedefAraligi[0]}`
-      : `${ders.akts} AKTS için ${hedefAraligi[0]}-${hedefAraligi[1]} (AKTS başına 25-30)`;
+      ? `${ders.akts} x ${ders.bolen} (kurum değeri) = ${hedef} (kabul ${hedefAraligi[0]}-${hedefAraligi[1]})`
+      : `${ders.akts} AKTS için ${hedefAraligi[0]}-${hedefAraligi[1]} (AKTS başına ${BOLOGNA_ESIKLERI.aktsSaat[0]}-${BOLOGNA_ESIKLERI.aktsSaat[1]})`;
   const isyuku = alanlar.isyuku
     ? (() => {
         const satirlar = alanlar.isyuku.map((x) => ({
@@ -877,7 +883,11 @@ const bolognaDenetimi = (
   { ders, programCiktilari, matrisSatiri, aktsSaat: aralik, kurumBoleni }: z.infer<typeof BolognaDenetleGirdisi>,
   b: AracBaglami,
 ) => {
-  const aktsSaat: [number, number] | undefined = kurumBoleni ? [kurumBoleni, kurumBoleni] : aralik;
+  // Kurum değeri ±%10 toleransla denetlenir; taslak denetimiyle aynı eşik (konsey 9).
+  const tolerans = BOLOGNA_ESIKLERI.kurumToleransi;
+  const aktsSaat: [number, number] | undefined = kurumBoleni
+    ? [kurumBoleni * (1 - tolerans), kurumBoleni * (1 + tolerans)]
+    : aralik;
   const { amac: _a, icerik: _i, yontem: _y, notlar: _n, kaynakSayisi: _k, kaynaklar: _kk, ...sayfaAlanlari } = ders;
   const sayfa: BolognaDersSayfasi & { kod: string } = {
     ...sayfaAlanlari,
@@ -915,7 +925,7 @@ const bolognaDenetimi = (
       dayanak:
         x.kural === "akts-isyuku"
           ? kurumBoleni
-            ? "Kurumun verdiği AKTS başına saat değeri."
+            ? "Kurumun verdiği AKTS başına saat değeri; ±%10 sapma kabul edilir (Akredit önerisi)."
             : "AKTS başına 25-30 saat yaygın uygulamadır; resmî metinle DOĞRULANMADI."
           : "Akredit iç kuralı (packages/cekirdek/src/bologna/denetim.ts); resmî dayanağı DOĞRULANMADI.",
     }),

@@ -127,12 +127,14 @@ describe("Bologna rehberi ile kod", () => {
           onHazirlik: "x",
           dokuman: "x",
         })),
-      } as DenetlenecekTaslak).filter((b) => b.kural === "Ders akışı" && b.duzey === "hata");
+      } as DenetlenecekTaslak).filter((b) => b.kural === "Ders akışı" && /hafta var|hafta konusu/u.test(b.aciklama));
+    // Konsey 9: hafta sayısı ve konu uzunluğu Akredit önerisidir; bulgu hata değil uyarı (bilerek değişti).
     expect(hafta(enAzHafta - 1).length).toBeGreaterThan(0);
     expect(hafta(enAzHafta)).toEqual([]);
     expect(hafta(enCokHafta)).toEqual([]);
     expect(hafta(enCokHafta + 1).length).toBeGreaterThan(0);
     expect(hafta(enAzHafta, enAzKelime - 1).length).toBeGreaterThan(0);
+    expect(hafta(enAzHafta - 1).map((b) => b.duzey)).toEqual(["uyari"]);
   });
 
   it("SKA, katkı ve iş yükü sınırları kodla aynı", () => {

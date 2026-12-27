@@ -207,13 +207,14 @@ describe("Bologna taslak denetimi: güncel kural seti (dış inceleme 2026-11-05
     expect(guncel(t).isToplam).toBe(136);
     expect(yaz(guncel(t), "hata")).not.toMatch(/K8/u);
     expect(hatalar(t)).toMatch(/K8: Toplam iş yükü 136/u);
-    // Kurum değeri 30 verilirse tam 150 istenir; bulgu "kurum" türündedir.
-    const k = guncel(t, { kurumBoleni: 30 });
-    const k8 = k.bulgular.find((b) => b.kural === "K8");
-    expect(k8?.aciklama).toMatch(/136 saat, AKTS 5 × 30 \(kurum değeri\) = 150/u);
-    expect(k8?.kuralTuru).toBe("kurum");
-    // Aralık dışı: 2 saat azaltınca 122 < 125.
+    // Kurum değeri 30: hedef 150. Konsey 9 ile ±%10 (135-165) kabul edilir; 136 artık geçer (bilerek değişti).
+    const toplamK8 = (s: TaslakDenetimSonucu) => s.bulgular.find((b) => b.kural === "K8" && /Toplam/u.test(b.aciklama));
+    expect(toplamK8(guncel(t, { kurumBoleni: 30 }))).toBeUndefined();
+    // Aralık dışı: 2 saat daha azaltınca 136 - 28 = 108 (< 125 ve < 135); kurum bulgusu "kurum" türünde.
     ilk.sure -= 2;
+    const k8 = toplamK8(guncel(t, { kurumBoleni: 30 }));
+    expect(k8?.aciklama).toMatch(/108 saat, AKTS 5 × 30 \(kurum değeri\) = 150/u);
+    expect(k8?.kuralTuru).toBe("kurum");
     const a = guncel(t).bulgular.find((b) => b.kural === "K8");
     expect(a?.aciklama).toMatch(/108 saat, AKTS 5 için 125-150/u);
   });

@@ -7,9 +7,10 @@
 // - "cli" (varsayılan): CLI ile birebir eşdeğer, eşdeğerlik testleri bunu sınar.
 // - "guncel": açık MCP'nin kullandığı set. ÖÇ sayısı 4-10 geçerli (5-8 önerilir), "-ebilme/-abilme" kabul,
 //   "sahip ol/farkında ol/haberdar ol/vakıf ol" ölçülemez, AKTS iş yükü 25-30 saat/AKTS aralığı (kurum değeri
-//   verilirse tam o değer). Her bulgu kuralTuru ve dayanak taşır; resmî olduğu doğrulanamayan kural resmî sayılmaz.
+//   verilirse ±%10 toleransla). Her bulgu kuralTuru ve dayanak taşır; resmî olduğu doğrulanamayan kural resmî sayılmaz.
 
 import type { Bulgu, KuralTuru } from "../turler.ts";
+import { BOLOGNA_ESIKLERI as E, kurumAraligi } from "./esikler.ts";
 import type { BolognaTaslagi } from "./turler.ts";
 
 export interface TaslakDenetimSonucu {
@@ -36,11 +37,11 @@ export interface TaslakDenetimSecenekleri {
 export const TASLAK_DAYANAK = {
   akredit: "Akredit iç kuralı (packages/cekirdek/src/bologna/taslak.ts); resmî dayanağı DOĞRULANMADI.",
   akts: "AKTS başına 25-30 saat yaygın uygulamadır; resmî metinle DOĞRULANMADI. Kurumun yönergesi önceliklidir.",
-  kurum: "Kurumun verdiği AKTS başına saat değeri.",
+  kurum: "Kurumun verdiği AKTS başına saat değeri; ±%10 sapma kabul edilir (Akredit önerisi).",
 } as const;
 
-const ONERILEN_CIKTI: readonly [number, number] = [5, 8];
-const GECERLI_CIKTI: readonly [number, number] = [4, 10];
+const ONERILEN_CIKTI = E.ciktiOnerilen;
+const GECERLI_CIKTI = E.ciktiGecerli;
 
 const kelime = (s: unknown): number =>
   String(s ?? "")
@@ -132,6 +133,10 @@ export function taslakDenetle(t: DenetlenecekTaslak, secenek: TaslakDenetimSecen
   const bulgular: Bulgu[] = [];
   const hata = (kural: string, aciklama: string) => bulgular.push({ duzey: "hata", kural, aciklama });
   const uyari = (kural: string, aciklama: string) => bulgular.push({ duzey: "uyari", kural, aciklama });
+  // Konsey 9: dayanaksız biçim kuralları (Yetkinlik çıktısı, hafta sayısı, hafta konusu uzunluğu, SKA sayısı)
+  // "guncel" sette uyarıdır; CLI seti eski davranışı korur. K4, K5 sayısı, K8 gibi içerik kuralları hata kalır:
+  // açık MCP yalnız hata düzeyini eksik sayar, bunları uyarıya indirmek ölçülemeyen çıktıyı "geçti"ye taşır.
+  const oneri = guncel ? uyari : hata;
 
   for (const alan of ["kod", "ad", "akts", "tul"] as const) if (bos(t[alan])) hata("Temel", `"${alan}" alanı boş.`);
   const [teorik = 0, uygulama = 0, lab = 0] = String(t.tul || "")
@@ -181,15 +186,15 @@ export function taslakDenetle(t: DenetlenecekTaslak, secenek: TaslakDenetimSecen
       );
   } else {
     const kurum = secenek.kurumBoleni ?? t.bolen;
-    const [alt, ust] = secenek.aktsSaat ?? [25, 30];
+    const [alt, ust] = secenek.aktsSaat ?? E.aktsSaat;
     const akts = Number(t.akts);
-    hedefAraligi = kurum ? [akts * kurum, akts * kurum] : [akts * alt, akts * ust];
+    hedefAraligi = kurum ? kurumAraligi(akts, kurum) : [akts * alt, akts * ust];
     hedef = kurum ? akts * kurum : akts * ust;
-    if (kurum && isToplam !== hedef)
+    if (kurum && (isToplam < hedefAraligi[0] || isToplam > hedefAraligi[1]))
       bulgular.push({
         duzey: "hata",
         kural: "K8",
-        aciklama: `Toplam iş yükü ${isToplam} saat, AKTS ${t.akts} × ${kurum} (kurum değeri) = ${hedef} olmalı. AKTS'yi değil saat dağılımını değiştir.`,
+        aciklama: `Toplam iş yükü ${isToplam} saat, AKTS ${t.akts} × ${kurum} (kurum değeri) = ${hedef} olmalı (kabul ${hedefAraligi[0]}-${hedefAraligi[1]}). AKTS'yi değil saat dağılımını değiştir.`,
         kuralTuru: "kurum",
         dayanak: TASLAK_DAYANAK.kurum,
       });
@@ -238,15 +243,18 @@ export function taslakDenetle(t: DenetlenecekTaslak, secenek: TaslakDenetimSecen
     if (!["Bilgi", "Beceri", "Yetkinlik"].includes(c.tur))
       hata("K5", `${c.kod} türü Bilgi, Beceri ya da Yetkinlik olmalı.`);
   });
-  if (cik.length && !cik.some((c) => c.tur === "Yetkinlik")) hata("K5", "En az bir çıktı Yetkinlik olmalı.");
+  if (cik.length && !cik.some((c) => c.tur === "Yetkinlik")) oneri("K5", "En az bir çıktı Yetkinlik olmalı.");
   if (cik.length && cik.filter((c) => c.tur === "Beceri").length < cik.length / 2)
     uyari("K5", "Çıktıların çoğunluğu Beceri olmalı.");
 
   // K9: haftalık akış.
   const haftalar = t.haftalar ?? [];
-  if (haftalar.length < 14 || haftalar.length > 16) hata("Ders akışı", `${haftalar.length} hafta var, 14-16 olmalı.`);
+  const [enAzHafta, enCokHafta] = E.hafta;
+  if (haftalar.length < enAzHafta || haftalar.length > enCokHafta)
+    oneri("Ders akışı", `${haftalar.length} hafta var, ${enAzHafta}-${enCokHafta} olmalı.`);
   for (const h of haftalar) {
-    if (kelime(h.konu?.tr) < 8) hata("Ders akışı", `${h.hafta}. hafta konusu 8 kelimeden kısa.`);
+    if (kelime(h.konu?.tr) < E.haftaKonuKelime)
+      oneri("Ders akışı", `${h.hafta}. hafta konusu ${E.haftaKonuKelime} kelimeden kısa.`);
     if (bos(h.konu?.en)) hata("K3", `${h.hafta}. hafta İngilizcesi boş.`);
     if (bos(h.onHazirlik)) hata("K9", `${h.hafta}. hafta ön hazırlık boş.`);
     if (bos(h.dokuman)) hata("K9", `${h.hafta}. hafta dokümanlar boş.`);
@@ -258,8 +266,8 @@ export function taslakDenetle(t: DenetlenecekTaslak, secenek: TaslakDenetimSecen
 
   // Kaynaklar.
   const kaynaklar = (t.kaynaklar ?? []).filter((k) => !bos(k.yazar) && !bos(k.eser));
-  if (kaynaklar.length < 2)
-    hata("Kaynaklar", `${kaynaklar.length} geçerli kaynak var, en az 2 olmalı (yazar ve eser adı).`);
+  if (kaynaklar.length < E.kaynak)
+    hata("Kaynaklar", `${kaynaklar.length} geçerli kaynak var, en az ${E.kaynak} olmalı (yazar ve eser adı).`);
 
   // K12: çıktı katkı matrisi.
   const pler = t.programCiktilari ?? [];
@@ -292,8 +300,10 @@ export function taslakDenetle(t: DenetlenecekTaslak, secenek: TaslakDenetimSecen
 
   // K7: SKA.
   const ska = t.ska ?? [];
-  if (ska.length < 2 || ska.length > 4 || ska.some((x) => !(x >= 1 && x <= 17)))
-    hata("K7", "2-4 arası, 1-17 numaralı Sürdürülebilir Kalkınma Amacı seçilmeli.");
+  const skaMetni = `${E.ska[0]}-${E.ska[1]} arası, ${E.skaNumara[0]}-${E.skaNumara[1]} numaralı Sürdürülebilir Kalkınma Amacı seçilmeli.`;
+  const skaGecersiz = ska.some((x) => !(x >= E.skaNumara[0] && x <= E.skaNumara[1]));
+  if (skaGecersiz) hata("K7", skaMetni);
+  else if (ska.length < E.ska[0] || ska.length > E.ska[1]) oneri("K7", skaMetni);
 
   // K10: yetkililer.
   const yetkili = t.yetkililer ?? [];

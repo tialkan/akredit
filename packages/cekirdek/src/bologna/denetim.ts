@@ -1,8 +1,10 @@
 // Bologna Bilgi Paketi denetimi. apps/cli/lib/bologna.mjs `denetle` işlevinin saf, tipli taşıması.
 // Kurallar resmî ölçüt değildir; tutarsızlığı işaretler, kararı komisyon verir.
 // Fark: zaman `simdi` parametresiyle gelir; verilmezse güncellik kuralı çalışmaz. Tarih UTC yorumlanır.
+// Fark (konsey 9): eşikler esikler.ts dosyasından gelir; 16 haftadan fazla konu da uyarı verir (CLI yalnız 14 altını).
 
 import type { Bulgu, BulguDuzeyi, IsoZaman } from "../turler.ts";
+import { BOLOGNA_ESIKLERI } from "./esikler.ts";
 import { type BolognaVerisi, okunamadiMi } from "./turler.ts";
 
 export interface BolognaDenetimSecenekleri {
@@ -26,7 +28,7 @@ const sayi = (s: unknown): number | null => {
 const GUN_MS = 86400000;
 
 export function bolognaDenetle(veri: BolognaVerisi, secenekler: BolognaDenetimSecenekleri = {}): Bulgu[] {
-  const aktsSaat = secenekler.aktsSaat ?? [25, 30];
+  const aktsSaat = secenekler.aktsSaat ?? BOLOGNA_ESIKLERI.aktsSaat;
   const guncellikAy = secenekler.guncellikAy ?? 12;
   const bugun =
     secenekler.simdi === undefined
@@ -121,7 +123,10 @@ export function bolognaDenetle(veri: BolognaVerisi, secenekler: BolognaDenetimSe
         `Katkı tablosunda olan ${gorunmeyen.join(", ")} öğrenme çıktıları listesinde görünmüyor. Herkese açık sayfada yalnız ${[...listede].join(", ")} var.`,
       );
     }
-    if (d.haftalar && d.haftalar < 14) ekle("uyari", d.kod, "haftalar", `Haftalık konu sayısı ${d.haftalar}.`);
+    // Eşik taslak denetimiyle aynı (konsey 9): 14-16 dışı uyarı.
+    const [enAzHafta, enCokHafta] = BOLOGNA_ESIKLERI.hafta;
+    if (d.haftalar && (d.haftalar < enAzHafta || d.haftalar > enCokHafta))
+      ekle("uyari", d.kod, "haftalar", `Haftalık konu sayısı ${d.haftalar}.`);
     const [g = 0, a = 0, y = 0] = (d.guncelleme || "").split(".").map(Number);
     if (bugun !== null && y && (bugun - Date.UTC(y, a - 1, g)) / (30 * GUN_MS) > guncellikAy)
       ekle("uyari", d.kod, "guncellik", `Son güncelleme ${d.guncelleme}.`);

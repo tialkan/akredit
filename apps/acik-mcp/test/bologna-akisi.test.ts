@@ -249,19 +249,20 @@ describe("bologna_taslak_denetle", () => {
   it("seçenekleri geçer ya da eksik nedenleriyle döndürür; iş yükünü sunucu hesaplar", () => {
     const ortak = [
       { ad: "Ders Süresi", sayi: 14, sure: 3 },
-      { ad: "Sınıf Dışı Ders Çalışma Süresi", sayi: 14, sure: 5 },
+      { ad: "Sınıf Dışı Ders Çalışma Süresi", sayi: 14, sure: 4 },
       { ad: "Ara Sınav Hazırlık", sayi: 1, sure: 10 },
       { ad: "Yarıyıl Sonu Sınavı Hazırlık", sayi: 1, sure: 14 },
       { ad: "Sınavlar", sayi: 2, sure: 2 },
     ];
     const r = calistir("bologna_taslak_denetle", {
-      // Kurum değeri 30 verildi: toplam tam 5 x 30 = 150 olmalı.
+      // Kurum değeri 30 verildi: hedef 5 x 30 = 150; konsey 9 ile ±%10, yani 135-165 kabul.
+      // (Eskiden tam 150 isteniyordu ve A 140 saatti; 140 artık kabul aralığında olduğu için A 126 saate indi.)
       ders: { kod: "KRG101", akts: 5, tul: "2+1+0", bolen: 30 },
       secenekler: [
-        // A: 42 + 70 + 10 + 14 + 4 = 140 saat; hedef 5 x 30 = 150, 10 saat eksik.
+        // A: 42 + 56 + 10 + 14 + 4 = 126 saat; 135'in altında, hedef 150'ye 24 saat eksik.
         { etiket: "A", alanlar: { isyuku: ortak } },
-        // B: A'ya 1 x 10 saatlik proje eklenir: 150 saat, tam eşit.
-        { etiket: "B", alanlar: { isyuku: [...ortak, { ad: "Proje", sayi: 1, sure: 10 }] } },
+        // B: A'ya 1 x 24 saatlik proje eklenir: 150 saat, tam eşit.
+        { etiket: "B", alanlar: { isyuku: [...ortak, { ad: "Proje", sayi: 1, sure: 24 }] } },
       ],
     });
     expect(r.hata).toBe(false);
@@ -271,15 +272,17 @@ describe("bologna_taslak_denetle", () => {
     expect(a.bicimDenetimi).toBe("geçmedi");
     expect(a.icerikTeyidi).toBe("hoca");
     expect(a.eksikler[0]).toMatchObject({ alan: "isyuku", kural: "K8", kuralTuru: "kurum" });
-    expect(a.eksikler[0].neden).toMatch(/140 saat, AKTS 5 × 30 \(kurum değeri\) = 150/u);
+    expect(a.eksikler[0].neden).toMatch(/126 saat, AKTS 5 × 30 \(kurum değeri\) = 150/u);
     expect(a.hesap.isyuku).toMatchObject({
-      toplam: 140,
+      toplam: 126,
       hedef: 150,
-      fark: 10,
-      aktsBasinaSaat: 28,
+      hedefAraligi: [135, 165],
+      aralikta: false,
+      // 126 / 5 = 25.2
+      aktsBasinaSaat: 25.2,
       dersSuresiHaftalikBeklenen: 3,
     });
-    expect(a.hesap.isyuku.aciklama).toMatch(/10 saat ekleyin/u);
+    expect(a.hesap.isyuku.aciklama).toMatch(/\d+ saat ekleyin/u);
     expect(b.bicimDenetimi).toBe("geçti");
     expect(b.hesap.isyuku.toplam).toBe(150);
     // Konsey 19 (e): 'içerik teyidi: hoca' ifadesi numaralı teyit sorusuna dönüştü; beklenti bu yüzden değişti.
@@ -325,11 +328,15 @@ describe("bologna_taslak_denetle", () => {
     expect(s.secenekler[1].eksikler[0]).toMatchObject({ kural: "K8", kuralTuru: "Akredit önerisi" });
     expect(s.secenekler[1].eksikler[0].neden).toMatch(/112 saat, AKTS 5 için 125-150/u);
     expect(s.secenekler[1].eksikler[0].dayanak).toMatch(/DOĞRULANMADI/u);
-    // Sayfa denetimi de aynı aralığı kullanır: 140 saat / 5 AKTS = 28 hata vermez; kurum 30 derse verir.
+    // Sayfa denetimi de aynı aralığı kullanır: 140 saat / 5 AKTS = 28 hata vermez.
     const ders = { kod: "KRG101", akts: 5, isyuku: [{ ad: "Toplam", sayi: 1, sure: 140, toplam: 140 }] };
     const aralik = sonuc(calistir("bologna_denetle", { ders }));
     expect(aralik.bulgular.some((x: { kural: string }) => x.kural === "akts-isyuku")).toBe(false);
-    const kurum = sonuc(calistir("bologna_denetle", { ders, kurumBoleni: 30 }));
+    // Kurum 30 iken konsey 9 ile ±%10 (AKTS başına 27-33) kabul: 28 de artık geçer; 120 / 5 = 24 düşer.
+    const kurumda140 = sonuc(calistir("bologna_denetle", { ders, kurumBoleni: 30 }));
+    expect(kurumda140.bulgular.some((x: { kural: string }) => x.kural === "akts-isyuku")).toBe(false);
+    const ders120 = { ...ders, isyuku: [{ ad: "Toplam", sayi: 1, sure: 120, toplam: 120 }] };
+    const kurum = sonuc(calistir("bologna_denetle", { ders: ders120, kurumBoleni: 30 }));
     expect(kurum.bulgular.find((x: { kural: string }) => x.kural === "akts-isyuku")).toMatchObject({
       kuralTuru: "kurum",
     });
