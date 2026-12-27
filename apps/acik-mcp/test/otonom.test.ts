@@ -201,11 +201,24 @@ describe("girdi bekleyen akışlar (konsey 4)", () => {
       expect(r.veri.hocayaSimdiSor).toBe(true);
       expect(String(r.veri.simdiYap)).toContain(istek);
       expect(String(r.veri.simdiYap)).not.toContain("soru sormayın ve onay beklemeyin");
+      // sonrakiAdim simdiYap ile çelişmemeli: "sormadan" demez, isteği iletmeyi söyler.
+      expect(String(r.veri.sonrakiAdim)).not.toContain("sormadan");
+      expect(String(r.veri.sonrakiAdim)).toContain("simdiYap");
     }
+  });
+
+  it("girdi mesajla geldiyse bayrak false, yönerge sormadan devam der", () => {
+    const tablo = "ÇK hesapla\nogrenci\tvize\tfinal\nA1\t60\t70\nA2\t80\t90";
+    const r = calistir("akredit_basla", { kullaniciMesaji: tablo });
+    expect(r.veri.hocayaSimdiSor).toBe(false);
+    expect(String(r.veri.simdiYap)).toContain("sormadan");
+    expect(String(r.veri.sonrakiAdim)).not.toContain("simdiYap");
   });
 
   it("odak 1 sormadan OBS'yi açmaya devam eder: bayrak false kalır", () => {
     const r = calistir("akredit_basla", { kullaniciMesaji: "akredit bologna" });
     expect(r.veri.hocayaSimdiSor).toBe(false);
+    // Sunucu istemcinin tarayıcısını bilemez; tarayıcısız dal yönergede açıkça anılır.
+    expect(String(r.veri.sonrakiAdim)).toContain("Tarayıcı aracınız yoksa");
   });
 });

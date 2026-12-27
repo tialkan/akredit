@@ -465,9 +465,19 @@ export function niyetCoz(mesaj: string | undefined): string | null {
  * Bu odaklarda "sormadan devam" yönergesi akışın ilk adımıyla çelişir; bayrak true, yönerge akışa özgüdür.
  */
 const GIRDI_BEKLEYEN: Record<string, string> = {
-  "3": "Tek mesajda kişisel veri uyarısını yazın ve tabloyu isteyin; başka soru sormayın. Hoca tabloyu ya da ders kayıtlarını zaten yapıştırdıysa sormadan akışa devam edin.",
-  "5": "Tek mesajda denetlenecek metni isteyin; başka soru sormayın. Hoca metni zaten yapıştırdıysa sormadan akışa devam edin.",
+  "3": "Tek mesajda kişisel veri uyarısını yazın ve tabloyu isteyin; başka soru sormayın.",
+  "5": "Tek mesajda denetlenecek metni isteyin; başka soru sormayın.",
 };
+
+/** Girdi mesajla birlikte geldiyse (sekme ya da en az üç satır, ya da uzun metin) sorulacak bir şey kalmaz. */
+const girdiGeldi = (m?: string) => Boolean(m && (m.includes("\t") || m.split("\n").length >= 3 || m.length >= 200));
+
+/**
+ * Odak 1'de sunucu istemcinin tarayıcısını bilemez; bayrak tarayıcılı akışa göre false'tur.
+ * Tarayıcısız dalda tek izinli soru eklenti önerisi ya da sayfa metnidir; yönerge bunu açıkça söyler.
+ */
+const TARAYICISIZ_NOT =
+  " Tarayıcı aracınız yoksa akıştaki tarayıcısız dala geçin: orada eklenti önerisini ya da sayfa metnini tek mesajda istemek izinli tek sorudur.";
 
 export const akreditBaslaAraci = arac({
   ad: "akredit_basla",
@@ -494,6 +504,7 @@ export const akreditBaslaAraci = arac({
     const temel = no ? odakBaslangici(no) : baslangic();
     // Peşin onay yalnız OBS'ye yazan odaklarda (Bologna paketi, öğrenme çıktısı) anlamlıdır.
     const obsYazar = no === "1" || no === "2";
+    const girdiVar = girdiGeldi(kullaniciMesaji);
     const pesin = obsYazar && pesinOnayVar(kullaniciMesaji);
     const sonuc = pesin
       ? {
@@ -513,23 +524,31 @@ export const akreditBaslaAraci = arac({
     return {
       sonuc,
       kaynak: [KOD_KAYNAGI("apps/acik-mcp/src/promptlar.ts", "Akredit istemleri ve başlangıç menüsü")],
-      hocayaSimdiSor: !no || no === String(ODAKLAR.length + 1) || Boolean(GIRDI_BEKLEYEN[no]),
-      ...(no && GIRDI_BEKLEYEN[no] ? { simdiYap: GIRDI_BEKLEYEN[no] } : {}),
+      hocayaSimdiSor: !no || no === String(ODAKLAR.length + 1) || (Boolean(GIRDI_BEKLEYEN[no]) && !girdiVar),
+      ...(no && GIRDI_BEKLEYEN[no]
+        ? { simdiYap: girdiVar ? "Hoca girdiyi mesajında verdi; sormadan akışa devam edin." : GIRDI_BEKLEYEN[no] }
+        : {}),
       ...(no === String(ODAKLAR.length + 1)
         ? {
             sonrakiAdim:
               "hocayaGoster listesini aynen gösterin ve numara bekleyin. Seçilen numaranın araçlarını arac alanından bulun.",
           }
-        : no
+        : no && GIRDI_BEKLEYEN[no]
           ? {
-              sonrakiAdim: pesin
-                ? "hocayaGoster cümlesini yazın ve sormadan başlayın. Bologna ise ilk iş tarayıcıda OBS'yi açmaktır; ders listesi gelince obs_ders_listesi'ni pesinOnay ile çağırın."
-                : "hocayaGoster cümlesini yazın ve sormadan 'akis' adımlarını izleyin. Bologna ise ilk iş tarayıcıda OBS'yi açmaktır.",
+              sonrakiAdim: girdiVar
+                ? "hocayaGoster cümlesini yazın ve mesajdaki girdiyle 'akis' adımlarını izleyin."
+                : "hocayaGoster cümlesini yazın, simdiYap'taki isteği tek mesajda iletin ve girdi gelince 'akis' adımlarını izleyin.",
             }
-          : {
-              sonrakiAdim:
-                "hocayaGoster metnini aynen gösterin ve numara bekleyin. Numara gelince akredit_basla'yı odak=numara ile çağırın ya da akislar[numara]'yı izleyin.",
-            }),
+          : no
+            ? {
+                sonrakiAdim: pesin
+                  ? `hocayaGoster cümlesini yazın ve sormadan başlayın. Bologna ise ilk iş tarayıcıda OBS'yi açmaktır; ders listesi gelince obs_ders_listesi'ni pesinOnay ile çağırın.${no === "1" ? TARAYICISIZ_NOT : ""}`
+                  : `hocayaGoster cümlesini yazın ve sormadan 'akis' adımlarını izleyin.${no === "1" ? ` Bologna ise ilk iş tarayıcıda OBS'yi açmaktır.${TARAYICISIZ_NOT}` : ""}`,
+              }
+            : {
+                sonrakiAdim:
+                  "hocayaGoster metnini aynen gösterin ve numara bekleyin. Numara gelince akredit_basla'yı odak=numara ile çağırın ya da akislar[numara]'yı izleyin.",
+              }),
     };
   },
 });
