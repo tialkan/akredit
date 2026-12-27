@@ -9,6 +9,7 @@ import {
   type CkPcMatrisi,
   type DersOlcmeSonucu,
   dersiOlc,
+  esikGecti,
   olcmeGirdiSorunlari,
   type ProgramAgirligi,
   type ProgramDersGirdisi,
@@ -177,7 +178,12 @@ const csvHucre = (x: string) => (/[;"\n]/u.test(x) ? `"${x.replace(/"/gu, '""')}
 export function sonucCsv(s: DersOlcmeSonucu): string {
   const { ck, pc } = sonucSatirlari(s);
   const satirlar: string[][] = [
-    [`Eşik: ${s.esik}`, `Öğrenci sayısı: ${s.ogrenciSayisi}`, `Hesap: ${s.hesapSurumu}`],
+    [
+      `Eşik: ${s.esik}`,
+      `Değerlendirilen öğrenci: ${s.ogrenciSayisi}`,
+      `Hiç sınava girmeyen: ${s.girmeyenSayisi}`,
+      `Hesap: ${s.hesapSurumu}`,
+    ],
     [],
     CK_BASLIKLARI,
     ...ck,
@@ -215,7 +221,7 @@ export function programSatirlari(
         p.pcKod,
         sayi(p.deger),
         String(p.dersSayisi),
-        hedef === null || p.deger === null ? "" : p.deger >= hedef ? "karşılandı" : "altında",
+        hedef === null || p.deger === null ? "" : esikGecti(p.deger, hedef) ? "karşılandı" : "altında",
       ]),
     };
   } catch (e) {

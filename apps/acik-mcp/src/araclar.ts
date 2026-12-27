@@ -438,6 +438,10 @@ const ckPcHesapla = arac({
       .optional()
       .describe("ÇK kodu → PÇ kodu → katkı (0: ilişkisiz, 1-5). Verilmezse PÇ sağlanması boş döner."),
     esik: z.number().min(0).max(100).default(60).describe("Başarı eşiği (0-100)"),
+    girmeyeniSifirSay: z
+      .boolean()
+      .default(false)
+      .describe("Hiçbir sınava girmeyen öğrenciyi 0 say. Varsayılan: ayrı sayılır (girmeyenSayisi)."),
   }),
   calistir: (g) => {
     const matris: CkPcMatrisi | undefined = g.matris
@@ -460,7 +464,7 @@ const ckPcHesapla = arac({
       throw new AracHatasi(`Not tablosu tutarsız, hesap yapılmadı. Düzeltip yeniden deneyin: ${sorunlar.join(" ")}`);
     let s: ReturnType<typeof dersiOlc>;
     try {
-      s = dersiOlc(veri, { esik: g.esik, ...(matris ? { matris } : {}) });
+      s = dersiOlc(veri, { esik: g.esik, girmeyeniSifirSay: g.girmeyeniSifirSay, ...(matris ? { matris } : {}) });
     } catch (e) {
       throw new AracHatasi(e instanceof Error ? e.message : "Hesap yapılamadı. Girdiyi denetleyin.");
     }
@@ -471,7 +475,10 @@ const ckPcHesapla = arac({
         donem: s.donem,
         yontem: s.yontem,
         esik: s.esik,
+        // Değerlendirilen öğrenci; hiçbir sınava girmeyenler ayrıca girmeyenSayisi'nda.
         ogrenciSayisi: s.ogrenciSayisi,
+        girmeyenSayisi: s.girmeyenSayisi,
+        girmeyeniSifirSay: g.girmeyeniSifirSay,
         ckBasarilari: s.ckBasarilari.map(({ ogrenciler: _o, ...c }) => c),
         pcSaglanmasi: s.pcSaglanmasi,
         notIstatistikleri,

@@ -3,6 +3,7 @@ import {
   ciktiKodlari,
   hesapla,
   matrisSatiriOku,
+  type ProgramDersi,
   programDersi,
   programSatirlari,
   sonucCsv,
@@ -65,6 +66,8 @@ describe("hesapla", () => {
     expect(pc.P2).toBe(75);
     const csv = sonucCsv(r.sonuc);
     expect(csv).toContain("ÇK1;2;2;75,0;%50,0");
+    // İki öğrenci de en az bir sınava girdi: girmeyen 0 olarak ayrıca yazılır.
+    expect(csv).toContain("Değerlendirilen öğrenci: 2;Hiç sınava girmeyen: 0");
     expect(csv).not.toMatch(/o1|o2|Ayşe/u);
   });
 
@@ -109,6 +112,13 @@ describe("program düzeyi (tarayıcı)", () => {
       ["P2", "50,0", "1", "altında"],
     ]);
     expect(programSatirlari([a, b], "akts", null).satirlar[0]?.[1]).toBe("72,5");
+  });
+
+  it("hedef karşılaştırması sunucuyla aynı toleransı kullanır", () => {
+    // Elle: (60,3 + 69,1 + 65,6) / 3 = 65; kayan noktada 64,99999999999999 çıkar, hedef 65 karşılanır.
+    const d = [60.3, 69.1, 65.6].map((v, i) => programDersi(ders({ P1: v }), `ORN10${i}`));
+    if (d.some((x) => !x)) throw new Error("özet yok");
+    expect(programSatirlari(d as ProgramDersi[], "esit", 65).satirlar[0]?.[3]).toBe("karşılandı");
   });
 
   it("PÇ değeri olmayan ders eklenmez; AKTS'siz derste AKTS ağırlığı Türkçe hata verir", () => {

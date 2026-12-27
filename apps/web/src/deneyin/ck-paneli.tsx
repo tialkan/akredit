@@ -314,7 +314,8 @@ export default function CkPaneli() {
             Sonuç
           </h3>
           <p>
-            {sonuc.sonuc.ogrenciSayisi} öğrenci, eşik {sonuc.sonuc.esik}. Ders notu ortalaması{" "}
+            {`${sonuc.sonuc.ogrenciSayisi} öğrenci değerlendirildi${sonuc.sonuc.girmeyenSayisi ? ` (${sonuc.sonuc.girmeyenSayisi} öğrenci hiç sınava girmedi, hesaba katılmadı)` : ""}, eşik ${sonuc.sonuc.esik}.`}{" "}
+            Ders notu ortalaması{" "}
             {sonuc.sonuc.notIstatistikleri.ortalama === null
               ? "hesaplanamadı"
               : sonuc.sonuc.notIstatistikleri.ortalama.toFixed(1).replace(".", ",")}

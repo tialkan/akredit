@@ -1,5 +1,6 @@
 // Sağlanma oranı çubukları: her satırda sayı yazılıdır, eşik çizgisi hem çizgi hem metinle gösterilir.
 
+import { esikGecti } from "@akredit/olcme";
 import type { OlcmeSatiri } from "../veri/kaynak.ts";
 import { yuzdeYaz } from "../veri/yardimci.ts";
 
@@ -11,7 +12,8 @@ export function OlcmeCubuklari({ baslik, satirlar, esik }: { baslik: string; sat
       </figcaption>
       <ul className="space-y-2">
         {satirlar.map((s) => {
-          const alti = s.saglanma < esik;
+          // 0-1 ölçeği: tolerans 100 ölçeğindeki ESIK_TOLERANSI ile aynı kalsın diye 100 ile çarpılır.
+          const alti = !esikGecti(s.saglanma * 100, esik * 100);
           return (
             <li key={s.ciktiId} className="grid grid-cols-[3.5rem_1fr_6.5rem] items-center gap-3">
               <span className="font-semibold">{s.kod}</span>

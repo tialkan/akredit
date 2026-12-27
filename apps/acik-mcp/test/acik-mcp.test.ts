@@ -249,6 +249,34 @@ describe("araçlar", () => {
     expect(s.pcSaglanmasi[0]).toMatchObject({ pcKod: "P1", deger: 60 });
   });
 
+  it("ck_pc_hesapla girmeyen öğrenciyi ayrı sayar; istenirse 0 sayar", () => {
+    // o1: 8/10 = %80, o2: 4/10 = %40, o3 hiç girmedi (puan boş).
+    // Varsayılan: o3 dışarıda; değerlendirilen 2, girmeyen 1, Ö1 = (80 + 40) / 2 = 60.
+    // girmeyeniSifirSay: o3 = 0; değerlendirilen 3, Ö1 = (80 + 40 + 0) / 3 = 40.
+    const girdi = {
+      dersKodu: "ORN101",
+      donem: "2025-2026 Güz",
+      ciktilar: [{ kod: "Ö1" }],
+      araclar: [
+        { id: "f", agirlik: 100, sorular: [{ no: "1", tamPuan: 10, eslemeler: [{ ciktiKod: "Ö1", agirlik: 1 }] }] },
+      ],
+      puanlar: [
+        { ogrenci: "o1", aracId: "f", soruNo: "1", puan: 8 },
+        { ogrenci: "o2", aracId: "f", soruNo: "1", puan: 4 },
+        { ogrenci: "o3", aracId: "f", soruNo: "1", puan: null },
+      ],
+    };
+    type S = { ogrenciSayisi: number; girmeyenSayisi: number; notIstatistikleri: { ortalama: number } };
+    const a = calistir("ck_pc_hesapla", girdi).veri.sonuc as S;
+    expect(a.ogrenciSayisi).toBe(2);
+    expect(a.girmeyenSayisi).toBe(1);
+    expect(a.notIstatistikleri.ortalama).toBe(60);
+    const b = calistir("ck_pc_hesapla", { ...girdi, girmeyeniSifirSay: true }).veri.sonuc as S;
+    expect(b.ogrenciSayisi).toBe(3);
+    expect(b.girmeyenSayisi).toBe(1);
+    expect(b.notIstatistikleri.ortalama).toBe(40);
+  });
+
   it("öğrenci numarası takma ad yerine kabul edilmez", () => {
     const r = calistir("ck_pc_hesapla", {
       dersKodu: "ORN101",
