@@ -6,7 +6,13 @@
 import dynamic from "next/dynamic";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
-const Yukleniyor = () => <p className="text-soluk">Araç yükleniyor.</p>;
+// Betik çalışmazsa sekme listesi ve kabuk yine sunucudan gelir; yükleniyor iletisi durum bölgesidir, noscript ne
+// yapılacağını söyler (konsey 21). ssr:false yalnız ağır hesap modüllerindedir.
+const Yukleniyor = () => (
+  <p role="status" className="text-soluk">
+    Araç yükleniyor.
+  </p>
+);
 
 const SEKMELER = [
   {
@@ -74,6 +80,16 @@ export function AracSekmeleri() {
 
   return (
     <div>
+      <noscript>
+        <p data-betiksiz className="mb-4 max-w-[62ch] rounded-sm border border-cizgi-guclu bg-zemin px-4 py-3">
+          Bu araçlar tarayıcıda JavaScript açıkken çalışır. Açamıyorsanız aynı araçları kendi yapay zekânızın içinde
+          kullanabilirsiniz:{" "}
+          <a href="/mcp-kullan" className="text-vurgu underline underline-offset-4">
+            kurulum ve araçlar
+          </a>
+          .
+        </p>
+      </noscript>
       <div role="tablist" aria-label="Araçlar" className="flex flex-wrap gap-2 border-b border-cizgi-guclu">
         {SEKMELER.map((s, i) => {
           const acik = s.id === secili;

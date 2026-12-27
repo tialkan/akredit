@@ -27,6 +27,24 @@ function istekleriTopla(page: Page): Request[] {
   return istekler;
 }
 
+// Konsey 21: betik kapalı kurum ağında sekme adları ve MCP yolunu gösteren noscript iletisi görünür.
+test("JavaScript kapalıyken sekme listesi ve noscript iletisi görünür", async ({ browser }) => {
+  const baglam = await browser.newContext({ javaScriptEnabled: false });
+  const page = await baglam.newPage();
+  await page.goto("/deneyin");
+  const liste = page.getByRole("tablist", { name: "Araçlar" });
+  await expect(liste).toBeVisible();
+  for (const ad of ["ÇK/PÇ hesabı", "Bologna denetimi", "Ölçüt arama"]) {
+    await expect(liste.getByRole("tab", { name: ad })).toBeVisible();
+  }
+  // Playwright betiği sayfa ayrıştırıldıktan sonra kapatır; tarayıcı noscript içini düz metin sayar ve
+  // göstermez. Bu yüzden ileti sunucudan gelen HTML'de aranır (curl ile görülenin aynısı).
+  const html = await (await page.request.get("/deneyin")).text();
+  expect(html).toMatch(/<noscript><p data-betiksiz[^>]*>Bu araçlar tarayıcıda JavaScript açıkken çalışır\./u);
+  expect(html).toMatch(/<noscript>.*?href="\/mcp-kullan".*?<\/noscript>/su);
+  await baglam.close();
+});
+
 test.describe("deneyin araçları", () => {
   test("ÇK/PÇ: kimlik sütunları atılır, hesap ağ isteği olmadan yapılır, CSV iner", async ({ page }) => {
     await page.goto("/deneyin");
