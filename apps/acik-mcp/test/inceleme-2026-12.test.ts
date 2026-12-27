@@ -15,6 +15,7 @@ import {
   kaynakDogrulaAraci,
   SUNUCU_TALIMATI,
 } from "../src/index.ts";
+import { ORTAK_KURALLAR } from "../src/promptlar.ts";
 
 const oku = (ad: string) => readFileSync(new URL(`./fixtures/proliz-metin/${ad}`, import.meta.url), "utf8");
 const DOLU = oku("dolu-ceng201.txt");
@@ -146,7 +147,8 @@ describe("kaynak_dogrula: makale aranırken kitap katalogları", () => {
 
 describe("talimat metinleri birbiriyle tutarlı", () => {
   it("T+U+L yoksa haftalık ders saatleri, teyit sorusunun parçasıdır (bologna_ayristir'ın sorduğu gibi)", () => {
-    expect(SUNUCU_TALIMATI).toMatch(/Hocaya yalnız iki yerde durulur:[^.]*T\+U\+L yoksa haftalık ders saatleri/u);
+    // Konsey 2026-12 madde 5: talimat 2 KB'a indi; bu ayrıntı tek kaynaktaki ortakKurallar'a taşındı.
+    expect(ORTAK_KURALLAR).toMatch(/Hocaya yalnız iki yerde durulur:[^.]*T\+U\+L yoksa haftalık ders saatleri/u);
     const istem = ACIK_ISTEMLER.find((i) => i.ad === "bologna_doldur")?.metin({}) ?? "";
     expect(istem).toMatch(/3\. Teyit\.[^.]*T\+U\+L yoksa/u);
   });
@@ -159,7 +161,8 @@ describe("talimat metinleri birbiriyle tutarlı", () => {
   });
 
   it("'geçti' sözü koşulsuz değildir: geçmeyen sonuç 'geçti' diye sunulmaz", () => {
-    expect(SUNUCU_TALIMATI).toMatch(/geçmeyen[^.]*'geçti' diye sunulmaz/u);
+    // Konsey 2026-12 madde 5: talimat 2 KB'a indi; bu ayrıntı tek kaynaktaki ortakKurallar'a taşındı.
+    expect(ORTAK_KURALLAR).toMatch(/geçmeyen[^.]*'geçti' diye sunulmaz/u);
   });
 
   it("initialize araç ve istem yeteneklerini bildirir (SDK kayıtla ekler)", async () => {

@@ -202,7 +202,7 @@ describe("Bologna araçlarında kişisel veri", () => {
 // ---------------------------------------------------------------- 7. akredit_basla
 
 describe("akredit_basla", () => {
-  it("parametresiz; menüyü, kısa kuralları ve her seçimin akışını yapılandırılmış döndürür", async () => {
+  it("parametresiz; menüyü ve kısa kuralları yapılandırılmış döndürür; akış odakla gelir", async () => {
     const a = ACIK_ARACLAR.find((x) => x.ad === "akredit_basla");
     expect(a?.aciklama).toMatch(/^ZORUNLU İLK ARAÇ\. TETİKLEYİCİ: kullanıcı 'akredit'/u);
     expect(a?.aciklama).toContain("dosya ya da web araması YAPMADAN İLK bu aracı çağır");
@@ -210,9 +210,11 @@ describe("akredit_basla", () => {
     const s = sonuc(calistir("akredit_basla", {}));
     expect(s.hocayaGoster).toMatch(/^Merhaba\. Neye odaklanalım\?/u);
     expect(s.menu.map((m: { no: string }) => m.no)).toEqual(["1", "2", "3", "4", "5", "6"]);
-    // Konsey 2026-12 madde 3: 6. seçimin (araç listesi) de akışı var, model listeyi uydurmasın.
-    expect(Object.keys(s.akislar)).toEqual(["1", "2", "3", "4", "5", "6"]);
-    expect(s.akislar["1"]).toContain("Odak: Bologna");
+    // Konsey 2026-12 madde 5: menü akış taşımaz (yanıt 4 KB'ın altına indi); her seçimin akışı odak=numara ile gelir.
+    // Madde 3'ün güvencesi korunur: 6. seçimin de içeriği sunucudan gelir, model listeyi uydurmaz.
+    expect(s.akislar).toBeUndefined();
+    expect(sonuc(calistir("akredit_basla", { odak: "1" })).akis).toContain("Odak: Bologna");
+    expect(sonuc(calistir("akredit_basla", { odak: "6" })).hocayaGoster).toMatch(/^1\) /mu);
     expect(s.kisaKurallar.join(" ")).toMatch(/TEK mesajda/u);
     // SDK üzerinden de parametresiz çağrılır.
     const isle = acikMcpIsleyici({ simdi: SIMDI, gunluk: () => {} });

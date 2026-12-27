@@ -3,7 +3,7 @@
 // (değerlendirme yüzdesi, kaynak) ve OBS kayıt onayıdır. Yüzdeye varsayılan konmaz (uydurma yok).
 import { describe, expect, it } from "vitest";
 import { ACIK_ARACLAR, aracCalistir } from "../src/index.ts";
-import { ACIK_ISTEMLER, AKILLI_DOLDURMA_KURALI, baslangic } from "../src/promptlar.ts";
+import { ACIK_ISTEMLER, AKILLI_DOLDURMA_KURALI, baslangic, ORTAK_KURALLAR } from "../src/promptlar.ts";
 import { ASISTAN_KURALI, SUNUCU_TALIMATI } from "../src/sunucu.ts";
 import { TARAMA_SECENEKLERI } from "../src/temel.ts";
 
@@ -102,14 +102,17 @@ describe("ders listesi: önce tara, eksik yoksa kalite önerisi", () => {
   });
 
   it("sunucu talimatı varsayılan akıllı doldurmayı söyler; eski '4) Hepsini akıllıca' menü kuralı yok", () => {
-    expect(SUNUCU_TALIMATI).toContain(AKILLI_DOLDURMA_KURALI);
+    // Konsey 2026-12 madde 5: talimat 2 KB'a indi; bu ayrıntı tek kaynaktaki ortakKurallar'a taşındı.
+    expect(ORTAK_KURALLAR).toContain(AKILLI_DOLDURMA_KURALI);
     expect(SUNUCU_TALIMATI).not.toContain("Hepsini akıllıca");
+    expect(ORTAK_KURALLAR).not.toContain("Hepsini akıllıca");
   });
 
   it("araç açıklaması 'hangi ders?' sorusunu yasaklar; sunucu talimatı kalite önerisini ister", () => {
     const a = ACIK_ARACLAR.find((x) => x.ad === "obs_ders_listesi");
     expect(a?.aciklama).toContain("hocaya 'hangi ders?' diye SORMADAN İLK bu aracı çağır");
-    expect(SUNUCU_TALIMATI).toContain("Eksik yoksa 'eksik görünmüyor' de ve kaliteyi artıracak somut öneriler ver.");
+    // Konsey 2026-12 madde 5: talimat 2 KB'a indi; bu ayrıntı tek kaynaktaki ortakKurallar'a taşındı.
+    expect(ORTAK_KURALLAR).toContain("Eksik yoksa 'eksik görünmüyor' de ve kaliteyi artıracak somut öneriler ver.");
   });
 });
 
@@ -155,13 +158,15 @@ describe("niyet çözümü ve sorma bayrağı (0.6.2)", () => {
 
 describe("Chrome eklentisi önce (kurucu kararı 12.11.2026)", () => {
   it("tarayıcı aracı yoksa akış kopyalamadan önce eklenti kurulumunu önerir; kopyalama yalnız yedektir", () => {
-    const akis = baslangic().akislar["1"] as string;
+    // Konsey 2026-12 madde 5: menü akış taşımaz; Bologna akışı odak 1 seçilince gelir.
+    const akis = (calistir("akredit_basla", { odak: "1" }).veri.sonuc as { akis: string }).akis;
     const eklenti = akis.indexOf("ÖNCE eklentiyi kurdur");
     const kopya = akis.indexOf("Ctrl+A ile seçip Ctrl+C");
     expect(eklenti).toBeGreaterThan(-1);
     expect(kopya).toBeGreaterThan(eklenti);
     expect(akis).toContain("1) kuralım (önerilen) 2) kurmadan devam");
-    expect(SUNUCU_TALIMATI).toContain("otonom akış ancak eklentiyle çalışır");
+    // Konsey 2026-12 madde 5: talimat 2 KB'a indi; bu ayrıntı tek kaynaktaki ortakKurallar'a taşındı.
+    expect(ORTAK_KURALLAR).toContain("otonom akış ancak eklentiyle çalışır");
   });
 });
 

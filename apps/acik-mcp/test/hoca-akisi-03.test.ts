@@ -543,7 +543,8 @@ describe("giriş bilgisi yasağı", () => {
   it("sunucu talimatı giriş bilgisini yasaklar ve akredit'i gösterir", async () => {
     const c = await baglan();
     const talimat = c.getInstructions() ?? "";
-    expect(talimat).toMatch(/parola, doğrulama kodu ya da çerez asla isteme/u);
+    // Konsey 2026-12 madde 5: talimat kısaldı; parola yasağı ilk cümledir.
+    expect(talimat).toMatch(/^Güvenlik: Parola, doğrulama kodu ya da çerez isteme/u);
     expect(talimat).toMatch(/'akredit'/u);
     expect(c.getServerVersion()?.version).toBe(SUNUCU_SURUMU);
     expect(SUNUCU_SURUMU).toBe("0.9.1");
