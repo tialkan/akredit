@@ -11,16 +11,21 @@ const oku = (yol: string) => readFileSync(new URL(yol, import.meta.url), "utf8")
 describe("belirme", () => {
   it("bekleyen bölüm saydamlaşmaz; yalnız konum değişir", () => {
     const css = oku("../app/globals.css");
-    const kural = css.match(/\[data-belir="bekliyor"\]\s*\{([^}]*)\}/u)?.[1] ?? "";
+    // Kural taşınır ya da adı değişirse eşleşme boş kalır; boş dizeyle sessizce geçmesin diye önce varlık sınanır.
+    const kural = css.match(/\[data-belir="bekliyor"\]\s*\{([^}]*)\}/u)?.[1];
+    expect(kural, "bekliyor kuralı bulunamadı").toBeDefined();
     expect(kural).toContain("transform");
     expect(kural).not.toMatch(/opacity/u);
-    const gecis = css.match(/\.belirme-hazir \[data-belir\]\s*\{([^}]*)\}/u)?.[1] ?? "";
+    const gecis = css.match(/\.belirme-hazir \[data-belir\]\s*\{([^}]*)\}/u)?.[1];
+    expect(gecis, "geçiş kuralı bulunamadı").toBeDefined();
+    expect(gecis).toContain("transition");
     expect(gecis).not.toMatch(/opacity/u);
   });
 });
 
 describe("ilk ekran örneği", () => {
-  it("Önce/Sonra satırları başlık değildir (sayfada h1'den sonra ilk h2 bölüm başlığıdır)", () => {
+  // Oluşan sayfadaki başlık sırası e2e/tanitim.spec.ts'te sınanır; bu yalnız hızlı kaynak denetimidir.
+  it("Önce/Sonra satırları başlık değildir", () => {
     const k = oku("../app/(site)/page.tsx");
     const govde = k.slice(k.indexOf("function OnceSonra"), k.indexOf("</figure>", k.indexOf("function OnceSonra")));
     expect(govde).not.toMatch(/<h[1-6]/u);
@@ -34,7 +39,9 @@ describe("kopyala düğmesi", () => {
     const h = renderToStaticMarkup(createElement(KopyalaKutusu, { metin: "x", etiket: "Akredit'in adresi" }));
     expect(h).toContain('aria-label="Kopyala: Akredit&#x27;in adresi"');
     const g = renderToStaticMarkup(createElement(KopyalaKutusu, { metin: "x", etiket: "Metin", gizli: true }));
-    expect(g).toContain('aria-label="Kopyala: Metin"');
+    // Gizli kipte görünen metin "Metni kopyala"dır; WCAG 2.5.3 gereği ad onunla başlar (eski "Kopyala: ..." değil).
+    expect(g).toContain('aria-label="Metni kopyala: Metin"');
+    expect(g).toContain(">Metni kopyala</button>");
   });
 
   it("hata iletisi platforma göre kısayol söyler", () => {

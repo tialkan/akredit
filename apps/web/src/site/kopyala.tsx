@@ -1,7 +1,7 @@
 "use client";
 
 // Kopyala düğmeli tek satırlık metin (MCP adresi, Claude Code komutu). Klavyeyle kullanılır: düğme gerçek bir
-// <button>'dır. Sonuç ekran okuyucuya canlı bölgeyle söylenir. Pano kapalıysa metni seçer ve ne yapılacağını söyler.
+// <button>'dır. Erişilebilir ad görünen metinle başlar (WCAG 2.5.3, sesli komut). Sonuç ekran okuyucuya canlı bölgeyle söylenir. Pano kapalıysa metni seçer ve ne yapılacağını söyler.
 
 import { useId, useRef, useState } from "react";
 
@@ -58,7 +58,7 @@ export function KopyalaKutusu({
           <button
             type="button"
             onClick={kopyala}
-            aria-label={`Kopyala: ${etiket}`}
+            aria-label={`Metni kopyala: ${etiket}`}
             aria-describedby={kimlik}
             className={`mt-1 ${DUGME}`}
           >

@@ -41,3 +41,23 @@ test("tanıtım yalnız ana sayfada", async ({ page }) => {
   await page.goto("/proje");
   await expect(page.getByRole("complementary", { name: "Tanıtım" })).toHaveCount(0);
 });
+
+// Konsey 22 (b): ilk ekrandaki Önce/Sonra örneği başlık değildir; h1'den sonraki ilk başlık bölümün h2'sidir ve
+// hiçbir başlık bir düzey atlamaz.
+test("ana sayfada başlık sırası: tek h1, ardından bölüm h2'leri, düzey atlanmaz", async ({ page }) => {
+  await page.goto("/");
+  const basliklar = await page.locator("main").evaluate((m) =>
+    [...m.querySelectorAll("h1,h2,h3,h4,h5,h6")].map((h) => ({
+      duzey: Number(h.tagName[1]),
+      metin: h.textContent ?? "",
+    })),
+  );
+  expect(basliklar.filter((b) => b.duzey === 1)).toHaveLength(1);
+  expect(basliklar[0]?.duzey).toBe(1);
+  expect(basliklar[1]?.duzey).toBe(2);
+  expect(basliklar.some((b) => /^(Önce|Sonra):/u.test(b.metin.trim()))).toBe(false);
+  const duzeyler = basliklar.map((b) => b.duzey);
+  for (const [i, d] of duzeyler.entries()) {
+    if (i > 0) expect(d - (duzeyler[i - 1] ?? 1)).toBeLessThanOrEqual(1);
+  }
+});
