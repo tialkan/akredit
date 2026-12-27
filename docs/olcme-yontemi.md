@@ -1,4 +1,4 @@
-# Ölçme yöntemi (`@akredit/olcme`, hesap sürümü `olcme-1.0.0`)
+# Ölçme yöntemi (`@akredit/olcme`, hesap sürümü `olcme-1.1.0`)
 
 Bu belge ölçme motorunun hesapladığı her sayının formülünü, parametrelerini ve yorumlama sınırlarını verir. Raporlardaki ÇK/PÇ sayıları yalnız bu hesaplardan gelir; yapay zekâ sayı üretmez.
 
@@ -22,7 +22,11 @@ Toplam, öğrencinin girdiği araçlardaki (en az bir sayısal puan) ve tam puan
 
 **Program PÇ.** `Σ_ders PÇ_ders·a / Σ a`; `a` = 1 (eşit), AKTS ya da dersin o PÇ'ye katkı toplamı. Sonuç katkı veren dersleri, ağırlıklarını, ders ve öğrenci sayısını taşır. Herkese açık MCP'de `program_pc_hesapla` aracıdır (0.9.0): ders sonuçları `ck_pc_hesapla`'nın imzalı `programKaydi`'sinden gelir (asistan sayıyı değiştiremez; imza bozulur), eski dönem sonuçları her sayısı kanıt metninde geçen "beyan" olarak girer ve sonuçta öyle işaretlenir. Kayıttaki ders değeri iki ondalığa yuvarlanıp imzalanır (kopyalanan kayıt bozulmasın, 0.9.1); program değeri bir ondalıkla gösterilir, hedef karşılaştırması yuvarlanmamış değerle yapılır. Tarayıcı içi araçlarda (`/deneyin`) aynı hesap, aynı oturumda hesaplanan derslerle yapılır (sunucu imzası yok, veri tarayıcıdan çıkmaz).
 
-**Ders notu.** `not = 100 · Σ_a ağırlık(a)·(alınan(a)/tam(a)) / Σ_a ağırlık(a)`. Girilmeyen araç 0 sayılır. Ağırlıklar toplamı 100 değilse not 100'e oranlanır ve uyarı verilir. İstatistikler: ortalama, ortanca, sd (n − 1), en küçük/büyük, çeyrekler (doğrusal aradeğer, R tür 7), histogram (`[alt, üst)`, son aralık üstü içerir), harf dağılımı, geçme oranı. Varsayılan harf tablosu ve geçme notu (60) **örnektir**, hiçbir kurumun resmî tablosu değildir.
+**Girmeyen öğrenci.** Hiçbir araçta sayısal puanı olmayan öğrenci `girmeyenSayisi` ile ayrı sayılır; not dağılımına, harf dağılımına, örnek kâğıtlara ve `ogrenciSayisi`'na (değerlendirilen öğrenci) girmez. ÇK'da zaten ölçülmemiştir (`null`), ÇK `n`'ini değiştirmez. Devamsızı 0 saymak isteyen kurum `girmeyeniSifirSay: true` verir; o zaman bu öğrenciler notu 0 olarak dağılıma ve `ogrenciSayisi`'na girer.
+
+**Eşik karşılaştırması.** Bütün eşik karşılaştırmaları (ÇK eşiği, geçme notu, harf alt sınırı, program hedefi) `esikGecti(x, eşik) = x ≥ eşik − 1e-9` ile yapılır; kayan nokta artığı (ör. 100·(9·1/7)/(15·1/7) = 59,99999999999999) eşiği düşürmez.
+
+**Ders notu.** `not = 100 · Σ_a ağırlık(a)·(alınan(a)/tam(a)) / Σ_a ağırlık(a)`. Değerlendirilen öğrencinin girmediği araç 0 sayılır. Ağırlıklar toplamı 100 değilse not 100'e oranlanır ve uyarı verilir. İstatistikler: ortalama, ortanca, sd (n − 1), en küçük/büyük, çeyrekler (doğrusal aradeğer, R tür 7), histogram (`[alt, üst)`, son aralık üstü içerir), harf dağılımı, geçme oranı. Varsayılan harf tablosu ve geçme notu (60) **örnektir**, hiçbir kurumun resmî tablosu değildir.
 
 **Madde analizi** (araca giren öğrenciler):
 - Güçlük `p = ort(puan)/tamPuan`.
@@ -42,6 +46,7 @@ Toplam, öğrencinin girdiği araçlardaki (en az bir sayısal puan) ve tam puan
 | `soru-tam-puan-sifir` | hata | tam puan 0; hesaplardan çıkarıldı |
 | `arac-agirlik-toplami` | uyarı | araç ağırlıkları toplamı ≠ 100 |
 | `soru-cok-kolay` / `soru-cok-zor` | bilgi | p > 0,90 / p < 0,20 |
+| `soru-puan-eksik` | uyarı | araca girenlerin en az yarısında sorunun puan satırı yok (0 sayıldı) |
 | `soru-negatif-ayirt` | uyarı | D < 0 |
 | `arac-dusuk-guvenirlik` | uyarı | α < 0,60 |
 | `arac-guvenirlik-tanimsiz` | bilgi | α hesaplanamadı (değişkenlik yok) |
@@ -69,6 +74,11 @@ Testlerdeki 5 öğrenci, 2 araç, 6 soru, 3 ÇK, 4 PÇ'lik örnek ve adımları:
 - n < 10 için dağılım ve madde istatistikleri yorumlanmamalıdır.
 - Program PÇ değeri derslerin ortalamasıdır; aynı öğrenci birden çok derste sayılır.
 
+## Sürüm geçmişi
+
+- `olcme-1.1.0`: girmeyen öğrenci ayrı sayılır (`girmeyenSayisi`, `girmeyeniSifirSay`), eşik karşılaştırmasına 1e-9 tolerans, `soru-puan-eksik` uyarısı.
+- `olcme-1.0.0`: ilk sürüm.
+
 ## Kurumların farklı yöntemleri için parametreler
 
-`esik`, `aracAgirligiKullan`, `gecmeNotu`, `harfTablosu`, `histogramSinirlari`, `aracEslemeleri`, `aracTamPuani`, program için `agirlik` (`esit` | `akts` | `katki`). Kurum yöntemi bunlarla anlatılamıyorsa yeni parametre ve yeni `hesapSurumu` gerekir.
+`esik`, `aracAgirligiKullan`, `gecmeNotu`, `girmeyeniSifirSay`, `harfTablosu`, `histogramSinirlari`, `aracEslemeleri`, `aracTamPuani`, program için `agirlik` (`esit` | `akts` | `katki`). Kurum yöntemi bunlarla anlatılamıyorsa yeni parametre ve yeni `hesapSurumu` gerekir.

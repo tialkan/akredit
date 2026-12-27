@@ -3,7 +3,17 @@
 
 import type { Bulgu, CiktiEslemesi, DersOlcmeVerisi } from "@akredit/cekirdek";
 import { degerOzeti } from "@akredit/cekirdek";
-import { korelasyon, ortalama, ortanca, sirala, standartSapma, toplam, varyans, yuzdelik } from "./istatistik.ts";
+import {
+  esikGecti,
+  korelasyon,
+  ortalama,
+  ortanca,
+  sirala,
+  standartSapma,
+  toplam,
+  varyans,
+  yuzdelik,
+} from "./istatistik.ts";
 import {
   type AracAnalizi,
   type CkBasarisi,
@@ -80,7 +90,7 @@ function kanonik(veri: DersOlcmeVerisi, s: OlcmeSecenekleri) {
 }
 
 function harfBul(not: number, tablo: readonly HarfAraligi[]): string | null {
-  for (const h of tablo) if (not >= h.alt) return h.harf;
+  for (const h of tablo) if (esikGecti(not, h.alt)) return h.harf;
   return null;
 }
 
@@ -89,6 +99,7 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
   const esik = secenekler.esik ?? 60;
   const aracAgirligiKullan = secenekler.aracAgirligiKullan ?? false;
   const gecmeNotu = secenekler.gecmeNotu ?? 60;
+  const girmeyeniSifirSay = secenekler.girmeyeniSifirSay ?? false;
   const harfTablosu = [...(secenekler.harfTablosu ?? ORNEK_HARF_TABLOSU)].sort((a, b) => b.alt - a.alt);
   const harfTablosuAdi = secenekler.harfTablosu ? "kurum" : "örnek";
   const sinirlar = [...(secenekler.histogramSinirlari ?? VARSAYILAN_HISTOGRAM)].sort((a, b) => a - b);
@@ -105,6 +116,7 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
       matris: secenekler.matris ?? null,
       aracEslemeleri,
       aracTamPuani: secenekler.aracTamPuani ?? null,
+      girmeyeniSifirSay,
     },
   });
 
@@ -161,6 +173,10 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
   /** Öğrenci araca girdi mi: aracın en az bir sorusunda sayısal puanı var. */
   const girdiMi = (o: string, a: IcArac) => a.sorular.some((q) => typeof puan.get(anahtar(o, a.id, q.no)) === "number");
   const puaniAl = (o: string, a: IcArac, q: IcSoru): number => puan.get(anahtar(o, a.id, q.no)) ?? 0;
+  /** Hiçbir araca girmeyen öğrenciler ayrı sayılır; kurum isterse not dağılımında 0 sayılır. */
+  const girmeyenler = ogrenciler.filter((o) => !araclar.some((a) => girdiMi(o, a)));
+  const girmeyenKumesi = new Set(girmeyenler);
+  const degerlendirilen = girmeyeniSifirSay ? ogrenciler : ogrenciler.filter((o) => !girmeyenKumesi.has(o));
 
   // --- ÇK başarısı ---
   const ckBasarilari: CkBasarisi[] = ciktiKodlari.map((ck) => {
@@ -188,7 +204,7 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
     const ort = ortalama(degerler);
     if (soruSayisi === 0) bulgu("uyari", "ck-olculmemis", ck, "Bu çıktıyı ölçen soru yok.");
     else if (soruSayisi === 1) bulgu("bilgi", "ck-tek-soru", ck, "Bu çıktı yalnız bir soruyla ölçülüyor.");
-    if (ort !== null && ort < esik)
+    if (ort !== null && !esikGecti(ort, esik))
       bulgu("uyari", "ck-esik-alti", ck, `Çıktının ortalama başarısı eşiğin (${esik}) altında.`);
     return {
       ckKod: ck,
@@ -197,7 +213,8 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
       ortalama: ort,
       ortanca: ortanca(degerler),
       standartSapma: standartSapma(degerler),
-      esikGecenOrani: degerler.length === 0 ? null : degerler.filter((x) => x >= esik).length / degerler.length,
+      esikGecenOrani:
+        degerler.length === 0 ? null : degerler.filter((x) => esikGecti(x, esik)).length / degerler.length,
       ogrenciler: ogr,
     };
   });
@@ -208,7 +225,7 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
   // --- Not istatistikleri ---
   const notlar: Record<string, number> = {};
   const aracTam = (a: IcArac) => toplam(a.sorular.filter((q) => q.tamPuan > 0).map((q) => q.tamPuan));
-  for (const o of ogrenciler) {
+  for (const o of degerlendirilen) {
     let n = 0;
     for (const a of araclar) {
       const tam = aracTam(a);
@@ -218,7 +235,7 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
     }
     notlar[o] = agirlikToplami > 0 ? (n * 100) / agirlikToplami : 0;
   }
-  const notDizisi = ogrenciler.map((o) => notlar[o] as number);
+  const notDizisi = degerlendirilen.map((o) => notlar[o] as number);
   const histogram = [];
   for (let i = 0; i + 1 < sinirlar.length; i++) {
     const alt = sinirlar[i] as number;
@@ -244,7 +261,7 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
     harfDagilimi: harfTablosu.map((h) => ({ harf: h.harf, sayi: harfSayilari.get(h.harf) ?? 0 })),
     harfTablosuAdi,
     gecmeNotu,
-    gecmeOrani: notDizisi.length ? notDizisi.filter((x) => x >= gecmeNotu).length / notDizisi.length : null,
+    gecmeOrani: notDizisi.length ? notDizisi.filter((x) => esikGecti(x, gecmeNotu)).length / notDizisi.length : null,
     notlar,
   };
 
@@ -261,6 +278,16 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
     const ust = sirali.slice(0, k27);
     const alt = sirali.slice(-k27);
     const maddeSonuclari: MaddeAnalizi[] = maddeler.map((q) => {
+      if (!a.sorusuz && girenler.length > 0) {
+        const eksik = girenler.filter((o) => typeof puan.get(anahtar(o, a.id, q.no)) !== "number").length;
+        if (eksik * 2 >= girenler.length)
+          bulgu(
+            "uyari",
+            "soru-puan-eksik",
+            `${a.id}/${q.no}`,
+            `Bu soruda araca giren ${girenler.length} öğrenciden ${eksik} kişinin puanı yok; 0 sayıldı. Puanları kontrol edin.`,
+          );
+      }
       const x = girenler.map((o) => puaniAl(o, a, q));
       const ort = ortalama(x);
       const p = ort === null ? null : ort / q.tamPuan;
@@ -310,16 +337,18 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
     };
   });
 
-  if (ogrenciler.length < AZ_OGRENCI)
+  if (degerlendirilen.length < AZ_OGRENCI)
     bulgu(
       "uyari",
       "az-ogrenci",
       undefined,
-      `Öğrenci sayısı ${ogrenciler.length}; ${AZ_OGRENCI}'dan az öğrencide istatistikler yorumlanmamalı.`,
+      `Öğrenci sayısı ${degerlendirilen.length}; ${AZ_OGRENCI}'dan az öğrencide istatistikler yorumlanmamalı.`,
     );
 
   // --- Örnek kâğıtlar ---
-  const artan = ogrenciler.map((o) => ({ o, n: notlar[o] as number })).sort((x, y) => x.n - y.n || sirala(x.o, y.o));
+  const artan = degerlendirilen
+    .map((o) => ({ o, n: notlar[o] as number }))
+    .sort((x, y) => x.n - y.n || sirala(x.o, y.o));
   const azalan = [...artan].sort((x, y) => y.n - x.n || sirala(x.o, y.o));
   const ornekKagitlar = {
     enYuksek: azalan[0]?.o ?? null,
@@ -332,7 +361,8 @@ export function dersiOlc(veriGirdi: DersOlcmeVerisi, secenekler: OlcmeSecenekler
     donem: veri.donem,
     yontem,
     esik,
-    ogrenciSayisi: ogrenciler.length,
+    ogrenciSayisi: degerlendirilen.length,
+    girmeyenSayisi: girmeyenler.length,
     ckBasarilari,
     pcSaglanmasi,
     notIstatistikleri,

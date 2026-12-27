@@ -5,6 +5,14 @@ export function sirala(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** Eşik karşılaştırmasında kayan nokta artığı için tolerans (59,99999999999999 eşik 60'ı geçer). */
+export const ESIK_TOLERANSI = 1e-9;
+
+/** x eşiğe eşit ya da üstündeyse true. Ders, ÇK, PÇ ve program hedefi karşılaştırmalarında ortak kullanılır. */
+export function esikGecti(x: number, esik: number): boolean {
+  return x >= esik - ESIK_TOLERANSI;
+}
+
 export function toplam(x: readonly number[]): number {
   let t = 0;
   for (const v of x) t += v;

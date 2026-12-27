@@ -3,7 +3,7 @@
 import type { Bulgu, CiktiEslemesi, MatrisDegeri, Ozet } from "@akredit/cekirdek";
 
 /** Hesap yönteminin sürümü. Formül değişirse artırılır; eski sonuçlar eski sürümle yeniden üretilebilir. */
-export const HESAP_SURUMU = "olcme-1.0.0";
+export const HESAP_SURUMU = "olcme-1.1.0";
 
 /** Yalnız araç toplamı bilinen (sorusuz) araçlarda puan satırının taşıdığı soru numarası. */
 export const TOPLAM_SORU_NO = "*";
@@ -34,6 +34,8 @@ export interface OlcmeSecenekleri {
   harfTablosu?: HarfAraligi[];
   /** Geçme notu (0-100). Varsayılan 60 (örnek değer). */
   gecmeNotu?: number;
+  /** Hiçbir araca girmeyen öğrenciyi not dağılımında 0 say. Varsayılan false: ayrı sayılır (`girmeyenSayisi`). */
+  girmeyeniSifirSay?: boolean;
 }
 
 export type Yontem = "soru" | "arac" | "karma";
@@ -111,7 +113,10 @@ export interface DersOlcmeSonucu {
   donem: string;
   yontem: Yontem;
   esik: number;
+  /** Değerlendirilen öğrenci sayısı (en az bir araca giren; `girmeyeniSifirSay` ile girmeyenler de). */
   ogrenciSayisi: number;
+  /** Hiçbir araca girmeyen (bütün puanları boş) öğrenci sayısı. */
+  girmeyenSayisi: number;
   ckBasarilari: CkBasarisi[];
   pcSaglanmasi: PcSaglanmasi[];
   notIstatistikleri: NotIstatistikleri;

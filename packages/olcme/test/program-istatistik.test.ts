@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  esikGecti,
   korelasyon,
   ortalama,
   ortanca,
@@ -78,5 +79,14 @@ describe("program PÇ sağlanması", () => {
   it("AKTS eksikse açıklayıcı hata", () => {
     const eksik = [{ ...dersler[1]!, akts: undefined }];
     expect(() => programPcHesapla(eksik, { agirlik: "akts" })).toThrow(/AKTS/);
+  });
+});
+
+describe("esikGecti", () => {
+  it("kayan nokta artığını tolere eder, gerçek farkı tolere etmez", () => {
+    expect(esikGecti(59.99999999999999, 60)).toBe(true);
+    expect(esikGecti(60, 60)).toBe(true);
+    expect(esikGecti(59.99, 60)).toBe(false);
+    expect(esikGecti(64.96, 65)).toBe(false);
   });
 });

@@ -9,7 +9,7 @@
 // Ağırlıklı ortalama @akredit/olcme programPcHesapla'dır (docs/olcme-yontemi.md). Bu dosya hesap yapmaz; doğrular,
 // birleştirir ve bulguları (hedef altı, ölçülmeyen, tek derste ölçülen PÇ) sayar.
 
-import { type PcSaglanmasi, programPcHesapla } from "@akredit/olcme";
+import { esikGecti, type PcSaglanmasi, programPcHesapla } from "@akredit/olcme";
 import { surecImzasi, surecImzasiDogru } from "./kaynak-dogrula.ts";
 import { AracHatasi } from "./temel.ts";
 
@@ -171,8 +171,8 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
       deger,
       dersSayisi: p.dersSayisi,
       ogrenciSayisi: p.ogrenciSayisi,
-      // Karşılaştırma yuvarlanmamış değerle: 64,96 hedef 65'i karşılamaz (gösterimde 65,0 olsa da).
-      ...(g.hedef !== undefined && p.deger !== null ? { hedefKarsilandi: p.deger >= g.hedef } : {}),
+      // Karşılaştırma yuvarlanmamış değerle ve yalnız kayan nokta toleransıyla (esikGecti): 64,96 hedef 65'i karşılamaz.
+      ...(g.hedef !== undefined && p.deger !== null ? { hedefKarsilandi: esikGecti(p.deger, g.hedef) } : {}),
       dersler: p.dersler.map((x) => {
         const b = bilgi.get(x.dersKodu);
         return {

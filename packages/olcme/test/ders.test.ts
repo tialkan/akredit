@@ -285,11 +285,13 @@ describe("uç durumlar", () => {
     expect(kurallar(s)).toContain("arac-agirlik-toplami:");
   });
 
-  it("girmeyen öğrenci (bütün puanları null) ÇK'da ölçülmez, notu 0 sayılır", () => {
+  it("girmeyen öğrenci (bütün puanları null) ÇK'da ölçülmez, not dağılımına da girmez", () => {
+    // olcme-1.1.0 ile bilerek değişti (konsey 10): eskiden girmeyen öğrencinin notu 0 sayılıyor,
+    // FF olarak dağılıma giriyordu. Artık ayrı sayılır; 0 saymak kurumun seçimidir (girmeyeniSifirSay).
     const s = dersiOlc(tekAracVeri({ a: [8, 8], b: [null, null] }));
     expect(ck(s, "CK1")?.ogrenciler.b).toBeNull();
     expect(ck(s, "CK1")?.n).toBe(1);
-    expect(s.notIstatistikleri.notlar.b).toBe(0);
+    expect(s.notIstatistikleri.notlar.b).toBeUndefined();
     expect(s.maddeAnalizi[0]?.n).toBe(1);
   });
 
@@ -401,5 +403,79 @@ describe("araç düzeyi yedek yöntem", () => {
     expect(kurallar(s)).toContain(`soru-eslemesiz:odev/${TOPLAM_SORU_NO}`);
     // ağırlık 30 → 100'e oranlanır: 30·(8/100)·100/30 = 8
     expect(s.notIstatistikleri.notlar.x).toBeCloseTo(8, 10);
+  });
+});
+
+describe("sınava girmeyen öğrenci, eşik toleransı, eksik soru satırı (olcme-1.1.0)", () => {
+  it("3 öğrenciden biri tümüyle null: değerlendirilen 2, girmeyen 1, ortalama 2 öğrenciden", () => {
+    // a: (8 + 6)/20 → not 70; b: (4 + 6)/20 → not 50; c girmedi. Ortalama (70 + 50)/2 = 60.
+    const s = dersiOlc(tekAracVeri({ a: [8, 6], b: [4, 6], c: [null, null] }));
+    expect(s.ogrenciSayisi).toBe(2);
+    expect(s.girmeyenSayisi).toBe(1);
+    expect(s.notIstatistikleri.n).toBe(2);
+    expect(s.notIstatistikleri.ortalama).toBeCloseTo(60, 10);
+    // b 50 → FD (örnek tablo); girmeyen c artık FF olarak sayılmaz.
+    expect(s.notIstatistikleri.harfDagilimi.find((h) => h.harf === "FF")?.sayi).toBe(0);
+    expect(s.ornekKagitlar.enDusuk).toBe("b");
+  });
+
+  it("kurum isterse girmeyen öğrenci 0 sayılır", () => {
+    // c 0 sayılır: ortalama (70 + 50 + 0)/3 = 40; ÇK n'i yine değişmez.
+    const s = dersiOlc(tekAracVeri({ a: [8, 6], b: [4, 6], c: [null, null] }), { girmeyeniSifirSay: true });
+    expect(s.ogrenciSayisi).toBe(3);
+    expect(s.girmeyenSayisi).toBe(1);
+    expect(s.notIstatistikleri.notlar.c).toBe(0);
+    expect(s.notIstatistikleri.ortalama).toBeCloseTo(40, 10);
+    expect(ck(s, "CK1")?.n).toBe(2);
+  });
+
+  it("özellik: tümü null öğrenci eklemek ÇK n'ini ve değerlerini değiştirmez", () => {
+    const tabanlar: Record<string, (number | null)[]>[] = [
+      { a: [8, 6], b: [4, 6] },
+      { a: [10, 0], b: [0, 10], c: [5, 5] },
+      { a: [3, null], b: [7, 9] },
+    ];
+    for (const taban of tabanlar) {
+      const once = dersiOlc(tekAracVeri(taban));
+      const sonra = dersiOlc(tekAracVeri({ ...taban, zz: [null, null] }));
+      for (const kod of ["CK1", "CK2"]) {
+        expect(ck(sonra, kod)?.n).toBe(ck(once, kod)?.n);
+        expect(ck(sonra, kod)?.ortalama).toBe(ck(once, kod)?.ortalama);
+      }
+      expect(sonra.ogrenciSayisi).toBe(once.ogrenciSayisi);
+    }
+  });
+
+  it("tam puan 15, alınan 9, eşleme ağırlığı 1/7: ÇK eşiği (60) geçmiş sayılır", () => {
+    // S1, CK1'e 1, CK2'ye 6 ağırlıkla eşli → CK1 ağırlığı 1/7.
+    // 100·(9·1/7)/(15·1/7) kayan noktada 59,99999999999999 çıkar; doğrusu 60'tır.
+    const v = tekAracVeri({ a: [9, 0] }, [15, 10]);
+    v.araclar[0]!.sorular[0]!.eslemeler = [
+      { ciktiKod: "CK1", agirlik: 1 },
+      { ciktiKod: "CK2", agirlik: 6 },
+    ];
+    const s = dersiOlc(v);
+    expect(ck(s, "CK1")?.ortalama).toBeLessThan(60);
+    expect(ck(s, "CK1")?.esikGecenOrani).toBe(1);
+    expect(kurallar(s)).not.toContain("ck-esik-alti:CK1");
+  });
+
+  it("araca girenlerin yarısında satırı olmayan soru uyarı üretir", () => {
+    const v = tekAracVeri({ a: [5, 5], b: [6, 6], c: [7, 7], d: [8, 8] });
+    // S2 satırı c ve d'de yok (4 kişiden 2'si).
+    v.puanlar = v.puanlar.filter((p) => !(p.soruNo === "S2" && (p.ogrenci === "c" || p.ogrenci === "d")));
+    const s = dersiOlc(v);
+    expect(kurallar(s)).toContain("soru-puan-eksik:A/S2");
+    expect(kurallar(s)).not.toContain("soru-puan-eksik:A/S1");
+  });
+
+  it("azınlıkta eksik uyarı üretmez", () => {
+    const v = tekAracVeri({ a: [5, 5], b: [6, 6], c: [7, 7] });
+    v.puanlar = v.puanlar.filter((p) => !(p.soruNo === "S2" && p.ogrenci === "c"));
+    expect(kurallar(dersiOlc(v))).not.toContain("soru-puan-eksik:A/S2");
+  });
+
+  it("hesap sürümü artırıldı", () => {
+    expect(HESAP_SURUMU).toBe("olcme-1.1.0");
   });
 });

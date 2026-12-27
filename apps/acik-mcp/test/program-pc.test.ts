@@ -233,6 +233,26 @@ describe("program_pc_hesapla", () => {
     expect(s.pcSonuclari[0]?.hedefKarsilandi).toBe(false);
   });
 
+  it("kayan nokta artığı hedefi düşürmez: (60,3 + 69,1 + 65,6) / 3 = 65 hedef 65'i karşılar", () => {
+    // Elle: 195 / 3 = 65. Kayan noktada 64,99999999999999 çıkar; esikGecti (1e-9) bunu 65 sayar.
+    const beyan = (kod: string, v: number) => ({
+      beyan: {
+        dersKodu: kod,
+        donem: "2024-2025 Bahar",
+        ogrenciSayisi: 30,
+        pcDegerleri: { P1: v },
+        kanit: `${kod}: öğrenci 30, P1 ${v}`,
+      },
+    });
+    const s = calistir("program_pc_hesapla", {
+      hedef: 65,
+      dersler: [beyan("A1", 60.3), beyan("B1", 69.1), beyan("C1", 65.6)],
+    }).veri.sonuc as Sonuc;
+    expect((60.3 + 69.1 + 65.6) / 3).toBeLessThan(65);
+    expect(s.pcSonuclari[0]?.hedefKarsilandi).toBe(true);
+    expect(s.bulgular.some((x) => x.tur === "hedef_alti")).toBe(false);
+  });
+
   it("aynı çıktının farklı yazımı uyarılır", () => {
     const a = dersHesapla("ORN101", { Ö1: [8, 4] }, { Ö1: { P1: 3 } });
     const b = dersHesapla("ORN202", { Ö1: [9, 7] }, { Ö1: { PÇ1: 3 } });
