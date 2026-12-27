@@ -472,6 +472,8 @@ describe("bologna_kopya_metni", () => {
   it("alanları OBS sekme sırasıyla düz metin verir, toplamı kendisi hesaplar, kalan eksikleri yazar", () => {
     const r = calistir("bologna_kopya_metni", {
       ders: { kod: "KRG101", ad: "Kurgu Bilimine Giriş", akts: 5, tul: "2+1+0" },
+      // Sekme sırası yalnız Proliz OBS'de verilir (konsey 2026-12 madde 2).
+      obsAilesi: "proliz",
       ingilizce: false,
       programCiktilari: ["P1", "P2"],
       alanlar: {
@@ -563,7 +565,8 @@ describe("uçtan uca Bologna akışı (SDK istemcisi)", () => {
 
     const km = await c.callTool({
       name: "bologna_kopya_metni",
-      arguments: { ders: { kod: "KRG101" }, ingilizce: false, alanlar: { ciktilar: CIKTILAR } },
+      // Sekme adlı metin yalnız Proliz OBS'de verilir (konsey 2026-12 madde 2).
+      arguments: { ders: { kod: "KRG101" }, obsAilesi: "proliz", ingilizce: false, alanlar: { ciktilar: CIKTILAR } },
     });
     const kv = veri(km);
     expect((kv.sonuc as { kalanEksikler: unknown[] }).kalanEksikler).toEqual([]);

@@ -35,6 +35,8 @@ const amac = { tr: "Kurgu biliminin temel kavramlarını tanıtmak ve uygulamal�
 const kopya = (kod: string, pesinOnay?: string) =>
   calistir("bologna_kopya_metni", {
     ders: { kod, ad: "Kurgu" },
+    // Konsey 2026-12 madde 2: otomatik yazma yalnız Proliz OBS'de; peşin onay testleri Proliz varsayar.
+    obsAilesi: "proliz",
     alanlar: { amac },
     ...(pesinOnay ? { pesinOnay } : {}),
   });
@@ -90,7 +92,7 @@ describe("belirteç denetimi", () => {
     expect(r.sonuc.pesinOnayKaydi).toBeDefined();
     const gec = calistir(
       "bologna_kopya_metni",
-      { ders: { kod: "KRG9002", ad: "Kurgu" }, alanlar: { amac }, pesinOnay: belirtec },
+      { ders: { kod: "KRG9002", ad: "Kurgu" }, obsAilesi: "proliz", alanlar: { amac }, pesinOnay: belirtec },
       { simdi: () => sonra },
     );
     expect(gec.hocayaSimdiSor).toBe(true);

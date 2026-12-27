@@ -1,5 +1,6 @@
 // Otonomi sözleşmesi: sahte (kural tabanlı) asistan sunucunun yanıtlarını izler ve yalnız hocayaSimdiSor true
 // olduğunda durup hocaya sorar. Ölçüt, bütün tur boyunca hocaya kaç kez danışıldığıdır.
+// Konsey 2026-12 madde 2: otomatik yazma yalnız Proliz OBS'de; bu testler Proliz sayfasıyla çalıştığı için obsAilesi: "proliz" verir.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -103,6 +104,7 @@ describe("otonomi senaryosu: 'akredit ders paketimi doldur' → tarama → tek r
     const a = sahteAsistan();
     const kopya = a.cagir("bologna_kopya_metni", {
       ders: { kod: "KRG9001", ad: "Kurgu 1", akts: 5 },
+      obsAilesi: "proliz",
       alanlar: {
         degerlendirme: [
           { ad: "Ara Sınav", sayi: 1, katki: 40 },
@@ -130,12 +132,14 @@ describe("toplu mod: birden çok ders, tek özet, tek onay", () => {
       dersler: [
         {
           ders: { kod: "KRG9001", ad: "Kurgu 1", akts: 5 },
+          obsAilesi: "proliz",
           alanlar: { amac, degerlendirme, degerlendirmeDayanagi: "hoca", degerlendirmeKaniti: "vize 40 final 60" },
           oncekiDegerler: { "Dersin Amacı (Türkçe)": "" },
         },
         {
           // Kanıtsız yüzde: pakete girmez, tabloda görünür; hoca ders numarasıyla ayırabilir.
           ders: { kod: "KRG9002", ad: "Kurgu 2", akts: 4 },
+          obsAilesi: "proliz",
           alanlar: { amac, degerlendirme, degerlendirmeDayanagi: "sayfa", degerlendirmeKaniti: "tablo boş" },
         },
       ],
@@ -198,6 +202,7 @@ describe("peşin onay (tam otonom kip): hoca başta bir kez 'hepsini yap ve kayd
     // Değerlendirme sayfada yok, hocaya sorulmaz: paket değerlendirmesiz gider, EKSİK raporda görünür.
     const kopya = a.cagir("bologna_kopya_metni", {
       ders: { kod: "KRG9001", ad: "Kurgu 1", akts: 5 },
+      obsAilesi: "proliz",
       alanlar: { amac },
       pesinOnay: BEL,
     });
@@ -212,6 +217,7 @@ describe("peşin onay (tam otonom kip): hoca başta bir kez 'hepsini yap ve kayd
       dersler: [
         {
           ders: { kod: "KRG9002", ad: "Kurgu 2", akts: 4 },
+          obsAilesi: "proliz",
           alanlar: {
             amac,
             degerlendirme: [
@@ -244,6 +250,7 @@ describe("peşin onay (tam otonom kip): hoca başta bir kez 'hepsini yap ve kayd
     const a = sahteAsistan();
     const r = a.cagir("bologna_kopya_metni", {
       ders: { kod: "KRG9001", ad: "Kurgu 1" },
+      obsAilesi: "proliz",
       alanlar: { amac },
       pesinOnay: "tamam bakalım",
     });
@@ -296,6 +303,7 @@ describe("peşin onay (tam otonom kip): hoca başta bir kez 'hepsini yap ve kayd
     const a = sahteAsistan();
     const kopya = a.cagir("bologna_kopya_metni", {
       ders: { kod: "KRG9001", ad: "Kurgu 1" },
+      obsAilesi: "proliz",
       alanlar: { amac },
       pesinOnay: "hepsini doldur ama kaydetme",
     });
@@ -318,13 +326,14 @@ describe("peşin onay (tam otonom kip): hoca başta bir kez 'hepsini yap ve kayd
     expect(liste.sonuc.tarayiciEylemPlani.join(" ")).not.toContain("raporBicimi");
     const kopya = a.cagir("bologna_kopya_metni", {
       ders: { kod: "KRG9001", ad: "Kurgu 1" },
+      obsAilesi: "proliz",
       alanlar: { amac },
       pesinOnay: BEL,
     });
     expect(kopya.sonuc.not).not.toContain("hoca bir kez 'kaydet' der");
     expect(kopya.sonuc.not).toContain("sondaki tek raporda");
     const toplu = a.cagir("bologna_toplu_ozet", {
-      dersler: [{ ders: { kod: "KRG9001", ad: "Kurgu 1" }, alanlar: { amac } }],
+      dersler: [{ ders: { kod: "KRG9001", ad: "Kurgu 1" }, obsAilesi: "proliz", alanlar: { amac } }],
       pesinOnay: BEL,
     });
     expect(toplu.sonuc.hocayaGoster).not.toContain("1) 1 dersin tamamını");

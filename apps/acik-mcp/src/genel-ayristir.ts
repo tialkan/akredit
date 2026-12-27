@@ -285,7 +285,7 @@ export function ingilizceAlanVar(girdi: string): boolean {
 }
 
 const PROLIZ_METNI =
-  /Yarıyıl\s*\t\s*Kodu|Prg\.\s*Çıktısına\s*Katkısı|Sür\.\s*Kalkınma\s*Amaçları|Semester\s*\t\s*Code/iu;
+  /Yarıyıl[\t ]+Kodu|(?:Prg\.|Program)\s*Çıktısına\s*Katkısı|(?:Sür\.|Sürdürülebilir)\s*Kalkınma\s*Amaçları|Semester[\t ]+Code/iu;
 
 /** Proliz ders sayfasının düz metni mi (Ctrl+A, Ctrl+C)? */
 export function prolizMetniMi(girdi: string): boolean {

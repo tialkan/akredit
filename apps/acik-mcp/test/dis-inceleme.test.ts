@@ -317,6 +317,8 @@ describe("yazma paketi kapısı", () => {
     const km = sonuc(
       calistir("bologna_kopya_metni", {
         ders,
+        // Sekme adı yalnız Proliz OBS'de verilir (konsey 2026-12 madde 2).
+        obsAilesi: "proliz",
         alanlar: { amac, onKosul: "Yok" },
         oncekiDegerler: { "Dersin Amacı (Türkçe)": "Eski amaç.", "Ön Koşul": "Yok" },
       }),
@@ -345,8 +347,10 @@ describe("obs_karsilastir", () => {
     const s = obsKarsilastir({
       dersKodu: "KRG101",
       beklenen,
+      // Konsey 2026-12 madde 2: başlıktan geri okunan ders kodu verilmezse sonuç doğrulanamadı olur ve durur.
       geriOkunan: {
         metin: "<h1>KRG101 Kurgu</h1><p>Bu ders  kurgu ölçmeyi tanıtır.</p><td>Ara Sınav</td><td>1</td><td>30</td>",
+        dersKodu: "KRG101",
       },
     });
     expect(s.dur).toBe(false);

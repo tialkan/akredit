@@ -1277,7 +1277,7 @@ function gomuluDenetim(ders: unknown, b: AracBaglami) {
 const AYRISTIRMA_SONRASI = [
   "ADIM 1: Hocaya soru sormayın. Tarama planında ders kaldıysa ders listesine dönüp sıradakini açın.",
   "ADIM 2: Plan bittiyse bütün derslerin denetim özetinden TEK rapor yazın (obs_ders_listesi'nin raporBicimi); sayfada olmayan değerlendirme yüzdeleri, kaynaklar ve (T+U+L yoksa) haftalık ders saatleri aynı mesajda sorulur (denetim.teyitSorulacak).",
-  "ADIM 3: Hoca seçince taslakları bologna_alan_rehberi ve bologna_taslak_denetle ile sormadan hazırlayın; sonra bologna_kopya_metni (birden çok derste bologna_toplu_ozet) ile tek özet ve tek kayıt onayı.",
+  "ADIM 3: Hoca seçince taslakları bologna_alan_rehberi ve bologna_taslak_denetle ile sormadan hazırlayın; sonra bologna_kopya_metni (birden çok derste bologna_toplu_ozet) ile tek özet ve tek kayıt onayı; yanıttaki obsAilesi'ni o araçlara aynen verin.",
   "Peşin onay varsa ADIM 1-3 yerine obs_ders_listesi'nin peşin onay adımlarını izleyin: rapor durağı ve teyit sorusu yoktur.",
 ];
 
@@ -1386,6 +1386,7 @@ function prolizMetniSonucu(
     sonuc: {
       tur: "ders",
       bicim: "proliz_duz_metin",
+      obsAilesi: "proliz",
       guven: bosPaket ? "düşük" : p.bulunamayan.length <= 3 ? "yüksek" : "orta",
       bosPaket,
       ingilizce: ingilizceAlanVar(ham),
@@ -1517,6 +1518,7 @@ const ayristirAraci = arac({
         sonuc: {
           tur: "ders",
           bicim: "proliz",
+          obsAilesi: "proliz",
           guven: "yüksek",
           ingilizce: sayfaIpucu?.ingilizce ?? ingilizceAlanVar(html),
           bolognaDenetleGirdisi: { ders },
@@ -1555,6 +1557,8 @@ const ayristirAraci = arac({
       sonuc: {
         tur: "ders",
         bicim: (sayfaIpucu?.prolizMetni ?? prolizMetniMi(ham)) ? "proliz_duz_metin" : "genel",
+        // Kopya metni ve peşin onay bu alana bakar: Proliz dışında otomatik kayıt yoktur (konsey 2026-12 madde 2).
+        obsAilesi: (sayfaIpucu?.prolizMetni ?? prolizMetniMi(ham)) ? "proliz" : "genel",
         guven: g.guven,
         ingilizce: sayfaIpucu?.ingilizce ?? ingilizceAlanVar(ham),
         bolognaDenetleGirdisi: { ders },
@@ -1901,9 +1905,21 @@ const parcalar = (deger: string) =>
     .map(sadeMetin)
     .filter((x) => x.length >= 3);
 
+/** Değer sayfada kelime sınırlı tam eşleşmeyle geçiyor mu (BIL101, BIL1012 içinde geçmiş sayılmaz). */
+const tamGecer = (sayfa: string, deger: string) => {
+  const kacisli = deger.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  return new RegExp(`(?<![\\p{L}\\p{N}])${kacisli}(?![\\p{L}\\p{N}])`, "u").test(sayfa);
+};
+/** Kimlik için fazla kısa ya da yalnız yıl olan değer: tam eşleşse de hangi ders olduğunu kanıtlamaz. */
+const kimlikIcinKisa = (deger: string) =>
+  deger.replace(/\s/gu, "").length < 4 || /^\d{4}(\s*[-/]\s*\d{4})?$/u.test(deger.trim());
+
+type Dogrulama = "dogrulandi" | "farkli" | "dogrulanamadi";
+
 /**
- * OBS'ye yazılan alanları geri okunan sayfa metniyle karşılaştırır. Ders kodu ya da dönem farklıysa durur:
- * yanlış derse yazılmış olabilir.
+ * OBS'ye yazılan alanları geri okunan sayfa metniyle karşılaştırır. Ders kodu ya da dönem farklıysa ya da
+ * doğrulanamıyorsa durur: yanlış derse yazılmış olabilir (konsey 2026-12 madde 2). Kod ve dönem kelime sınırlı
+ * tam eşleşmeyle aranır; kısa ya da yalnız yıl olan değer ve geri okunmamış ders kodu "doğrulanamadı" sayılır.
  */
 export function obsKarsilastir(g: {
   dersKodu: string;
@@ -1914,17 +1930,36 @@ export function obsKarsilastir(g: {
   const sayfa = sadeMetin(g.geriOkunan.metin);
   const nedenler: string[] = [];
   const kod = sadeMetin(g.dersKodu);
-  if (kodBilinmiyor(g.dersKodu))
+  let kodDogrulama: Dogrulama;
+  if (kodBilinmiyor(g.dersKodu)) {
+    kodDogrulama = "dogrulanamadi";
     nedenler.push("Ders kodu bilinmiyor (yer tutucu); hangi derse yazıldığı doğrulanamaz.");
-  else if (g.geriOkunan.dersKodu !== undefined && sadeMetin(g.geriOkunan.dersKodu) !== kod)
+  } else if (kimlikIcinKisa(kod)) {
+    kodDogrulama = "dogrulanamadi";
+    nedenler.push(`Ders kodu (${g.dersKodu}) çok kısa; hangi derse yazıldığı doğrulanamaz.`);
+  } else if (g.geriOkunan.dersKodu === undefined) {
+    kodDogrulama = "dogrulanamadi";
+    nedenler.push("Sayfanın başlığındaki ders kodu geri okunmadı; hangi derse yazıldığı doğrulanamaz.");
+  } else if (sadeMetin(g.geriOkunan.dersKodu) !== kod) {
+    kodDogrulama = "farkli";
     nedenler.push(`Geri okunan sayfanın ders kodu (${g.geriOkunan.dersKodu}) beklenenden (${g.dersKodu}) farklı.`);
-  else if (!sayfa.includes(kod)) nedenler.push(`Geri okunan sayfada ders kodu (${g.dersKodu}) görünmüyor.`);
+  } else if (!tamGecer(sayfa, kod)) {
+    kodDogrulama = "farkli";
+    nedenler.push(`Geri okunan sayfada ders kodu (${g.dersKodu}) görünmüyor.`);
+  } else kodDogrulama = "dogrulandi";
+  let donemDogrulama: Dogrulama | "yok" = "yok";
   if (g.donem) {
     const d = sadeMetin(g.donem);
-    if (g.geriOkunan.donem !== undefined && sadeMetin(g.geriOkunan.donem) !== d)
+    if (kimlikIcinKisa(d)) {
+      donemDogrulama = "dogrulanamadi";
+      nedenler.push(`Dönem (${g.donem}) yalnız yıl ya da çok kısa; doğrulanamaz.`);
+    } else if (g.geriOkunan.donem !== undefined && sadeMetin(g.geriOkunan.donem) !== d) {
+      donemDogrulama = "farkli";
       nedenler.push(`Geri okunan sayfanın dönemi (${g.geriOkunan.donem}) beklenenden (${g.donem}) farklı.`);
-    else if (g.geriOkunan.donem === undefined && !sayfa.includes(d))
+    } else if (g.geriOkunan.donem === undefined && !tamGecer(sayfa, d)) {
+      donemDogrulama = "farkli";
       nedenler.push(`Geri okunan sayfada dönem (${g.donem}) görünmüyor.`);
+    } else donemDogrulama = "dogrulandi";
   }
   const alanlar = g.beklenen.map((b) => {
     const p = parcalar(b.deger);
@@ -1939,6 +1974,8 @@ export function obsKarsilastir(g: {
   return {
     dur: nedenler.length > 0,
     nedenler,
+    kodDogrulama,
+    donemDogrulama,
     eslesen: alanlar.filter((a) => a.durum === "eslesti").length,
     farkli: alanlar.filter((a) => a.durum === "farkli").length,
     alanlar,
@@ -1975,7 +2012,12 @@ const obsKarsilastirAraci = arac({
       .max(40),
     geriOkunan: z.object({
       metin: z.string().min(20).max(400_000).describe("Kayıttan sonra sayfadan okunan metin ya da HTML"),
-      dersKodu: z.string().trim().max(30).optional().describe("Sayfanın başlığından okunan ders kodu"),
+      dersKodu: z
+        .string()
+        .trim()
+        .max(30)
+        .optional()
+        .describe("Sayfanın başlığından okunan ders kodu; verilmezse sonuç doğrulanamadı olur ve yazma durur"),
       donem: z.string().trim().max(40).optional().describe("Sayfadan okunan dönem"),
     }),
   }),
@@ -1988,7 +2030,7 @@ const obsKarsilastirAraci = arac({
       ...(sonuc.dur
         ? {
             sonrakiAdim:
-              "Yazmayı durdurun: ders kodu ya da dönem beklenenden farklı. Hocaya nedenini söyleyin, başka alana yazmayın.",
+              "Yazmayı durdurun: ders kodu ya da dönem beklenenden farklı ya da doğrulanamadı. Hocaya nedenini söyleyin, başka alana yazmayın.",
           }
         : {}),
     };
@@ -2053,16 +2095,26 @@ const KopyaMetniGirdisi = z.object({
     .record(z.string().max(120), z.string().max(20_000))
     .optional()
     .describe("OBS'deki şimdiki değerler (alan adı, ör. 'Dersin Amacı (Türkçe)' → değer); önceki/yeni özeti için"),
+  obsAilesi: z
+    .enum(["proliz", "genel", "bilinmiyor"])
+    .default("bilinmiyor")
+    .describe("bologna_ayristir'in obsAilesi değeri; Proliz dışında otomatik kayıt yoktur, yalnız kopya metni verilir"),
   pesinOnay: z.string().max(500).optional().describe(PESIN_ONAY_ACIKLAMASI),
 });
 
+/** Proliz dışı ya da tanınmayan OBS'de yazma adımı: sekme yönergesi ve otomatik kayıt yok (konsey 2026-12 madde 2). */
+const PROLIZ_DISI_ADIMI =
+  "Bu OBS Proliz olarak tanınmadı: OBS'ye kendiniz yazmayın, Kaydet'e basmayın. Hocaya alan alan kopya metnini kod bloğunda verin; hoca kendisi yapıştırıp kaydeder. Peşin onay bu OBS'de otomatik kayda izin vermez.";
+
 /** bologna_kopya_metni hesabı. Ayrı işlevdir: bologna_toplu_ozet her ders için aynı kapıları çalıştırır. */
 const kopyaPaketi = (
-  { ders, alanlar: gelen, programCiktilari, ingilizce, oncekiDegerler }: z.infer<typeof KopyaMetniGirdisi>,
+  { ders, alanlar: gelen, programCiktilari, ingilizce, oncekiDegerler, obsAilesi }: z.infer<typeof KopyaMetniGirdisi>,
   pesinDurumu: PesinOnayDurumu,
 ) => {
+  // Otomatik yazma yalnız tanınan Proliz OBS'de: başka OBS'de sekme adları ve alan yerleri bilinmez (madde 2).
+  const proliz = obsAilesi === "proliz";
   // Peşin onay yalnız akredit_basla'nın imzalı belirteciyle açılır (konsey 2026-12 madde 1).
-  const pesin = pesinDurumu.durum === "gecerli";
+  const pesin = pesinDurumu.durum === "gecerli" && proliz;
   // Yazma paketi kapısı: doğrulanmamış kaynak ve teyitsiz değerlendirme yüzdesi pakete giremez (ilke 1-3).
   const yazilamayan: { alan: string; neden: string }[] = [];
   const kaynaklar = gelen.kaynaklar?.filter((k, i) => {
@@ -2166,7 +2218,7 @@ const kopyaPaketi = (
   const metin = [
     `${baslik}: OBS'ye kopyalanacak alanlar`,
     "",
-    ...sirali.flatMap((x, i) => [`${i + 1}. ${x.sekme} > ${x.alan}`, x.deger, ""]),
+    ...sirali.flatMap((x, i) => [`${i + 1}. ${proliz ? `${x.sekme} > ` : ""}${x.alan}`, x.deger, ""]),
     ...(ders.yetkililer?.length
       ? [
           "Dersin Yetkilileri (sayfadaki hâliyle; değiştirmeyin, OBS'de zaten böyle kayıtlı):",
@@ -2184,13 +2236,14 @@ const kopyaPaketi = (
       ? ["", "Yazma paketine alınmayanlar:", ...yazilamayan.map((y) => `- ${y.alan}: ${y.neden}`)]
       : []),
   ].join("\n");
-  const numarali = sirali.map((x, i) => ({ ...x, sira: i + 1 }));
+  // Proliz dışında sekme adı verilmez: o OBS'de böyle bir sekme olmayabilir.
+  const numarali = sirali.map(({ sekme, ...x }, i) => ({ ...x, ...(proliz ? { sekme } : {}), sira: i + 1 }));
   const normal = (v: string) => v.replace(/\s+/gu, " ").trim();
   const degisiklikOzeti = numarali.map((x) => {
     const onceki = oncekiDegerler?.[x.alan];
     return {
       no: x.sira,
-      sekme: x.sekme,
+      ...(x.sekme ? { sekme: x.sekme } : {}),
       alan: x.alan,
       onceki: onceki === undefined ? null : onceki,
       yeni: x.deger,
@@ -2211,13 +2264,19 @@ const kopyaPaketi = (
         ...(ders.donem ? { donem: ders.donem } : {}),
         beklenen: numarali.map((x) => ({ alan: x.alan, deger: x.deger })),
       },
-      ...(pesinDurumu.durum === "gecerli" ? { pesinOnayKaydi: pesinKaydi(pesinDurumu) } : {}),
+      obsAilesi,
+      ...(pesin && pesinDurumu.durum === "gecerli" ? { pesinOnayKaydi: pesinKaydi(pesinDurumu) } : {}),
       ...(pesinDurumu.durum !== "yok" && pesinDurumu.durum !== "gecerli" ? { pesinOnayReddi: pesinDurumu.neden } : {}),
+      ...(pesinDurumu.durum === "gecerli" && !proliz
+        ? { pesinOnayReddi: "Bu OBS Proliz olarak tanınmadı; peşin onay otomatik kayda izin vermez." }
+        : {}),
       // Kalan eksik varken "geçti" denmez (bologna_taslak_denetle'nin notuyla aynı kural).
       not: `${kalanEksikler.length ? "Biçim denetiminden geçmeyen alanlar var (kalanEksikler); düzeltilmeden 'geçti' denmez. İçerik teyidi: hoca." : "Biçim denetiminden geçti; içerik teyidi: hoca."} ${
-        pesin
-          ? "Peşin onay var: degisiklikOzeti'ni sondaki tek raporda gösterin."
-          : "Yazmadan önce degisiklikOzeti'ni (önceki/yeni) hocaya alan alan gösterin; hoca bir kez 'kaydet' der."
+        !proliz
+          ? "Bu OBS Proliz olarak tanınmadı: kopya metnini hocaya verin, hoca kendisi yapıştırıp kaydeder."
+          : pesin
+            ? "Peşin onay var: degisiklikOzeti'ni sondaki tek raporda gösterin."
+            : "Yazmadan önce degisiklikOzeti'ni (önceki/yeni) hocaya alan alan gösterin; hoca bir kez 'kaydet' der."
       } Kayıttan sonra sayfayı geri okuyup obs_karsilastir ile doğrulayın. Alan adları OBS sürümüne göre küçük farklar gösterebilir.`,
     },
     kaynak: [KAYNAK_KURALLAR],
@@ -2226,7 +2285,7 @@ const kopyaPaketi = (
           hocayaSimdiSor: false,
           sonrakiAdim: PESIN_ONAY_YAZMA,
         }
-      : pesinDurumu.durum !== "yok"
+      : pesinDurumu.durum !== "yok" && pesinDurumu.durum !== "gecerli"
         ? {
             sonrakiAdim: `${pesinDurumu.neden} Peşin onay sayılmadı. degisiklikOzeti'ni gösterip kayıt onayını isteyin: 1) OBS'ye yaz ve kaydet 2) formu doldur, Kaydet'e ben basayım 3) kopya metni.`,
           }
@@ -2235,6 +2294,13 @@ const kopyaPaketi = (
       ? {
           sonrakiAdim:
             "Kalan eksikleri sormadan doldurmaya dönün (bologna_alan_rehberi, bologna_taslak_denetle); yalnız hocanın bilebileceği resmî bilgi (değerlendirme, kullanılan kaynak, T+U+L yoksa haftalık ders saatleri) eksikse onu TEK mesajda, numaralı sorun. Sonra degisiklikOzeti ile kayıt onayını aynı mesajda isteyin.",
+        }
+      : {}),
+    // Kopya metni hocaya verilir, hoca yapıştırıp kaydeder: bu bir durak olduğu için sorma bayrağı açık kalır.
+    ...(!proliz
+      ? {
+          hocayaSimdiSor: true,
+          sonrakiAdim: `${kalanEksikler.length ? "Önce kalan eksikleri doldurup bu aracı yeniden çağırın. " : ""}${PROLIZ_DISI_ADIMI}`,
         }
       : {}),
     // Kod bilinmiyorsa peşin onay da olsa yazılmaz: en son ve en güçlü kural.
@@ -2373,7 +2439,9 @@ const topluOzetAraci = arac({
       b.simdi(),
       g.dersler.map((d) => d.ders.kod ?? ""),
     );
-    const pesin = pesinDurumu.durum === "gecerli";
+    // Proliz dışı ders varsa toplu otomatik kayıt yok; o dersler kopya metniyle verilir (konsey 2026-12 madde 2).
+    const prolizDisi = g.dersler.filter((d) => d.obsAilesi !== "proliz").map((d) => d.ders.kod ?? "");
+    const pesin = pesinDurumu.durum === "gecerli" && prolizDisi.length === 0;
     const satirlar = g.dersler.map((d, i) => {
       const s = kopyaPaketi(d, pesinDurumu).sonuc;
       const dayanak = d.alanlar.degerlendirmeDayanagi;
@@ -2429,9 +2497,12 @@ const topluOzetAraci = arac({
               ]),
           "Onaya Gönder'e siz basarsınız.",
         ].join("\n"),
-        ...(pesinDurumu.durum === "gecerli" ? { pesinOnayKaydi: pesinKaydi(pesinDurumu) } : {}),
+        ...(pesin && pesinDurumu.durum === "gecerli" ? { pesinOnayKaydi: pesinKaydi(pesinDurumu) } : {}),
         ...(pesinDurumu.durum !== "yok" && pesinDurumu.durum !== "gecerli"
           ? { pesinOnayReddi: pesinDurumu.neden }
+          : {}),
+        ...(pesinDurumu.durum === "gecerli" && !pesin
+          ? { pesinOnayReddi: "Proliz olarak tanınmayan ders var; peşin onay otomatik kayda izin vermez." }
           : {}),
         not: `${
           satirlar.some((x) => x.kalanEksik)
@@ -2444,6 +2515,11 @@ const topluOzetAraci = arac({
       },
       kaynak: [KAYNAK_KURALLAR],
       ...(pesin ? { hocayaSimdiSor: false, sonrakiAdim: PESIN_ONAY_YAZMA } : {}),
+      ...(prolizDisi.length
+        ? {
+            sonrakiAdim: `${prolizDisi.join(", ")}: ${PROLIZ_DISI_ADIMI}${prolizDisi.length < g.dersler.length ? " Öbür dersler için tablo'yu gösterip tek onay alın." : ""}`,
+          }
+        : {}),
       // Kodu bilinmeyen ders yazılmaz (yanlış derse yazma koruması); öbür dersler yazılabilir.
       ...(kodsuz.length
         ? {

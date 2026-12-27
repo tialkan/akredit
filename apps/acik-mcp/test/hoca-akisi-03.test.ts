@@ -717,18 +717,26 @@ describe("uçtan uca Bologna turu (SDK istemcisi): ayrıştır, eksik, hepsi 1, 
     expect(son.hesap.isyuku.toplam).toBe(150);
     expect(son.hesap.degerlendirmeToplami).toBe(100);
 
-    // 5. OBS'ye yazma yedeği: kopya metni eksiksiz.
-    const km = veri(await c.callTool({ name: "bologna_kopya_metni", arguments: { ders, alanlar: secilen } }));
+    // 5. OBS'ye yazma yedeği: kopya metni eksiksiz. Sekme adları yalnız Proliz'de verilir (konsey 2026-12 madde 2).
+    const km = veri(
+      await c.callTool({ name: "bologna_kopya_metni", arguments: { ders, obsAilesi: "proliz", alanlar: secilen } }),
+    );
     expect(km.sonuc.kalanEksikler).toEqual([]);
     expect(km.sonuc.metin).toContain("Diğer Kaynaklar > Kaynaklar");
     expect(km.sonuc.metin).toContain("Deneme, C. (2023). Kurgu ölçme el kitabı. Kurgu Yayınları.");
     expect(km.sonuc.metin).not.toMatch(/—|\*\*/u);
     expect(km.sonuc.yazilamayan).toEqual([]);
 
-    // 6. Kayıttan sonra geri okuma: aynı sayfa eşleşir; başka dersin sayfası yazmayı durdurur.
+    // 6. Kayıttan sonra geri okuma: aynı sayfa eşleşir; başka dersin sayfası yazmayı durdurur. Başlıktaki kod
+    // verilmezse sonuç doğrulanamadı olur (konsey 2026-12 madde 2), bu yüzden dersKodu da verilir.
     const g = km.sonuc.obsKarsilastirGirdisi;
     const sayfa = `KRG204 Kurgu Ölçme Yöntemleri\n${km.sonuc.metin}`;
-    const kar = veri(await c.callTool({ name: "obs_karsilastir", arguments: { ...g, geriOkunan: { metin: sayfa } } }));
+    const kar = veri(
+      await c.callTool({
+        name: "obs_karsilastir",
+        arguments: { ...g, geriOkunan: { metin: sayfa, dersKodu: "KRG204" } },
+      }),
+    );
     expect(kar.sonuc.dur).toBe(false);
     expect(kar.sonuc.farkli).toBe(0);
     const baska = veri(
