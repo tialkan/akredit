@@ -176,11 +176,22 @@ describe("Bologna taslak denetimi: güncel kural seti (dış inceleme 2026-11-05
       const c = t.ciktilar[i];
       if (c) c.tr = m;
     });
-    const h = yaz(guncel(t), "hata");
-    for (const k of ["Ö1", "Ö2", "Ö4"]) expect(h).toMatch(new RegExp(`K4: ${k} `, "u"));
-    for (const k of ["Ö3", "Ö5", "Ö6", "Ö7"]) expect(h).not.toMatch(new RegExp(`K4: ${k} `, "u"));
-    // "anlar" ölçülemez fiildir; iletisi bunu ayrıca söyler (hata düzeyi korunur, düşürülmez).
-    expect(h).toMatch(/K4: Ö4 ölçülemeyen bir fiille bitiyor/u);
+    const sonuc = guncel(t);
+    const h = yaz(sonuc, "hata");
+    for (const k of ["Ö1", "Ö2"]) expect(h).toMatch(new RegExp(`K4: ${k} `, "u"));
+    for (const k of ["Ö3", "Ö4", "Ö5", "Ö6", "Ö7"]) expect(h).not.toMatch(new RegExp(`K4: ${k} `, "u"));
+    // Konsey 8 metni: ölçülemez fiil ("anlar") hata değil, uyarı düzeyinde bildirilir.
+    expect(yaz(sonuc, "uyari")).toMatch(/K4: Ö4 ölçülemeyen bir fiille bitiyor/u);
+  });
+
+  it("guncel set: listede olmayan eylem fiili, öncesinde belirtme hâli varsa geçer (konsey 8 denetimi)", () => {
+    const t = ornekTaslak();
+    const metin = ["Dizileri sıralar.", "Verileri ayıklar.", "Sistemi dengeler.", "Kavramları örnekler."];
+    metin.forEach((m, i) => {
+      const c = t.ciktilar[i];
+      if (c) c.tr = m;
+    });
+    expect(yaz(guncel(t), "hata")).not.toMatch(/K4: Ö[1-4] /u);
   });
 
   it("AKTS iş yükü: kurum değeri yoksa AKTS başına 25-30 saat aralığı, verilirse tam o değer", () => {

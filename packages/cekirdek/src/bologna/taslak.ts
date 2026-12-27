@@ -65,8 +65,9 @@ const FIILLE_BITER = /(ar|er|ır|ir|ur|ür)\.?\s*$/i;
 const FIILLE_BITER_GUNCEL = /(ar|er|ır|ir|ur|ür|abilme|ebilme)\.?\s*$/iu;
 // "guncel" set: "sahip olur", "farkında olur", "haberdar olur", "vakıf olur" (ve -abilir, -ma biçimleri) ölçülemez.
 const OLCULEMEZ_GUNCEL = /(sahibi? ol|sahip ol|farkında ol|haberdar ol|vakıf ol)\p{L}*\.?\s*$/iu;
-// "guncel" set: "-lar/-ler" ile biten son sözcük çoğul isim olabilir ("algoritmalar.", "uygulamalar."). Yalnız
-// aşağıdaki bilinen fiil biçimleri fiil sayılır; listede olmayan -lar/-ler sonu K4 verir. Liste bilerek küçük.
+// "guncel" set: "-lar/-ler" ile biten son sözcük çoğul isim olabilir ("algoritmalar.", "uygulamalar."). Son sözcük
+// fiil sayılır: (a) aşağıdaki bilinen fiil biçimlerindense ya da (b) sondan önceki sözcük belirtme hâlinde
+// (-ı/-i/-u/-ü ile biter: "Dizileri sıralar.", "Sistemi dengeler."). İkisi de yoksa çoğul isim sayılır, K4 verir.
 const CIFT_ANLAMLI_FIIL = new Set([
   "açıklar",
   "çözümler",
@@ -103,23 +104,23 @@ const CIFT_ANLAMLI_FIIL = new Set([
   "sağlar",
   "hazırlar",
   "tamamlar",
-
   "tanımlar",
-
   "biçimler",
-
   "karşılar",
 ]);
 const OLCULEMEZ_FIIL = /(^|\s)(öğrenir|kavrar|anlar|bilir)\.?\s*$/iu;
+const BELIRTME_HALI = /[ıiuü]$/u;
+const BAGLAC = new Set(["ve", "ile", "veya", "ya", "da", "de"]);
 const cogulIsimleBiter = (m: string): boolean => {
-  const son = (
-    m
-      .trim()
-      .replace(/\.\s*$/u, "")
-      .split(/\s+/)
-      .pop() ?? ""
-  ).toLocaleLowerCase("tr");
-  return /(lar|ler)$/u.test(son) && !CIFT_ANLAMLI_FIIL.has(son) && son !== "anlar";
+  const sozcukler = m
+    .trim()
+    .replace(/\.\s*$/u, "")
+    .toLocaleLowerCase("tr")
+    .split(/\s+/);
+  const son = sozcukler.at(-1) ?? "";
+  const onceki = sozcukler.at(-2) ?? "";
+  if (!/(lar|ler)$/u.test(son) || CIFT_ANLAMLI_FIIL.has(son)) return false;
+  return !(BELIRTME_HALI.test(onceki) && !BAGLAC.has(onceki));
 };
 
 /** Kısmi ya da dışarıdan gelmiş taslak da denetlenebilir; eksik alanlar bulgu üretir. */
@@ -228,7 +229,7 @@ export function taslakDenetle(t: DenetlenecekTaslak, secenek: TaslakDenetimSecen
     if (c.kod !== `Ö${i + 1}`) hata("K5", `Çıktı numaralandırması kesintili: ${i + 1}. sırada "${c.kod}" var.`);
     if (bos(c.tr)) hata("K3", `${c.kod} boş.`);
     else if (guncel && OLCULEMEZ_FIIL.test(c.tr))
-      hata("K4", `${c.kod} ölçülemeyen bir fiille bitiyor (öğrenir, kavrar, anlar, bilir): "${c.tr}"`);
+      uyari("K4", `${c.kod} ölçülemeyen bir fiille bitiyor (öğrenir, kavrar, anlar, bilir): "${c.tr}"`);
     else if (olculemez(c.tr) || !fiilleBiter(c.tr.trim()))
       hata("K4", `${c.kod} ölçülebilir bir eylem fiiliyle bitmiyor: "${c.tr}"`);
     else if (ZAYIF.test(c.tr))
