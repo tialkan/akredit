@@ -30,7 +30,7 @@ import { ACIK_ISTEMLER, type AcikIstem, ASISTAN_KURALI, GUVENLIK_KURALLARI, iste
 z.config(z.locales.tr());
 
 export const SUNUCU_ADI = "akredit-acik";
-export const SUNUCU_SURUMU = "0.9.1";
+export const SUNUCU_SURUMU = "0.10.0";
 
 /**
  * Sunucu talimatı (konsey 2026-12 madde 5): 2048 baytın altında; ilk 512 bayt güvenlik kurallarıdır, çünkü istemciler
