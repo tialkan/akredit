@@ -1,8 +1,13 @@
 # @akredit/acik-mcp npm yayını (İP-49). Anahtarsız: npm "trusted publishing" (GitHub OIDC). Depoda ya da
 # GitHub sırlarında npm anahtarı YOKTUR; npm, isteğin bu deponun bu iş akışından geldiğini kendisi doğrular.
 #
-# Ne zaman yayınlar: main'e gelen bir push apps/acik-mcp/package.json'daki sürümü npm'dekinden farklı yaptıysa.
-# Sürüm aynıysa hiçbir şey yapmaz. Elle de çalıştırılabilir (Actions > npm yayını > Run workflow).
+# Ne zaman yayınlar: main'e push sonrası CI başarıyla bitince (workflow_run) ve apps/acik-mcp/package.json'daki
+# sürüm npm'de yoksa. Sürüm aynıysa hiçbir şey yapmaz. Elle de çalıştırılabilir (Actions > npm yayını > Run workflow).
+#
+# İki iş (konsey 23): "derle" id-token olmadan, kurulum betikleri kapalı (--ignore-scripts) çalışır, test eder,
+# paketler, duman testinden geçirir ve tgz'yi artifact olarak yükler. "yayin" yalnız o artifact'i indirip
+# 'npm publish --provenance' çalıştırır; id-token yalnız onda vardır ve "npm" ortamına bağlıdır (onaylayıcı
+# GitHub'da Settings > Environments > npm altında tanımlanır). Yayın işinde pnpm install ya da npm install yoktur.
 #
 # Bir kerelik kurulum (paket sahibi, npmjs.com'da): @akredit/acik-mcp > Settings > Trusted Publisher >
 # GitHub Actions: kuruluş/kullanıcı "tialkan", depo "akredit", iş akışı dosyası "npm-yayin.yml". Bu yapılmadan
@@ -11,9 +16,10 @@
 name: npm yayını
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths: ["apps/acik-mcp/package.json"]
   workflow_dispatch:
 
 permissions:
@@ -24,21 +30,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  yayin:
-    name: "@akredit/acik-mcp yayını"
+  derle:
+    name: "@akredit/acik-mcp derle ve dene"
+    # Yalnız main'e push sonrası başarılı CI (PR ya da başarısız CI tetiklemez) ya da elle çalıştırma.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
-      id-token: write
+    outputs:
+      yayinla: ${{ steps.surum.outputs.yayinla }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # CI'nın sınadığı commit; workflow_run'da varsayılan dalın son hâli değil.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           package-manager-cache: false
-          # Trusted publishing npm 11.5.1 ve üstünü ister; Node 24 bununla gelir.
           node-version: 24
-          registry-url: https://registry.npmjs.org
       - name: pnpm
         run: corepack enable && corepack prepare --activate
 
@@ -47,7 +62,6 @@ jobs:
         run: |
           yerel=$(node -p "require('./apps/acik-mcp/package.json').version")
           yayinda=$(npm view @akredit/acik-mcp version 2>/dev/null || echo yok)
-          echo "yerel=$yerel" >> "$GITHUB_OUTPUT"
           if npm view "@akredit/acik-mcp@$yerel" version >/dev/null 2>&1; then
             echo "Sürüm $yerel zaten yayında (npm'deki son: $yayinda); yayın yok."
             echo "yayinla=hayir" >> "$GITHUB_OUTPUT"
@@ -57,7 +71,7 @@ jobs:
           fi
 
       - if: steps.surum.outputs.yayinla == 'evet'
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Test ve tip denetimi
         if: steps.surum.outputs.yayinla == 'evet'
@@ -66,24 +80,52 @@ jobs:
           pnpm --filter @akredit/acik-mcp test
 
       # pnpm pack: workspace: sürümlerini çözer ve publishConfig'i (dist girişleri) paket dosyasına uygular.
+      # prepack (scripts/derle.ts) depodaki kendi derleme betiğimizdir; bağımlılık betiği değildir.
       - name: Paketle
         if: steps.surum.outputs.yayinla == 'evet'
         working-directory: apps/acik-mcp
-        run: pnpm pack --pack-destination "$RUNNER_TEMP"
+        run: mkdir -p "$RUNNER_TEMP/paket" && pnpm pack --pack-destination "$RUNNER_TEMP/paket"
 
-      - name: Paketi temiz klasörde dene (23 araç)
+      # Araç sayısı tam beklenen sayı olmalı (kaynaktaki ACIK_ARACLAR) ve olcut_ara yanıt vermeli; hata yutulmaz.
+      - name: Paketi temiz klasörde dene
         if: steps.surum.outputs.yayinla == 'evet'
         run: |
-          cd "$RUNNER_TEMP" && mkdir dene && cd dene && npm init -y >/dev/null
-          npm install --silent "$RUNNER_TEMP"/akredit-acik-mcp-*.tgz
-          printf '%s\n%s\n' \
-            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
-            '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' \
-            | timeout 20 ./node_modules/.bin/akredit-acik-mcp > cikti.txt || true
-          sayi=$(grep -o '"name":"[a-z_]*"' cikti.txt | sort -u | wc -l)
-          echo "Araç sayısı: $sayi"
-          test "$sayi" -ge 23
+          mkdir "$RUNNER_TEMP/dene" && cd "$RUNNER_TEMP/dene" && npm init -y >/dev/null
+          npm install --silent --ignore-scripts "$RUNNER_TEMP"/paket/akredit-acik-mcp-*.tgz
+          cd "$GITHUB_WORKSPACE/apps/acik-mcp"
+          node scripts/duman.ts "$RUNNER_TEMP/dene/node_modules/.bin/akredit-acik-mcp"
 
-      - name: Yayınla (anahtarsız, kaynak kanıtlı)
+      - name: Paketi yükle
         if: steps.surum.outputs.yayinla == 'evet'
-        run: npm publish "$RUNNER_TEMP"/akredit-acik-mcp-*.tgz --access public --provenance
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: acik-mcp-paket
+          path: ${{ runner.temp }}/paket/akredit-acik-mcp-*.tgz
+          if-no-files-found: error
+          retention-days: 7
+
+  yayin:
+    name: "@akredit/acik-mcp yayını"
+    needs: derle
+    if: needs.derle.outputs.yayinla == 'evet'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Onaylı ortam: yayın insan onayıyla çıkar.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          package-manager-cache: false
+          # Trusted publishing npm 11.5.1 ve üstünü ister; Node 24 bununla gelir.
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Paketi indir
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: acik-mcp-paket
+          path: ${{ runner.temp }}/paket
+      - name: Yayınla (anahtarsız, kaynak kanıtlı)
+        run: npm publish "$RUNNER_TEMP"/paket/akredit-acik-mcp-*.tgz --access public --provenance

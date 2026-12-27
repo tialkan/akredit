@@ -1,13 +1,17 @@
 # Sürekli dağıtım (İP-26). Ayrıntı: docs/isletim/surum-ve-geri-alma.md
-#   main'e her push  -> imajlar ana-<kısa-sha> etiketiyle GHCR'ye -> hazırlık sunucusuna dağıtım
+#   main'e her push, CI başarılı bitince (workflow_run) -> imajlar ana-<kısa-sha> etiketiyle GHCR'ye -> hazırlık sunucusuna dağıtım
 #   vX.Y.Z etiketi   -> imajlar vX.Y.Z etiketiyle -> üretim (GitHub "uretim" ortamında insan onayı)
 # Sunucu değişkenleri tanımlı değilse dağıtım adımı atlanır; yalnız imajlar üretilir.
 
 name: Yayın
 
 on:
-  push:
+  # main: CI başarıyla bitmeden hazırlığa dağıtım olmaz (konsey 23). Etiket: üretim zaten insan onaylıdır.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
+  push:
     tags: ["v*.*.*"]
 
 permissions:
@@ -20,26 +24,42 @@ concurrency:
 jobs:
   imajlar:
     name: İmajları derle ve yayımla
+    # Yalnız main'e push sonrası başarılı CI ya da sürüm etiketi.
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
       packages: write
+      actions: read
+    env:
+      # workflow_run'da GITHUB_SHA varsayılan dalın son hâlidir; CI'nın sınadığı commit kullanılır.
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     outputs:
       surum: ${{ steps.surum.outputs.surum }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ env.SHA }}
           fetch-depth: 0
       - name: İşçi değişti mi
         id: isci
         env:
-          ONCEKI: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           # İşçi (barındırılan hizmet) sponsor bulunana kadar askıda: imajı yalnız ilgili yollar değişince derlenir.
-          # Etiket her zaman derlenir. Önceki commit bilinmiyorsa (yeni dal, zorla itme) derlenir.
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]] || ! git cat-file -e "$ONCEKI^{commit}" 2>/dev/null; then echo "derle=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if git diff --name-only "$ONCEKI" "$GITHUB_SHA" | grep -qE '^(apps/isci/|packages/|infra/uretim/isci\.Dockerfile|pnpm-lock\.yaml|package\.json|\.github/workflows/yayin\.yml)'; then
+          # Etiket her zaman derlenir. Karşılaştırma son başarılı Yayın çalışmasının commit'iyle yapılır; o
+          # bilinmiyorsa derlenir.
+          ONCEKI=""
+          if [[ "$GITHUB_REF_TYPE" != "tag" ]]; then
+            ONCEKI=$(gh run list -R "$GITHUB_REPOSITORY" --workflow yayin.yml --branch main --status success -L 1 --json headSha --jq '.[0].headSha // ""' 2>/dev/null || true)
+          fi
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]] || [[ -z "$ONCEKI" ]] || ! git cat-file -e "$ONCEKI^{commit}" 2>/dev/null; then echo "derle=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if git diff --name-only "$ONCEKI" "$SHA" | grep -qE '^(apps/isci/|packages/|infra/uretim/isci\.Dockerfile|pnpm-lock\.yaml|package\.json|\.github/workflows/yayin\.yml)'; then
             echo "derle=true" >> "$GITHUB_OUTPUT"
           else
             echo "derle=false" >> "$GITHUB_OUTPUT"
@@ -47,7 +67,7 @@ jobs:
       - name: Sürüm adı
         id: surum
         run: |
-          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then s="$GITHUB_REF_NAME"; else s="ana-${GITHUB_SHA::12}"; fi
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then s="$GITHUB_REF_NAME"; else s="ana-${SHA::12}"; fi
           echo "surum=$s" >> "$GITHUB_OUTPUT"
       - name: Altyapı denetimi
         run: infra/uretim/denetle.sh
@@ -99,12 +119,14 @@ jobs:
           SSH_ANAHTARI: ${{ secrets.DAGITIM_SSH_ANAHTARI }}
           SSH_BILINEN: ${{ vars.HAZIRLIK_SSH_BILINEN }}
           SURUM: ${{ needs.imajlar.outputs.surum }}
+          # CI'dan geçen commit; origin/main o arada ilerlemiş olabilir.
+          SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_ANAHTARI" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
           printf '%s\n' "$SSH_BILINEN" > ~/.ssh/known_hosts
           ssh -o StrictHostKeyChecking=yes "akredit@$SUNUCU" \
-            "cd /opt/akredit && git fetch --quiet origin && git checkout --quiet --detach origin/main && sudo infra/uretim/dagit.sh hazirlik '$SURUM'"
+            "cd /opt/akredit && git fetch --quiet origin && git checkout --quiet --detach '$SHA' && sudo infra/uretim/dagit.sh hazirlik '$SURUM'"
 
   uretim:
     name: Üretime dağıt
