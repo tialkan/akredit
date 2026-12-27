@@ -7,6 +7,7 @@ import { barindirmaAcik } from "../../site/barindirma.ts";
 import { DEPO_ADRESI, SAYFALAR, UST_MENU } from "../../site/icerik.ts";
 import { HATA_BILDIRIM_ADRESI } from "../../site/iletisim.ts";
 import { SayfaDurumu } from "../../site/sayfa-durumu.tsx";
+import { Tanitim } from "../../site/tanitim.tsx";
 import { ORNEK_VERI } from "../../veri/kip.ts";
 
 const ALT_BAG = "inline-flex min-h-11 items-center text-metin underline underline-offset-4 hover:text-vurgu";
@@ -51,6 +52,8 @@ export default function SiteYerlesimi({ children }: { children: ReactNode }) {
         <SayfaDurumu barindirma={barindirma} demo={demo} />
         {children}
       </main>
+      {/* Kurucu kararı (12.11.2026): tanıtım yalnız ana sayfada; main dışında, footer'dan önce (konsey 20). */}
+      <Tanitim />
       <footer className="border-t border-cizgi bg-zemin">
         <div className="mx-auto grid max-w-6xl gap-4 px-4 py-8 text-base text-soluk">
           <p>Akredit açık kaynaktır (Apache-2.0). YÖKAK ya da başka bir akreditasyon kuruluşuyla bağı yoktur.</p>
