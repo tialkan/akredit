@@ -284,17 +284,83 @@ const AD_LISTESI = new RegExp(
 // Konsey 2026-12 madde 6: liste ve tablolarda "Soyad Ad" ile büyük harf biçimleri de yaygındır.
 // Ters biçimde adın ardından büyük harfli bir sözcük gelirse eşleşme yok sayılır: "Öğrenci Zeynep Kaya" gibi bir
 // metinde ilk başlayan eşleşme kalacağından "Öğrenci Zeynep" kazanır ve asıl soyad açıkta kalırdı.
+// Konsey 6 denetimi: bu iki biçimde ad için büyük harf kanıtı zayıftır. Ders adları ("DENİZ HUKUKU"), kurum adları
+// ("MEHMET AKİF ERSOY ÜNİVERSİTESİ") ve "Ders Ali" gibi öbekler kişi sanılıyordu. Bu yüzden:
+// - aynı zamanda sözcük olan adlar (SOZCUK_ADLAR) bu biçimlerde aranmaz;
+// - ters biçimde öndeki sözcük ders ve belge dilinde sık geçen bir sözcükse (ONCEKI_YASAK) eşleşme yok sayılır;
+// - büyük harf biçiminde ardından 3+ harfli büyük bir sözcük daha gelirse (kurum ya da ders adının devamı) eşleşme
+//   yok sayılır; "AHMET YILMAZ AA" gibi kısa harf notu engel olmaz.
+// Bu bir sezgidir: listede olmayan adlar ve sözcük-adlar bu biçimlerde yakalanmaz.
+const SOZCUK_ADLAR = new Set([
+  "Deniz",
+  "Derya",
+  "Yağmur",
+  "Nur",
+  "Gül",
+  "Sultan",
+  "Can",
+  "Ege",
+  "Melek",
+  "Sevgi",
+  "Barış",
+  "Onur",
+  "Özgür",
+  "Şahin",
+  "Pınar",
+  "Damla",
+  "Eylül",
+  "Hilal",
+  "Defne",
+  "Asya",
+  "Duygu",
+  "Ezgi",
+  "Sena",
+  "Ela",
+  "Ece",
+  "Metin",
+  "Umut",
+  "Bahar",
+  "Kader",
+  "Hande",
+  "Filiz",
+]);
+const ONCEKI_YASAK = [
+  "Ders",
+  "Dersi",
+  "Proje",
+  "Türk",
+  "Öğrenci",
+  "Bölüm",
+  "Bölümü",
+  "Hafta",
+  "Sınav",
+  "Ödev",
+  "Konu",
+  "Grup",
+  "Sınıf",
+  "Program",
+  "Dönem",
+  "Kurul",
+  "Uygulama",
+  "Laboratuvar",
+  "Seminer",
+  "Staj",
+  "Not",
+  "Puan",
+];
+const AYIRT_ADLAR = TURKCE_ADLAR.filter((a) => !SOZCUK_ADLAR.has(a));
+const ONCEKI_YASAK_DESEN = [...ONCEKI_YASAK, ...ONCEKI_YASAK.map((s) => s.toLocaleUpperCase("tr-TR"))].join("|");
 const AD_LISTESI_TERS = new RegExp(
-  `(?<![\\p{L}])\\p{Lu}\\p{Ll}+\\s+(?:${TURKCE_ADLAR.join("|")})(?![\\p{L}])(?!\\s+\\p{Lu})`,
+  `(?<![\\p{L}])(?!(?:${ONCEKI_YASAK_DESEN})\\s)\\p{Lu}\\p{Ll}+\\s+(?:${AYIRT_ADLAR.join("|")})(?![\\p{L}])(?!\\s+\\p{Lu})`,
   "gu",
 );
-const BUYUK_ADLAR = TURKCE_ADLAR.map((a) => a.toLocaleUpperCase("tr-TR")).join("|");
+const BUYUK_ADLAR = AYIRT_ADLAR.map((a) => a.toLocaleUpperCase("tr-TR")).join("|");
 const AD_LISTESI_BUYUK = new RegExp(
-  `(?<![\\p{L}])(?:${BUYUK_ADLAR})(?:\\s+\\p{Lu}{2,})?\\s+\\p{Lu}{2,}(?![\\p{L}])`,
+  `(?<![\\p{L}])(?:${BUYUK_ADLAR})(?:\\s+\\p{Lu}{2,})?\\s+\\p{Lu}{2,}(?![\\p{L}])(?!\\s+\\p{Lu}{3,})`,
   "gu",
 );
 const AD_LISTESI_BUYUK_TERS = new RegExp(
-  `(?<![\\p{L}])\\p{Lu}{2,}\\s+(?:${BUYUK_ADLAR})(?![\\p{L}])(?!\\s+\\p{Lu})`,
+  `(?<![\\p{L}])(?!(?:${ONCEKI_YASAK_DESEN})\\s)\\p{Lu}{2,}\\s+(?:${BUYUK_ADLAR})(?![\\p{L}])(?!\\s+\\p{Lu})`,
   "gu",
 );
 

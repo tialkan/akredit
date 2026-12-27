@@ -100,13 +100,17 @@ export const KISISEL_VERI_GITTI_NOTU = "Bu veri sohbet sağlayıcısına zaten g
 // adları serbesttir); ama ad-soyad ile not ya da numaranın yan yana durduğu 6 ve daha çok ardışık satır öğrenci
 // listesidir ve okunmadan atılır. Satır şu düzende olmalı: (isteğe bağlı sıra no) 2-3 büyük harfle başlayan sözcük,
 // ardından yalnız sayı ya da kısa harf notu (AA, FF, G). Ad kanıtı KVKK ad listesinden gelir; unvan ya da ders kodu
-// geçen satır (ders listesindeki öğretim elemanı) öğrenci satırı sayılmaz.
+// geçen satır (ders listesindeki öğretim elemanı) öğrenci satırı sayılmaz. Satırda bir sayı ya da bilinen bir harf
+// notu (AA, BA, ..., FF, DZ, GR) olmalıdır; yalnız harf notlu listeler de böylece yakalanır.
+// Bilinen sınır: ad KVKK ad listesinde (TURKCE_ADLAR) yoksa satır öğrenci satırı sayılmaz ve blok atılmaz
+// (ör. "Tuna Ilgaz;55" gibi 6 satır atılmaz). Sezgi tümüyle o listeye dayanır.
 const OGRENCI_LISTESI_ESIGI = 6;
 const SOZCUK = "(?:\\p{Lu}\\p{Ll}+|\\p{Lu}{2,})";
 const OGRENCI_SATIRI = new RegExp(
   `^(?:\\d{1,4}[.)]?[\\s;,|]+)?(${SOZCUK}(?:\\s+${SOZCUK}){1,2})\\s*[\\s;,|]\\s*(.+)$`,
   "u",
 );
+const HARF_NOTU = /^(?:AA|BA|BB|CB|CC|DC|DD|FD|FF|DZ|GR|YT|YZ)$/u;
 const NOT_YA_DA_NUMARA = /^(?:\d+(?:[.,]\d+)?|[A-Z]{1,2}[+-]?|G|GR|DZ)$/u;
 const UNVAN_YA_DA_KOD = /(?<![\p{L}])(?:Prof|Doç|Dr|Öğr|Arş|Gör|Okt|Üyesi)(?![\p{L}])|\b\p{Lu}{2,5}\s?\d{3,4}\b/u;
 const ADDAN_BASKA = TUM_TURLER.filter((t) => t !== "KİŞİ");
@@ -117,7 +121,7 @@ function ogrenciSatiriMi(satir: string): boolean {
   const m = OGRENCI_SATIRI.exec(t);
   if (!m?.[1] || !m[2]) return false;
   const parcalar = m[2].split(/[\s;,|]+/u).filter(Boolean);
-  if (!parcalar.length || !parcalar.some((p) => /\d/u.test(p))) return false;
+  if (!parcalar.length || !parcalar.some((p) => /\d/u.test(p) || HARF_NOTU.test(p))) return false;
   if (!parcalar.every((p) => NOT_YA_DA_NUMARA.test(p))) return false;
   return maskele(m[1], { kapali: ADDAN_BASKA }).eslemeler.length > 0;
 }

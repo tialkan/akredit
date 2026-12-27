@@ -167,3 +167,26 @@ describe("ad listesi: Soyad Ad ve büyük harf (konsey 2026-12 madde 6)", () => 
     expect(maskele("Dün Mert Demir aradı.").metin).not.toContain("Demir");
   });
 });
+
+// Konsey 6 denetimi: büyük harfli ders ve kurum adları ile "Ders Ali" gibi öbekler kişi adı sayılmamalı.
+describe("ad listesi: yanlış eşleşme olmaz (konsey 6 denetimi)", () => {
+  const kisiler = (s: string) =>
+    maskele(s)
+      .eslemeler.filter((e) => e.tur === "KİŞİ")
+      .map((e) => e.deger);
+
+  it("büyük harfli ders adı kişi sayılmaz", () => {
+    expect(kisiler("DENİZ HUKUKU")).toEqual([]);
+    expect(kisiler("DENİZ KİRLİLİĞİ")).toEqual([]);
+  });
+
+  it("kişi adını taşıyan kurum adı kişi sayılmaz", () => {
+    expect(kisiler("MEHMET AKİF ERSOY ÜNİVERSİTESİ")).toEqual([]);
+  });
+
+  it("ders dilindeki sözcük + ad öbeği kişi sayılmaz", () => {
+    expect(kisiler("Ders Ali")).toEqual([]);
+    expect(kisiler("Proje Deniz")).toEqual([]);
+    expect(kisiler("Türk Deniz")).toEqual([]);
+  });
+});

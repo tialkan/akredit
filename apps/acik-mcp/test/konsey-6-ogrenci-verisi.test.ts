@@ -119,3 +119,32 @@ describe("Bologna: öğrenci listesi bloğu atılır", () => {
     expect(kisiselVeriTurleri({ x: "DEMİR MERT" }, [], "tam")).toContain("kişi adı");
   });
 });
+
+// Konsey 6 denetimi: yanlış eşleşme geçerli girdiyi reddetmemeli; harf notlu listeler de atılmalı. Adlar uydurmadır.
+describe("konsey 6 denetimi", () => {
+  it("büyük harfli ders adı obs_ders_listesi'nde reddedilmez", () => {
+    expect(kisiselVeriTurleri({ x: "DENİZ HUKUKU" }, [], "tam")).toEqual([]);
+    expect(kisiselVeriTurleri({ x: "DENİZ KİRLİLİĞİ" }, [], "tam")).toEqual([]);
+    expect(kisiselVeriTurleri({ x: "MEHMET AKİF ERSOY ÜNİVERSİTESİ" }, [], "tam")).toEqual([]);
+    const r = aracCalistir(arac("obs_ders_listesi"), { dersler: [{ kod: "DEN201", ad: "DENİZ HUKUKU" }] }, b);
+    expect(r.hata).not.toBe(true);
+  });
+
+  it("yalnız harf notu olan satırlar diziyi bölmez; karışık liste atılır", () => {
+    const liste = [
+      "1. Zeynep Kaya 70 80",
+      "2. Mert Demir 60",
+      "3. Elif Yıldız AA",
+      "4. Ayşe Kara FF",
+      "5. Burak Sarı BB",
+      "6. Can Öz 50",
+    ].join("\n");
+    expect(ogrenciListesiAyikla(liste).atilanSatir).toBe(6);
+  });
+
+  it("bilinen sınır: ad listede yoksa blok atılmaz", () => {
+    // Sezgi KVKK ad listesine dayanır; "Tuna" listede yok. Bu test sınırı belgeler, davranış değişirse güncellenir.
+    const liste = Array.from({ length: 6 }, (_, i) => `Tuna Ilgaz;${50 + i}`).join("\n");
+    expect(ogrenciListesiAyikla(liste).atilanSatir).toBe(0);
+  });
+});
