@@ -191,13 +191,13 @@ function OnceSonra() {
   return (
     <figure className="rounded-sm border border-cizgi-guclu bg-zemin p-4 text-base sm:p-5">
       <figcaption className="bolum-etiketi text-soluk">Örnek: kurgu bir ders sayfası, gerçek denetim</figcaption>
-      <h2 className="mt-3 text-xl text-vurgu">Önce: {once.length} bulgu</h2>
+      <p className="mt-3 text-xl text-vurgu">Önce: {once.length} bulgu</p>
       <ul className="mt-2 grid list-disc gap-1 pl-5">
         {once.map((b) => (
           <li key={b.kural}>{b.aciklama}</li>
         ))}
       </ul>
-      <h2 className="mt-4 text-xl text-vurgu">Sonra: {sonra.length === 0 ? "bulgu yok" : `${sonra.length} bulgu`}</h2>
+      <p className="mt-4 text-xl text-vurgu">Sonra: {sonra.length === 0 ? "bulgu yok" : `${sonra.length} bulgu`}</p>
       <p className="mt-1 text-soluk">İş yükü, değerlendirme ve haftalar düzeltildi; denetim yeniden çalıştı.</p>
     </figure>
   );

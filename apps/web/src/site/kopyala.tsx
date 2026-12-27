@@ -10,6 +10,12 @@ const UZUN =
 const DUGME =
   "inline-flex min-h-12 min-w-28 items-center justify-center rounded-sm border border-vurgu bg-vurgu px-4 text-vurgu-metin hover:opacity-90";
 
+/** Pano kapalıyken gösterilen ileti; Apple aygıtlarında ⌘C, ötekilerde Ctrl+C. */
+export function elleKopyalaIletisi(platform: string): string {
+  const kisayol = /Mac|iPhone|iPad|iPod/u.test(platform) ? "⌘C" : "Ctrl+C";
+  return `Kopyalanamadı. Metin seçildi, ${kisayol} ile kopyalayın.`;
+}
+
 export function KopyalaKutusu({
   metin,
   etiket,
@@ -38,7 +44,7 @@ export function KopyalaKutusu({
         secim.removeAllRanges();
         secim.addRange(aralik);
       }
-      setDurum("Kopyalanamadı. Metin seçildi, Ctrl+C ile kopyalayın.");
+      setDurum(elleKopyalaIletisi(navigator.platform ?? ""));
     }
   }
 
@@ -49,7 +55,13 @@ export function KopyalaKutusu({
       </p>
       {gizli ? (
         <>
-          <button type="button" onClick={kopyala} aria-describedby={kimlik} className={`mt-1 ${DUGME}`}>
+          <button
+            type="button"
+            onClick={kopyala}
+            aria-label={`Kopyala: ${etiket}`}
+            aria-describedby={kimlik}
+            className={`mt-1 ${DUGME}`}
+          >
             Metni kopyala
           </button>
           <details className="mt-2">
@@ -73,7 +85,13 @@ export function KopyalaKutusu({
           >
             {metin}
           </code>
-          <button type="button" onClick={kopyala} aria-describedby={kimlik} className={DUGME}>
+          <button
+            type="button"
+            onClick={kopyala}
+            aria-label={`Kopyala: ${etiket}`}
+            aria-describedby={kimlik}
+            className={DUGME}
+          >
             Kopyala
           </button>
         </div>

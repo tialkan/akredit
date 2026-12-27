@@ -378,15 +378,12 @@ dialog::backdrop {
   background: var(--vurgu-zemin);
 }
 
-/* Bölümler bir kez yükselip belirir (src/site/belirme.tsx). Sınıf yalnız betik çalışınca, hareket azaltma
-   tercihi yokken ve ilk kaydırmadan sonra eklenir; öteki durumlarda her şey baştan görünür. */
+/* Bölümler bir kez yükselir (src/site/belirme.tsx). Sınıf yalnız betik çalışınca, hareket azaltma tercihi yokken
+   ve ilk kaydırmadan sonra eklenir. Saydamlık hiç değişmez (konsey 22): geçiş sırasında da metin kontrastı tamdır. */
 .belirme-hazir [data-belir] {
-  transition:
-    opacity 700ms var(--egri-belir),
-    transform 700ms var(--egri-belir);
+  transition: transform 700ms var(--egri-belir);
 }
 .belirme-hazir [data-belir="bekliyor"] {
-  opacity: 0;
   transform: translateY(18px);
 }
 

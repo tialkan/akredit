@@ -42,6 +42,14 @@ const CIFTLER: [string, string, number][] = [
   // Odak çizgisi 2px dışarı kaydırılır (globals.css), bu yüzden düğme rengine değil çevresindeki zemine karşı ölçülür.
   ...ZEMINLER.map((z): [string, string, number] => ["isaret-a", z, 3]),
   ...ZEMINLER.map((z): [string, string, number] => ["isaret-onay", z, 3]),
+  // Konsey 22. #157c80 (isaret-onay) / #e1f1f1 (petrol-zemin) ≈ 4,27:1: metin eşiğinin altında, bu yüzden yalnız
+  // metin dışı (3:1) çift olarak sınanır. Petrol metin rengi #12696d'dir (--petrol), aşağıdaki testte bu ayrım korunur.
+  ["isaret-onay", "petrol-zemin", 3],
+  // Odak halkası (metin dışı, 1.4.11) renkli zeminli öğelerin çevresinde de 3:1'i geçmeli.
+  ["odak", "vurgu-zemin", 3],
+  ["odak", "petrol-zemin", 3],
+  ["odak", "isi-0", 3],
+  ["odak", "isi-1", 3],
 ];
 
 describe.each(Object.entries(temalar))("%s tema", (_ad, renk) => {
@@ -51,6 +59,13 @@ describe.each(Object.entries(temalar))("%s tema", (_ad, renk) => {
     expect(a, `--${on} tanımlı değil`).toBeDefined();
     expect(b, `--${arka} tanımlı değil`).toBeDefined();
     expect(kontrastOrani(a as string, b as string)).toBeGreaterThanOrEqual(esik);
+  });
+
+  it("#157c80 petrol zeminde metin eşiğini geçmez; metin rengi ondan ayrıdır", () => {
+    expect(renk["isaret-onay"]).toBe("#157c80");
+    expect(renk["petrol-zemin"]).toBe("#e1f1f1");
+    expect(kontrastOrani("#157c80", "#e1f1f1")).toBeLessThan(4.5);
+    expect(renk.petrol).not.toBe(renk["isaret-onay"]);
   });
 
   it("risk renkleri birbirinden ve vurgudan ayrışır", () => {

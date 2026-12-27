@@ -20,12 +20,12 @@ Durumlar: Karşılandı, Kısmen, Karşılanmadı, Kapsam dışı (bu depoda do�
 | 11 | Tek vurgu rengi | Karşılandı | Tek vurgu lacivert; petrol yalnız onay ve imza öğesi (anlamlı ikinci renk) |
 | 12 | Tasarım belirteçleri (renk, boşluk, tipografi ölçeği, köşe, gölge) tek dosyada. | Karşılandı | apps/web/src/app/globals.css :root ve @theme |
 | 13 | Tipografi bilinçli seçilsin | Karşılandı | Oswald başlık + Lato metin, iki aile; gerekçe README |
-| 14 | Tipografi ölçeği cesur olsun | Karşılandı | h1 2,3-3,5 rem serif, etiketler 0,875 rem |
+| 14 | Tipografi ölçeği cesur olsun | Karşılandı | Ana sayfa h1 2,3 rem, geniş ekranda 3,2 rem, Oswald başlık ailesi (`(site)/page.tsx`); kök yazı boyu 17 px (güncellendi 2026-12-28) |
 | 15 | Boşluk tasarımın parçası | Karşılandı | Bölümler py-12/16, 17 rem başlık sütunu |
 | 16 | Izgara bilinçli kırılsın | Karşılandı | Dosya düzeni: solda başlık sütunu; kart dizisi yok; ana sayfada tablo, çizelge, kayıt örneği |
-| 17 | Hareket bir şey anlatsın | Karşılandı | Süs animasyonu yok; yalnız yükleniyor iskeleti (motion-safe) |
-| 18 | Görseller gerçek olsun: gerçek ekip fotoğrafı, gerçek ürün, gerçek mekân | Karşılandı | Stok ya da YZ görseli yok; görseller gerçek ürün ekranı ve kayıt örneği |
-| 19 | İllüstrasyon gerekiyorsa tek elden, tek çizgi diliyle. | Karşılandı | Tek el yapımı SVG akış çizimi (akis-cizimi.tsx) |
+| 17 | Hareket bir şey anlatsın | Kısmen | Bölümler kaydırınca bir kez yükselir (`site/belirme.tsx`; saydamlık değişmez), kapanış sloganı kelime kelime renklenir, önizleme ve tanıtım kutusu hareketlidir. Hareket azaltma tercihinde hepsi durur. Bir kısmı süstür; gerekçe ADR 0011 (güncellendi 2026-12-28) |
+| 18 | Görseller gerçek olsun: gerçek ekip fotoğrafı, gerçek ürün, gerçek mekân | Karşılanmadı | Sitedeki görseller Midjourney ile üretilmiştir: Ankara serisi ve dekupe kolaj parçaları ([`gorseller.md`](gorseller.md)). Bilinçli seçim, ADR 0011 (güncellendi 2026-12-28) |
+| 19 | İllüstrasyon gerekiyorsa tek elden, tek çizgi diliyle. | Kısmen | İki dil yan yana: SVG akış çizimi (`akis-cizimi.tsx`) ile Midjourney görselleri ve kolaj parçaları (`kolaj.tsx`). ADR 0011 (güncellendi 2026-12-28) |
 | 20 | İkonlar tek setten ve aynı çizgi kalınlığında. | Karşılandı | Tek ikon seti lucide-react, aynı çizgi kalınlığı |
 | 21 | Mikro etkileşimler (hover, odak, tıklama geri bildirimi) özenle tasarlansın | Karşılandı | Hover zemin tonu, odak halkası --odak, dayanak hedefi petrol zemin |
 | 22 | 404, boş durum, form hatası, yükleniyor ekranı da tasarlansın | Karşılandı | not-found.tsx, error.tsx, panel/loading.tsx, BosDurum, form hataları (form.tsx) |
@@ -37,7 +37,7 @@ Durumlar: Karşılandı, Kısmen, Karşılanmadı, Kapsam dışı (bu depoda do�
 | 28 | "✨", roket, beyin, yıldız ikonları ve emoji süsleme yok. | Karşılandı | Emoji testi kurallar.test.ts |
 | 29 | Her bölüm "ikon + başlık + iki satır" üçlü kart düzeni olmasın. | Karşılandı | Üçlü ikon kart dizisi yok |
 | 30 | Ortada dev başlık, altında iki düğme, arkasında gradyan: bu kalıp kullanılmasın. | Karşılandı | İlk ekran sola hizalı, tek birincil düğme, yanında kayıt örneği |
-| 31 | Her öğede aynı yuvarlak köşe ve yumuşak gölge olmasın. | Karşılandı | Kap 2 px, kontrol 4 px, gölge yok (README Biçim dili) |
+| 31 | Her öğede aynı yuvarlak köşe ve yumuşak gölge olmasın. | Karşılandı | Kap 2 px, kontrol 4 px; gölge yalnız kolaj parçalarında (`.kolaj-parcasi`) ve tanıtım kutusunda (`tanitim.tsx`), öteki öğelerde yok (güncellendi 2026-12-28) |
 | 32 | Yapay zekâ ile üretilmiş görsel, portre, illüstrasyon kullanma | Karşılandı | YZ görseli yok; logo seçimi docs/marka.md |
 | 33 | Em dash (,) asla kullanılmaz. | Karşılandı | kurallar.test.ts em dash testi |
 | 34 | Cümleler kısa | Karşılandı | Elle gözden geçirildi; yeni metinler kısa cümle |

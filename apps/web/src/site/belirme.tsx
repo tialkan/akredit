@@ -1,6 +1,6 @@
 "use client";
 
-// Bölümlerin bir kez yükselip belirmesi (İP-49). Ziyaretçi ilk kez kaydırdığında, o an ekranın altında kalan
+// Bölümlerin bir kez yükselmesi (İP-49; saydamlık değişmez, konsey 22). Ziyaretçi ilk kez kaydırdığında, o an ekranın altında kalan
 // data-belir öğeleri "bekliyor" olur ve ekrana girince "acik" olur. İlk açılışta hiçbir şey gizlenmez: betik
 // çalışmasa, hareket azaltma tercihi olsa ya da sayfa hiç kaydırılmasa da her şey görünür ve okunur.
 // Klavyeyle gizli bir bölüme gelinirse bölüm hemen açılır.
