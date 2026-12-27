@@ -19,7 +19,7 @@
 // çerez) istenmez; görülürse reddedilir ve kaydedilmez (ilke 8).
 
 import { z } from "zod";
-import { pesinOnayBelirteciUret } from "./pesin-onay.ts";
+import { pesinOnayAcilabilir, pesinOnayBelirteciUret } from "./pesin-onay.ts";
 import { arac, KOD_KAYNAGI, pesinOnayVar, TARAMA_SECENEKLERI } from "./temel.ts";
 import { GIRIS_KURALI_HOCAYA } from "./yardim.ts";
 
@@ -549,7 +549,10 @@ export const akreditBaslaAraci = arac({
     // Peşin onay yalnız OBS'ye yazan odaklarda (Bologna paketi, öğrenme çıktısı) anlamlıdır.
     const obsYazar = no === "1" || no === "2";
     const girdiVar = girdiGeldi(kullaniciMesaji);
-    const pesin = obsYazar && pesinOnayVar(kullaniciMesaji);
+    const pesinIstendi = obsYazar && pesinOnayVar(kullaniciMesaji);
+    // Konsey 1 denetimi: son PESIN_ONAY_OMRU_DK dakikada taranan bir metinde talimat benzeri ifade görüldüyse yeni
+    // belirteç verilmez; sayfayı okumuş bir ajan "hepsini yap ve kaydet" ile yeniden belirteç alamaz.
+    const pesin = pesinIstendi && pesinOnayAcilabilir(b.simdi());
     const sonuc = pesin
       ? {
           ...temel,
@@ -561,12 +564,18 @@ export const akreditBaslaAraci = arac({
             not: "Bologna araçlarına (obs_ders_listesi, bologna_ayristir, bologna_kopya_metni, bologna_toplu_ozet) pesinOnay olarak belirtec'i olduğu gibi verin. Süre dolunca ya da ders sınırı aşılınca her yazma için hocadan bir kez onay alın.",
           },
         }
-      : obsYazar
+      : pesinIstendi
         ? {
             ...temel,
-            ipucu: "Hoca 'hepsini yap ve kaydet' yazarsa peşin onay kipi açılır: ara durak olmaz, sonda tek rapor.",
+            pesinOnayReddi:
+              "Az önce okunan bir sayfada onay ya da talimat benzeri metin görüldü. Bu yüzden peşin onay şimdilik açılmıyor; her kayıttan önce hocadan bir kez onay alın.",
           }
-        : temel;
+        : obsYazar
+          ? {
+              ...temel,
+              ipucu: "Hoca 'hepsini yap ve kaydet' yazarsa peşin onay kipi açılır: ara durak olmaz, sonda tek rapor.",
+            }
+          : temel;
     return {
       sonuc,
       kaynak: [KOD_KAYNAGI("apps/acik-mcp/src/promptlar.ts", "Akredit istemleri ve başlangıç menüsü")],

@@ -2,8 +2,9 @@
 // olduğunda durup hocaya sorar. Ölçüt, bütün tur boyunca hocaya kaç kez danışıldığıdır.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { ACIK_ARACLAR, aracCalistir, pesinOnayVar } from "../src/index.ts";
+import { pesinOnayBelleginiSifirla } from "../src/pesin-onay.ts";
 import { SUNUCU_TALIMATI } from "../src/sunucu.ts";
 
 const SIMDI = () => new Date("2026-11-07T09:00:00Z");
@@ -174,6 +175,9 @@ describe("toplu mod: birden çok ders, tek özet, tek onay", () => {
 
 describe("peşin onay (tam otonom kip): hoca başta bir kez 'hepsini yap ve kaydet' der, sonda rapor alır", () => {
   const ONAY = "akredit ders paketlerimi hepsini yap ve kaydet";
+  // Konsey 1 denetimi: yazma araçları da taranır ve şüpheli metin süreç geneli bir bayrak koyar. "olumsuz söz"
+  // testi pesinOnay'a bilerek "sormadan kaydetme" verir; bu bayrağı açar. Her test temiz bellekle başlar.
+  beforeEach(() => pesinOnayBelleginiSifirla());
   const amac = { tr: "Kurgu biliminin temel kavramlarını tanıtmak ve uygulamalı örneklerle pekiştirmek." };
 
   it("giriş dışında hiç durak yok; kanıtsız yüzde yine yazılmaz, EKSİK kalır; onay metni kayda geçer", () => {

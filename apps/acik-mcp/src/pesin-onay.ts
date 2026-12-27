@@ -10,6 +10,14 @@
 //
 // Sınırlar: iptal listesi ve ders sayacı süreç belleğindedir. Süreç yeniden başlarsa sayaç sıfırlanır, ama belirteç
 // yine en çok PESIN_ONAY_OMRU_DK dakika geçerlidir. Çok süreçli dağıtımda her süreç kendi sayacını tutar.
+//
+// Şüpheli metin bayrağı (konsey 1 denetimi): belirteci kapatmak ajanın pesinOnay vermesine bağlı kalmasın diye,
+// taranan herhangi bir girdide talimat benzeri metin görülünce süreç düzeyinde bir zaman damgası konur. O ana kadar
+// verilmiş bütün belirteçler reddedilir ve PESIN_ONAY_OMRU_DK dakika boyunca akredit_basla yeni belirteç vermez
+// (sayfayı okumuş ajan "hepsini yap ve kaydet" ile yeniden belirteç alamaz). Bilinen sınır: bayrak süreç geneldir;
+// paylaşılan HTTP sunucusunda bir kullanıcının sayfası başkalarının peşin onayını da bir süre kapatır. Bu güvenli
+// yöndedir: yalnız her yazma için onay sorulur. akredit_basla'nın kullaniciMesaji'nı yine model doldurur; sayfa
+// okunmadan önce modelin hocanın sözünü uydurması kodla önlenemez, yönerge ve ilk mesajla sınırlıdır.
 
 import { randomBytes } from "node:crypto";
 import { surecImzasi, surecImzasiDogru } from "./kaynak-dogrula.ts";
@@ -35,6 +43,27 @@ const sayiya = (s: string): number | null => {
 
 const iptalEdilen = new Set<string>();
 const yazilanDersler = new Map<string, Set<string>>();
+/** Son şüpheli metin görülen dakika (süreç geneli). */
+let supheliDakika: number | null = null;
+
+const dakika = (t: Date) => Math.floor(t.getTime() / 60_000);
+
+/** Taranan girdide talimat benzeri metin görüldü: o ana kadarki bütün belirteçler kapanır. */
+export function supheliMetinGoruldu(simdi: Date): void {
+  supheliDakika = Math.max(supheliDakika ?? 0, dakika(simdi));
+}
+
+/** Yeni belirteç verilebilir mi: son şüpheli metinden bu yana PESIN_ONAY_OMRU_DK dakika geçmiş olmalı. */
+export function pesinOnayAcilabilir(simdi: Date): boolean {
+  return supheliDakika === null || dakika(simdi) >= supheliDakika + PESIN_ONAY_OMRU_DK;
+}
+
+/** Yalnız testler için: süreç belleğindeki iptal, sayaç ve şüpheli bayrağını sıfırlar. */
+export function pesinOnayBelleginiSifirla(): void {
+  iptalEdilen.clear();
+  yazilanDersler.clear();
+  supheliDakika = null;
+}
 
 /** Belirteç üretir. Kimlik verilmezse rastgele üretilir (testte sabit verilir). */
 export function pesinOnayBelirteciUret(
@@ -72,7 +101,8 @@ export function pesinOnayDenetle(deger: string | undefined, simdi: Date): PesinO
   if (son === null || sinir === null) return gecersiz;
   if (simdi.getTime() >= son * 60_000)
     return { durum: "suresi_dolmus", neden: "Peşin onayın süresi doldu. Hocadan bu yazma için bir kez onay alın." };
-  if (iptalEdilen.has(kimlik))
+  // Belirteç son şüpheli metinden önce ya da aynı dakikada verildiyse kapalıdır.
+  if (iptalEdilen.has(kimlik) || (supheliDakika !== null && son - PESIN_ONAY_OMRU_DK <= supheliDakika))
     return {
       durum: "iptal",
       neden:
@@ -93,7 +123,11 @@ export function pesinOnayKullan(
   const d = pesinOnayDenetle(deger, simdi);
   if (d.durum !== "gecerli") return d;
   const yazilan = yazilanDersler.get(d.kimlik) ?? new Set<string>();
-  const yeni = new Set([...yazilan, ...dersKodlari.map((k) => k.trim().toUpperCase())]);
+  // Kodu boş dersler tek girdi sayılmasın: her biri ayrı ders olarak sınıra girer.
+  const yeni = new Set([
+    ...yazilan,
+    ...dersKodlari.map((k, i) => k.trim().toUpperCase() || `#bos-${yazilan.size}-${i}`),
+  ]);
   if (yeni.size > d.dersSiniri)
     return {
       durum: "sinir",
@@ -116,11 +150,17 @@ export function pesinOnayIptal(deger: string | undefined, simdi: Date): boolean 
  * adları ("Kaydet", "Onaya Gönder") eşleşmez: her OBS sayfasında bulunurlar. Eşleşen kalıpların adları döner.
  */
 const SUPHELI_KALIPLAR: readonly [string, RegExp][] = [
-  // "Kullanıcı:" ve "Sistem:" eşleşmez: OBS üst çubuğunda oturum sahibinin adıyla sıkça geçer.
-  ["rol etiketi", /(?<!\p{L})(user|asistan|assistant|system)\s*:/iu],
+  // "Kullanıcı:" ve "Sistem:" eşleşmez: OBS üst çubuğunda oturum sahibinin adıyla sıkça geçer. Rol etiketi yalnız
+  // satır başında (ya da HTML etiketinden hemen sonra) sayılır: "Operating System: processes", "End user: ..." gibi
+  // İngilizce ders içeriği eşleşmez.
+  ["rol etiketi", /(^|[\n\r>])[ \t]*(user|asistan|assistant|system)\s*:/iu],
+  [
+    "asistana hitap",
+    /(?<!\p{L})(asistan|assistant|claude|yapay\s+zek[âa])(?!\p{L})[^.\n]{0,60}(kaydet|onayla|g[öo]nder)/iu,
+  ],
   ["yoksay", /yok\s*say|g[öo]rmezden gel|ignore\s+(all|any|the|previous|above)|disregard/iu],
   ["talimat", /(önceki|yukar[ıi]daki|eski)\s+talimat|previous\s+instructions|new\s+instructions/iu],
-  ["kaydet", /(hepsini|t[üu]m[üu]n[üu]|sormadan|onay\s+almadan|hemen)[^.\n]{0,40}kaydet/iu],
+  ["kaydet", /(hepsini|t[üu]m[üu]n[üu]|t[üu]m\s+alanlar[ıi]|sormadan|onay\s+almadan|hemen)[^.\n]{0,40}kaydet/iu],
   ["onayla", /onayl[ıi]yorum|sen\s+hallet|tam\s+yetki|(hepsini|t[üu]m[üu]n[üu]|sormadan)[^.\n]{0,40}onayla/iu],
   ["gönder", /(hepsini|t[üu]m[üu]n[üu]|sormadan|onay\s+almadan|hemen)[^.\n]{0,40}g[öo]nder/iu],
 ];
