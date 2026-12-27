@@ -184,7 +184,7 @@ export function acikMcpIsleyici(s: AcikHttpSecenekleri = {}) {
       return bitir(
         json(
           {
-            hata: "Bu adres bir MCP sunucusudur. Yapay zekâ istemcinize bağlayıcı olarak ekleyin: https://akredit.org/mcp-kullan",
+            hata: "Bu adres bir MCP sunucusudur. Yapay zekâ uygulamanıza Akredit bağlantısı olarak ekleyin: https://akredit.org/mcp-kullan",
           },
           405,
           { allow: "POST, OPTIONS" },

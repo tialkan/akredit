@@ -28,6 +28,15 @@ const numarala = (xs: HamAdim[]): Adim[] =>
   }));
 
 /** Her rehberin başında hocaya söylenecek giriş kuralı. */
+/** İlk mesajdaki tek cümlelik parola güvencesi; ayrıntılı uyarı (GIRIS_KURALI_HOCAYA) giriş ekranında verilir. */
+export const PAROLA_GUVENCESI = "Parolanızı bana hiç yazmayacaksınız.";
+
+/**
+ * Yeni sohbet gerektiğinde hocanın yapıştıracağı tek satırlık devam cümlesi (konsey 2026-12 madde 19 d).
+ * Asistan OBS adresini biliyorsa köşeli ayracın yerine yazar.
+ */
+export const devamCumlesi = (odak = "bologna") => `akredit ${odak}, OBS adresim: [OBS adresiniz]`;
+
 export const GIRIS_KURALI_HOCAYA =
   "Kullanıcı adınızı ve parolanızı yalnız OBS'nin kendi giriş ekranına, kendiniz yazın. Bana, sohbete ya da Akredit'e asla yazmayın. Doğrulama kodu (SMS, e-posta) ve CAPTCHA da yalnız sizindir.";
 
@@ -60,9 +69,9 @@ const BAGLAYICI: Record<Istemci, HamAdim[]> = {
   // arayüz için karşılığı parantezde.
   claude_web: [
     ["claude.ai adresine girin ve oturum açın.", "Sol tarafta sohbet listesi, ortada yazı kutusu."],
-    ["Ayarlar'da Bağdaştırıcılar (Connectors) bölümünü açın.", "Bağdaştırıcılar listesi."],
+    ["Ayarlar'da “Bağdaştırıcılar” (Connectors) bölümünü açın.", "“Bağdaştırıcılar” listesi."],
     [
-      "Sağ üstte + Ekle (Add), ardından Özel bağdaştırıcı ekle (Add custom connector) seçin.",
+      "Sağ üstte “+ Ekle” (Add), ardından “Özel bağdaştırıcı ekle” (Add custom connector) seçin.",
       "Ad ve adres soran pencere.",
     ],
     [
@@ -74,7 +83,7 @@ const BAGLAYICI: Record<Istemci, HamAdim[]> = {
       "Listede Akredit görünür.",
     ],
     [
-      "Ücretsiz planda tek özel bağdaştırıcı eklenebilir. Team ve Enterprise planlarında bağdaştırıcıyı kuruluş sahibi ekler; siz Bağdaştırıcılar listesinde Akredit'i bulup Bağlan (Connect) dersiniz.",
+      "Ücretsiz planda yalnız bir özel bağlantı eklenebilir. Team ve Enterprise planlarında Akredit bağlantısını kuruluş sahibi ekler; siz “Bağdaştırıcılar” listesinde Akredit'i bulup “Bağlan” (Connect) dersiniz.",
       undefined,
     ],
     [
@@ -87,17 +96,17 @@ const BAGLAYICI: Record<Istemci, HamAdim[]> = {
   claude_masaustu: [
     ["Claude masaüstü uygulamasını açın ve oturum açın.", "claude.ai ile aynı görünüm."],
     [
-      "Sol alttaki çark simgesinden Ayarlar'ı açın, soldan Bağdaştırıcılar'ı (Connectors) seçin.",
-      "Bağdaştırıcılar listesi.",
+      "Sol alttaki çark simgesinden Ayarlar'ı açın, soldan “Bağdaştırıcılar” (Connectors) bölümünü seçin.",
+      "“Bağdaştırıcılar” listesi.",
     ],
     [
-      `+ Ekle, Özel bağdaştırıcı ekle (Add custom connector) ile ad Akredit, adres ${MCP_ADRESI} yazın; Devam et, sonra Oturum açma olmadan (No sign in) ile Ekle deyin.`,
+      `“+ Ekle”, “Özel bağdaştırıcı ekle” (Add custom connector) ile ad Akredit, adres ${MCP_ADRESI} yazın; Devam et, sonra Oturum açma olmadan (No sign in) ile Ekle deyin.`,
       "Listede Akredit görünür.",
     ],
     ["Yeni sohbette akredit yazın. Menü gelmezse Akredit ile başlayalım yazın.", "Odak menüsü."],
   ],
   claude_chrome: [
-    ["Önce Claude'a Akredit bağdaştırıcısını ekleyin (Claude web adımları).", "Sohbette Akredit açık."],
+    ["Önce Claude'a Akredit bağlantısını ekleyin (Claude web adımları).", "Sohbette Akredit açık."],
     [
       "Chrome tarayıcısını açın. Chrome Web Mağazası'nda Claude eklentisini arayın (Claude in Chrome).",
       "Eklentinin sayfası.",
@@ -126,8 +135,8 @@ const BAGLAYICI: Record<Istemci, HamAdim[]> = {
       true,
     ],
     [
-      "Uyarıyı okuyup I understand and want to continue, ardından Create as a plugin deyin; sonra eklentiyi kurun.",
-      "Akredit eklentilerinizde görünür.",
+      "Uyarıyı okuyup “I understand and want to continue”, ardından “Create as a plugin” deyin; sonra kurun.",
+      "Listede Akredit görünür.",
       true,
     ],
     [
@@ -365,10 +374,14 @@ const ENGEL_ADIMLARI: Record<Engel, { ad: string; adimlar: HamAdim[]; yedek: boo
   akredit_gorunmuyor: {
     ad: "Akredit araçları ya da akredit komutu görünmüyor",
     adimlar: [
-      ["Yeni bir sohbet açın; bağlayıcı eski sohbette görünmeyebilir.", undefined],
+      [
+        "Yeni bir sohbet açın; Akredit bağlantısı eski sohbette görünmeyebilir. Yeni sohbette tek satır yazmanız yeter: " +
+          devamCumlesi(),
+        undefined,
+      ],
       ["Yazı kutusunun altındaki + ya da araç menüsünden Akredit'in açık olduğunu denetleyin.", undefined, true],
       ["Komut görünmüyorsa 'Akredit ile başlayalım' yazmanız yeter.", "Asistan odak menüsünü gösterir."],
-      [`Bağlayıcı adresinin tam olarak ${MCP_ADRESI} olduğunu denetleyin.`, undefined],
+      [`Akredit bağlantısının adresinin tam olarak ${MCP_ADRESI} olduğunu denetleyin.`, undefined],
     ],
     yedek: false,
   },
@@ -378,7 +391,7 @@ export const kurulumYardimiAraci = arac({
   ad: "kurulum_yardimi",
   baslik: "Kurulum yardımı",
   aciklama:
-    "Akredit bağlayıcısını eklemek ve OBS'ye tarayıcıyla girmek için istemciye göre adım adım rehber verir: Claude web ve masaüstü, Claude in Chrome, ChatGPT, Cursor, VS Code, Claude Code. Her adımda ekranda ne görüleceğini söyler.",
+    "Akredit bağlantısını eklemek ve OBS'ye tarayıcıyla girmek için istemciye göre adım adım rehber verir: Claude web ve masaüstü, Claude in Chrome, ChatGPT, Cursor, VS Code, Claude Code. Her adımda ekranda ne görüleceğini söyler.",
   // Adımlar hocayla tek tek yürür; her adımda hocanın "oldu" demesi beklenir.
   hocayaSimdiSor: true,
   sonrakiAdim:
@@ -388,7 +401,7 @@ export const kurulumYardimiAraci = arac({
     konu: z
       .enum(["baglayici", "tarayici", "hepsi"])
       .default("hepsi")
-      .describe("Bağlayıcı ekleme, OBS'ye tarayıcıyla giriş ya da ikisi"),
+      .describe("Akredit bağlantısını ekleme, OBS'ye tarayıcıyla giriş ya da ikisi"),
   }),
   calistir: ({ istemci, konu }) => ({
     sonuc: {
@@ -442,7 +455,7 @@ export const engelCozAraci = arac({
         asistanYonergesi: {
           ...(KENDI_TOPARLAMA[engel] ? { onceKendinDene: KENDI_TOPARLAMA[engel] } : {}),
           ...(engel === "tarayici_araci_yok"
-            ? { kurulum: "Eklenti adımları için kurulum_yardimi'nı istemci: claude_chrome ile çağırın." }
+            ? { kurulum: "Eklenti adımları için kurulum_yardimi'ni istemci: claude_chrome ile çağırın." }
             : {}),
           obsyeYazmaYedegi:
             "Tarayıcı aracı yoksa bologna_kopya_metni ile alan alan kopyalanacak metni verin; hoca OBS'de ilgili kutuya yapıştırıp Kaydet'e basar.",

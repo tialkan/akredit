@@ -21,8 +21,8 @@
 import { z } from "zod";
 import { OGRENCI_VERISI_UYARISI } from "./not-tablosu.ts";
 import { pesinOnayAcilabilir, pesinOnayBelirteciUret } from "./pesin-onay.ts";
-import { arac, KOD_KAYNAGI, pesinOnayVar, TARAMA_SECENEKLERI } from "./temel.ts";
-import { GIRIS_KURALI_HOCAYA } from "./yardim.ts";
+import { arac, ICERIK_TEYIT_SORUSU, KOD_KAYNAGI, pesinOnayVar, TARAMA_SECENEKLERI } from "./temel.ts";
+import { devamCumlesi, GIRIS_KURALI_HOCAYA, PAROLA_GUVENCESI } from "./yardim.ts";
 
 export interface AcikIstem {
   ad: string;
@@ -37,7 +37,7 @@ export interface AcikIstem {
 export const GIRIS_BILGISI_KURALI = [
   "Giriş bilgisi kuralı (değişmez):",
   "- Hocadan kullanıcı adı, parola, doğrulama kodu, SMS kodu ya da çerez asla isteme. Bunları sohbete yazmasını önerme.",
-  "- Hoca bunları kendisi yalnız OBS'nin kendi giriş ekranına yazar. Bunu hocaya ilk adımda açıkça söyle.",
+  `- Hoca bunları kendisi yalnız OBS'nin kendi giriş ekranına yazar. İlk mesajda yalnız şu güvenceyi ver: "${PAROLA_GUVENCESI}" Ayrıntılı uyarıyı giriş ekranı açılınca bir kez ver. Genel kural: uyarı, riskli girdi istenmeden hemen önce verilir.`,
   "- Hoca yine de sohbete parola yazarsa kullanma, hiçbir araca gönderme; silmesini ve OBS'de parolasını değiştirmesini öner.",
   "- CAPTCHA'yı sen çözmezsin, hoca çözer.",
   '- OBS\'de Kaydet düğmesine yalnız hocanın açık izniyle basarsın: önce alan alan önceki ve yeni değer özetini gösterirsin, hoca bir kez "kaydet" der. Hoca başta peşin onay verdiyse ("hepsini yap ve kaydet") izin odur; özet sondaki raporda verilir. İzin yoksa basmazsın. Onaya ya da dış kuruma Gönder düğmesine hiç basmazsın; onu hoca basar.',
@@ -69,7 +69,7 @@ export const AKILLI_DOLDURMA = [
   "- Her seçimi ilgili araçla denetle (bologna_taslak_denetle, bologna_durum, rapor_dil_denetle). Geçmeyeni düzelt ve yeniden denetle; geçene kadar hocaya gösterme. Üç denemede geçmezse o alanı EKSİK bırak.",
   "- Sayıları (toplam, yüzde, iş yükü, sağlanma düzeyi) yalnız araç yanıtından al.",
   "- Uydurma yok: hocanın vermediği ve doğrulayamadığın bilgi (kişi, kitap, tarih, sayı, toplantı) EKSİK kalır. Kaynaklar yalnız kaynak_dogrula'dan 'katalogda_bulundu' dönenler ya da hocanın kullandığını söyledikleridir ('hoca_beyani').",
-  "- Araç sonucunu 'geçer' diye sunma: denetimden geçeni 'biçim denetiminden geçti; içerik teyidi: hoca' diye sun; geçmeyeni 'geçti' diye sunma.",
+  `- Araç sonucunu 'geçer' diye sunma: denetimden geçeni 'biçim denetiminden geçti' diye sun ve içeriği son özetin altında numaralı soruyla teyit ettir: "${ICERIK_TEYIT_SORUSU}" Geçmeyeni 'geçti' diye sunma.`,
   "- Bitince tek bir özet göster: numara, alan, ne yazdığın (ilk cümle ya da kısa özet), kaynağı (sayfa, hoca ya da öneri), biçim denetimi sonucu.",
   "- Ara özet gösterip 'devam' bekleme: OBS'ye yazılacaksa özet, yazma onayıyla aynı mesajdadır (OBS'ye yazma adımı). Özetin altına yaz:",
   "  \"Öneri yazanlar benim önerimdir, içeriği siz teyit edersiniz. 1) OBS'ye yaz ve kaydet 2) formu doldur, Kaydet'e ben basayım 3) kopya metni ver. Değiştirmek istediğiniz alan varsa numarasını yazın.\"",
@@ -113,7 +113,7 @@ const AYRINTI_KURALLARI = [
   "- Ders listesi açılınca 'hangi ders?' diye sorma; obs_ders_listesi'ni çağır, bütün derslerin paketlerini oku, eksikleri say, kısa özetle ve 'önerilen' seçenekle gel. Eksik yoksa 'eksik görünmüyor' de ve kaliteyi artıracak somut öneriler ver.",
   "- Hocaya yalnız iki yerde durulur: sayfada olmayan resmî bilgi (değerlendirme yüzdeleri, kullanılan kaynaklar; T+U+L yoksa haftalık ders saatleri) ve OBS'ye kayıt onayı. Bu ikisi de TEK mesajdır; peşin onay varsa ikisi de yoktur.",
   "- Peşin onayda ara durak yok: tara, doldur, OBS'ye yaz, Kaydet'e bas, geri oku, obs_karsilastir ile doğrula, sonda TEK rapor ver (yazılanlar, EKSİK kalanlar, geri okuma sonucu). Yalnız OBS giriş ekranı, CAPTCHA, dur ve ikinci fark için dur.",
-  "- Denetimden geçen sonuç 'biçim denetiminden geçti; içerik teyidi: hoca' diye sunulur; geçmeyen ya da kalan eksiği olan sonuç 'geçti' diye sunulmaz.",
+  "- Denetimden geçen sonuç 'biçim denetiminden geçti' diye sunulur, içerik son özetin altında numaralı soruyla hocaya teyit ettirilir (OBS'ye yazılacaksa yazma seçenekleri bu sorudur); geçmeyen ya da kalan eksiği olan sonuç 'geçti' diye sunulmaz.",
   "- Kayıttan sonra ders kodu ya da dönem değişmişse yazmayı durdur. Doğrulanmamış kaynak ve teyitsiz değerlendirme yüzdesi yazılmaz.",
   "- Tarayıcı aracın yoksa kopyalamaya geçmeden önce Chrome eklentisini (Claude in Chrome) kurdurmayı öner: engel_coz(tarayici_araci_yok) adımlarını tek tek göster; otonom akış ancak eklentiyle çalışır. Hoca kurmak istemezse alan alan kopyalamaya düş.",
   "- Ölçüt metnini yalnız olcut_getir sonucundan alıntıla; DOĞRULANMADI ya da 'Belgeden okunamadı' işaretli metni tahminle doldurma. Programın disiplinini kurum seçer. Kanıtı olmayan cümle EKSİK kalır.",
@@ -137,7 +137,7 @@ export const ORTAK_KURALLAR = [
   "- Sunucu metin üretmez. Seçenek metinlerini sen yazarsın; sunucu kural verir, denetler ve sayıları hesaplar.",
   "- Kaynak: önce sayfadaki ve hocanın kullandığı kaynakları al. Öneri gerekiyorsa kendi web arama aracınla aday bul, her birini kaynak_dogrula ile sorgula ve yalnız 'katalogda_bulundu' dönenleri künyesi ve bağlantısıyla 'öneri' olarak göster; uygunluğuna hoca karar verir. Katalogda bulunmayan kaynağı kendin önerme; hoca kullandığını söylerse 'hoca_beyani' olarak yaz.",
   "- Bologna sayfasındaki Dersi Verenler, Yardımcılar ve Koordinatör satırları hocanın yayımlanmış görev bilgisidir: olduğu gibi oku, koru, değiştirme.",
-  "- Öğrenci adı ya da numarası sohbete yapıştırılmaz: en güvenli yol https://akredit.org/deneyin#ck hesaplayıcısıdır; sohbette hoca Ad, Soyad, Numara sütunlarını silip yalnız not sütunlarını yapıştırır. Not tablosu aracı kimlik sütunu görürse tabloyu işlemez.",
+  "- Öğrenci adı ya da numarası sohbete yapıştırılmaz. Öğrenci verisi uyarısını tabloyu istediğin ilk mesajda ver, daha önce değil: en güvenli yol https://akredit.org/deneyin#ck hesaplayıcısıdır; sohbette hoca Ad, Soyad, Numara sütunlarını silip yalnız not sütunlarını yapıştırır. Not tablosu aracı kimlik sütunu görürse tabloyu işlemez.",
   "- Engel çıkarsa (tarayıcı aracı yok, site açılmıyor, giriş ekranı, CAPTCHA, çerçeve, oturum düştü) engel_coz ile adımları al ve hocaya tek tek göster.",
   "- Her araç yanıtındaki sonrakiAdim önerisine uy.",
   "- Sonunda kopyalanabilir bir çıktı ver. Onaya ya da dış kuruma gönderimi hoca yapar.",
@@ -201,10 +201,10 @@ export const AKREDIT_ODAKLARI: readonly { no: string; ad: string }[] = ODAKLAR.m
 const obsGirisi = () =>
   [
     "Adım 0. OBS'ye giriş (tarayıcı).",
-    `   Hocaya önce şunu aynen söyle: "${GIRIS_KURALI_HOCAYA}"`,
+    `   İlk mesajda parola için yalnız şu güvenceyi ver (parolayı asla isteme): "${PAROLA_GUVENCESI}" Ayrıntılı uyarı giriş ekranındadır (b).`,
     "   Tarayıcı aracın varsa (Claude in Chrome, Claude masaüstü tarayıcı paneli, ChatGPT ajan modu gibi):",
     "   a) İLK İŞ: tarayıcıda açık sekmelere bak. Açık bir OBS ya da Bologna sayfası varsa adres ve giriş sorma; o sekmenin alan adını ve sayfa başlığını gösterip tek numaralı teyit iste: '1) Evet, bu OBS (önerilen) 2) Hayır, adresi yazacağım'. 1 gelirse d) adımına geç. Yoksa hocaya yalnız şunu sor: \"OBS'nizin adresini yazın (bilmiyorsanız üniversitenizin adını yazın).\" Ders adını ya da paketi sorma; onları OBS'den okuyacaksın. Adres gelince hemen tarayıcıda aç. Üniversite adı gelirse kurumun OBS ya da Bologna sayfasını web aramasıyla bul ve aç.",
-    '   b) Giriş ekranı gelince dur ve şunu yaz: "Kullanıcı adınızı ve parolanızı şimdi açılan OBS ekranına kendiniz yazın. Bitince bana yalnız girdim yazın."',
+    `   b) Giriş ekranı gelince dur ve bir kez şunu yaz: "${GIRIS_KURALI_HOCAYA} Bitince bana yalnız girdim yazın."`,
     "   c) CAPTCHA ya da doğrulama kodu gelirse hocanın kendisinin girmesini bekle; sen girme.",
     "   d) Hoca girdim deyince hangi dersi incelemek istediğini SORMA. Listedeki ders kodlarını ve adlarını obs_ders_listesi'ne ver, sonra kendin tara: tarama planındaki her dersin Bologna sayfasını sırayla açıp bologna_ayristir'e ver; yanıttaki denetim eksik ve kurala uymayan alanları sayar (bologna_denetle'yi ayrıca çağırma). Liste 15'erli dilimlerle taranır; sonraki dilime obs_ders_listesi'nin verdiği baslangic değeriyle geçilir.",
     "      Peşin onay belirteci varsa obs_ders_listesi'ne pesinOnay olarak ver ve yanıtındaki adımları izle: rapor ve seçenek durağı yoktur.",
@@ -212,8 +212,10 @@ const obsGirisi = () =>
     ...TARAMA_SECENEKLERI.map((t) => `      ${t}`),
     '      Eksik yoksa "Eksik görünmüyor" de ve kaliteyi artıracak 2-4 somut öneri ver (zayıf ya da kısa alanlar, öğrenme çıktılarında Bloom düzeyi ve ölçülebilirlik, iş yükü ile AKTS uyumu, kaynakların güncelliği, İngilizce alanların eksiksizliği); önerilen seçenekle numaralı sun. Hoca yalnız numara yazar.',
     "   e) Dersin Bologna (ders bilgi paketi) sayfasını oku. Okuduğun metni ya da HTML'i bologna_ayristir'e ver.",
-    '   Tarayıcı aracın yoksa ÖNCE eklentiyi kurdur: engel_coz (engel: tarayici_araci_yok, istemciyi biliyorsan istemci) çağır ve şunu yaz: "Akredit OBS\'nizi Chrome eklentisiyle kendisi açar, doldurur ve kaydeder; eklenti olmadan her alanı siz kopyalarsınız. Kurulum 2 dakika: 1) kuralım (önerilen) 2) kurmadan devam, metni ben yapıştırayım." 1 gelirse adımları tek tek göster, bitince yeni sohbette akredit yazmasını söyle. Yalnız 2 gelirse ya da istemcide eklenti yoksa (ChatGPT/Codex) şunu yaz: "OBS\'de dersinizin Bologna sayfasını açın, Ctrl+A ile seçip Ctrl+C ile kopyalayın ve buraya yapıştırın."',
-    "   1 gelirse kurulum_yardimi'nı hocanın asistanıyla (istemci) çağır, adımları tek tek göster.",
+    '   Tarayıcı aracın yoksa ÖNCE eklentiyi kurdur: engel_coz (engel: tarayici_araci_yok, istemciyi biliyorsan istemci) çağır ve şunu yaz: "Akredit OBS\'nizi Chrome eklentisiyle kendisi açar, doldurur ve kaydeder; eklenti olmadan her alanı siz kopyalarsınız. Kurulum 2 dakika: 1) kuralım (önerilen) 2) kurmadan devam, metni ben yapıştırayım." 1 gelirse adımları tek tek göster; bitince yeni sohbet gerekiyorsa tek satırlık devam cümlesini ver: "Yeni sohbette şunu yazın: ' +
+      devamCumlesi() +
+      '" (OBS adresini biliyorsan köşeli ayracın yerine yaz). Yalnız 2 gelirse ya da istemcide eklenti yoksa (ChatGPT/Codex) şunu yaz: "OBS\'de dersinizin Bologna sayfasını açın, Ctrl+A ile seçip Ctrl+C ile kopyalayın ve buraya yapıştırın."',
+    "   1 gelirse kurulum_yardimi'ni hocanın asistanıyla (istemci) çağır, adımları tek tek göster.",
     "   Herhangi bir engelde engel_coz'u ilgili engel türüyle çağır.",
   ].join("\n");
 
@@ -256,7 +258,7 @@ const bolognaAkisi = (dersKodu: string) =>
     "3. Teyit. Yalnız sayfada olmayan değerlendirme yüzdeleri, kaynaklar ve (T+U+L yoksa) haftalık ders saatleri için hocaya TEK mesaj (toplu modda bütün dersler için tek mesaj; peşin onay varsa sorma, EKSİK bırak). Uygulama/lab T+U+L'den okunur. Uydurma.",
     "   Amaç ve içerik için hocanın verdiği kısa odak yoksa ders adından ve program çıktılarından 'öneri' yaz ve öneri olduğunu söyle.",
     "4. bologna_alan_rehberi'ni alan='hepsi' ile bir kez çağır, bütün alanları tek seferde yaz.",
-    "   Seçenekleri bologna_taslak_denetle ile denetle; biçim denetiminden geçmeyeni düzelt ve yeniden denetle. Uzun metinlerde ilk cümleyi ve kelime sayısını göster. Sonucu 'biçim denetiminden geçti; içerik teyidi: hoca' diye sun.",
+    "   Seçenekleri bologna_taslak_denetle ile denetle; biçim denetiminden geçmeyeni düzelt ve yeniden denetle. Uzun metinlerde ilk cümleyi ve kelime sayısını göster. Sonucu 'biçim denetiminden geçti' diye sun; içerik teyidini son özetin altında numaralı soruyla al.",
     "   Akıllı doldurmada en iyi seçeneği kendin seç ve hocaya alan alan sorma; sonunda tek özet göster.",
     "   Haftalık konular: 14 hafta, ara sınav ve yarıyıl sonu haftası görünür. Değerlendirme: yalnız sayfadan ya da hocadan; degerlendirmeDayanagi'ni ('sayfa' ya da 'hoca') ve kanıt metnini (degerlendirmeKaniti) ver.",
     "   AKTS iş yükü: is_yuku_oner'i sayfadaki değerlendirme kalemleriyle çağır; derste olmayan etkinliğe satır açılmaz. Sayfadan okunan iş yüküyle öneriyi ayrı göster. AKTS'yi değiştirme.",
@@ -288,7 +290,7 @@ const ckPcAkisi = (dersKodu: string) =>
     "",
     "Akış:",
     "0. Hoca program düzeyi hesap istiyorsa ya da ck_pc_hesapla'nın programKaydi kod bloklarını yapıştırdıysa 1-5'i atla, doğrudan 6'ya geç.",
-    `1. Tablo istemeden önce hocaya şunu söyle: "${OGRENCI_VERISI_UYARISI}"`,
+    `1. Tabloyu istediğin mesajda, isteğin hemen önünde şunu söyle (menüde ya da daha önce değil): "${OGRENCI_VERISI_UYARISI}"`,
     "   Sonra yalnız not sütunlarını yapıştırmasını iste. İlk satır başlık, her soru bir sütun; başlıkta sınav, soru, ÇK ve tam puan olursa iş biter (ör. Vize S1 (ÇK1) /20). Öğrenciler o1, o2 takma adı alır.",
     "2. Tabloyu not_tablosu_ayristir'e ver.",
     "3. Eşleme tamamsa SORMA, doğrudan hesapla (eşik 60). Başlıkta olmayan soru-çıktı eşlemesi, tam puan ya da sınav ağırlığı varsa tahmin etme; hepsini TEK mesajda sor.",

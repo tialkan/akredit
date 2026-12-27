@@ -719,7 +719,8 @@ describe("uçtan uca Bologna turu (SDK istemcisi): ayrıştır, eksik, hepsi 1, 
     const son = await durumu(secilen);
     expect(son.bicimDenetimi).toBe("geçti");
     expect(son.icerikTeyidi).toBe("hoca");
-    expect(son.ozet).toMatch(/^Biçim denetiminden geçti; içerik teyidi: hoca/u);
+    // Konsey 19 (e): 'içerik teyidi: hoca' ifadesi numaralı teyit sorusuna dönüştü; beklenti bu yüzden değişti.
+    expect(son.ozet).toMatch(/^Biçim denetiminden geçti\. İçeriği hoca teyit eder: .*1\) Doğru/u);
     expect(son.hesap.isyuku.toplam).toBe(150);
     expect(son.hesap.degerlendirmeToplami).toBe(100);
 

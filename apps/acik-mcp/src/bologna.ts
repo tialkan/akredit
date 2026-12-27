@@ -30,6 +30,7 @@ import {
   type AracBaglami,
   AracHatasi,
   arac,
+  BICIM_GECTI_TEYIT,
   KOD_KAYNAGI,
   PESIN_ONAY_ACIKLAMASI,
   TARAMA_SECENEKLERI,
@@ -1237,13 +1238,12 @@ export function ayristirOnAyikla(g: unknown): { girdi: unknown; atilan: string[]
 /** Taslak denetiminin notu sonuca göre: hiçbiri geçmediyse "geçti" denmez. */
 function taslakNotu(xs: { etiket: string; bicimDenetimi: string }[]): string {
   const gecen = xs.filter((x) => x.bicimDenetimi === "geçti").map((x) => x.etiket);
-  if (!gecen.length)
-    return "Biçim denetiminden geçmeyen alanlar var; düzeltip yeniden denetleyin. İçerik teyidi: hoca.";
+  if (!gecen.length) return "Biçim denetiminden geçmeyen alanlar var; düzeltip yeniden denetleyin.";
   const kismi =
     gecen.length < xs.length
       ? ` Yalnız şu seçenekler geçti: ${gecen.join(", ")}; öbürlerinde geçmeyen alanlar var.`
       : "";
-  return `Biçim denetiminden geçti; içerik teyidi: hoca.${kismi} Sonuç yalnız Akredit'in biçim kurallarına uyulduğunu söyler; içeriğin doğruluğuna ve derse uygunluğuna hoca karar verir.`;
+  return `${BICIM_GECTI_TEYIT}${kismi} Sonuç yalnız Akredit'in biçim kurallarına uyulduğunu söyler; içeriğin doğruluğuna ve derse uygunluğuna hoca karar verir.`;
 }
 
 const TUL_TEYIDI = "Haftalık ders saatleri (teori + uygulama + laboratuvar)";
@@ -1638,7 +1638,7 @@ const durumAraci = arac({
         kalanAlanSayisi: kalan.length,
         teyitBekleyen,
         ozet: tamamlandi
-          ? `Biçim denetiminden geçti; içerik teyidi: hoca. Zorunlu alanların hepsi dolu ve biçim kurallarına uyuyor.${teyitBekleyen.length ? ` Teyit bekleyen: ${teyitBekleyen.join(", ")}.` : ""}`
+          ? `${BICIM_GECTI_TEYIT} Zorunlu alanların hepsi dolu ve biçim kurallarına uyuyor.${teyitBekleyen.length ? ` Teyit bekleyen: ${teyitBekleyen.join(", ")}.` : ""}`
           : `${kalan.length} alan kaldı: ${kalan.map((s) => s.ad).join(", ")}.`,
         alanlar: satirlar,
         genelEksikler: genel,
@@ -2271,7 +2271,7 @@ const kopyaPaketi = (
         ? { pesinOnayReddi: "Bu OBS Proliz olarak tanınmadı; peşin onay otomatik kayda izin vermez." }
         : {}),
       // Kalan eksik varken "geçti" denmez (bologna_taslak_denetle'nin notuyla aynı kural).
-      not: `${kalanEksikler.length ? "Biçim denetiminden geçmeyen alanlar var (kalanEksikler); düzeltilmeden 'geçti' denmez. İçerik teyidi: hoca." : "Biçim denetiminden geçti; içerik teyidi: hoca."} ${
+      not: `${kalanEksikler.length ? "Biçim denetiminden geçmeyen alanlar var (kalanEksikler); düzeltilmeden 'geçti' denmez." : BICIM_GECTI_TEYIT} ${
         !proliz
           ? "Bu OBS Proliz olarak tanınmadı: kopya metnini hocaya verin, hoca kendisi yapıştırıp kaydeder."
           : pesin
@@ -2509,8 +2509,8 @@ const topluOzetAraci = arac({
             ? `Biçim denetiminden geçmeyen alanı olan dersler var: ${satirlar
                 .filter((x) => x.kalanEksik)
                 .map((x) => `${x.no}) ${x.kod}`)
-                .join(", ")}; onlar için 'geçti' denmez. İçerik teyidi: hoca.`
-            : "Biçim denetiminden geçti; içerik teyidi: hoca."
+                .join(", ")}; onlar için 'geçti' denmez.`
+            : BICIM_GECTI_TEYIT
         } Her ders kaydedildikten sonra geri okunup obs_karsilastir ile doğrulanır.`,
       },
       kaynak: [KAYNAK_KURALLAR],

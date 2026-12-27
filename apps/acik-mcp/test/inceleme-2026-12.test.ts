@@ -108,7 +108,8 @@ describe("'Biçim denetiminden geçti' notu yalnız geçince", () => {
     expect(eksik.sonuc.not).toMatch(/^Biçim denetiminden geçmeyen alanlar var/u);
     const temiz = calistir("bologna_kopya_metni", { ders, alanlar: ska });
     expect(temiz.sonuc.kalanEksikler).toEqual([]);
-    expect(temiz.sonuc.not).toMatch(/^Biçim denetiminden geçti; içerik teyidi: hoca/u);
+    // Konsey 19 (e): 'içerik teyidi: hoca' ifadesi numaralı teyit sorusuna dönüştü; beklenti bu yüzden değişti.
+    expect(temiz.sonuc.not).toMatch(/^Biçim denetiminden geçti\. İçeriği hoca teyit eder: .*1\) Doğru/u);
   });
 
   it("bologna_toplu_ozet: eksik kalan ders varsa 'geçti' demez ve dersi adlandırır", () => {
@@ -121,7 +122,8 @@ describe("'Biçim denetiminden geçti' notu yalnız geçince", () => {
     expect(v.sonuc.not).not.toMatch(/^Biçim denetiminden geçti/u);
     expect(v.sonuc.not).toMatch(/2\) KRG102/u);
     const temiz = calistir("bologna_toplu_ozet", { dersler: [{ ders, alanlar: ska }] });
-    expect(temiz.sonuc.not).toMatch(/^Biçim denetiminden geçti; içerik teyidi: hoca/u);
+    // Konsey 19 (e): 'içerik teyidi: hoca' ifadesi numaralı teyit sorusuna dönüştü; beklenti bu yüzden değişti.
+    expect(temiz.sonuc.not).toMatch(/^Biçim denetiminden geçti\. İçeriği hoca teyit eder: .*1\) Doğru/u);
   });
 });
 

@@ -217,7 +217,7 @@ describe("İP-49: sade site, kurulum adımları ve proje ayrıntıları", () => 
         adimlar.some((a) => a.yap.includes(MCP_ADRESI)),
         u.kimlik,
       ).toBe(true);
-      // "akredit yazın" ana sayfada ayrı adımdır (Adım 4); bağlayıcı ekleme listesine girmez.
+      // "akredit yazın" ana sayfada ayrı adımdır (Adım 4); Akredit bağlantısını ekleme listesine girmez.
       expect(
         adimlar.filter((a) => a.goreceginiz === "Odak menüsü." || /yeni sohbet/iu.test(a.yap)),
         u.kimlik,

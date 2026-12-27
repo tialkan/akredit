@@ -40,7 +40,7 @@ const ORNEK: { kim: "Siz" | "Asistan"; metin: string }[] = [
   { kim: "Siz", metin: "1" },
   {
     kim: "Asistan",
-    metin: "Parolanızı bana yazmayın; yalnız OBS'nin kendi ekranına girin. OBS adresiniz nedir?",
+    metin: "Parolanızı bana hiç yazmayacaksınız. OBS adresiniz nedir?",
   },
   { kim: "Siz", metin: "obs.kurgu.edu.tr" },
 ];
@@ -63,7 +63,7 @@ const SSS: { soru: string; cevap: string }[] = [
   {
     soru: "ChatGPT'de olmuyor",
     cevap:
-      "Özel bağlayıcı eklemenin açık olup olmadığı planınıza göre değişebilir. Kurum hesabında izinleri yönetici verir.",
+      "Akredit bağlantısını eklemenin açık olup olmadığı planınıza göre değişebilir. Kurum hesabında izinleri yönetici verir.",
   },
 ];
 
@@ -79,20 +79,20 @@ const ADIMLAR = [
 /** Claude in Chrome eklentisi; adres claude.com/claude-in-chrome sayfasındaki resmî bağlantıdır (06.11.2026). */
 const CHROME_EKLENTISI = "https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn";
 
-/** Claude masaüstünde bağdaştırıcı ekleme. Menü adları kurucunun 06.11.2026 ekran görüntülerinden (Türkçe arayüz). */
+/** Claude masaüstünde Akredit bağlantısını ekleme. Menü adları kurucunun 06.11.2026 ekran görüntülerinden (Türkçe arayüz). */
 const CLAUDE_ADIMLARI = [
   {
     metin:
-      "Sol alttaki çark simgesinden Ayarlar'ı açın. Soldan Bağdaştırıcılar'ı seçin, sağ üstte Ekle'ye, ardından Özel bağdaştırıcı ekle'ye basın.",
+      "Sol alttaki çark simgesinden Ayarlar'ı açın. Soldan “Bağdaştırıcılar” bölümünü seçin, sağ üstte “Ekle”, ardından “Özel bağdaştırıcı ekle” düğmesine basın.",
     gorsel: "1-ekle-menusu",
-    alt: "Bağdaştırıcılar sayfası; sağ üstte Ekle menüsünde Özel bağdaştırıcı ekle seçeneği.",
+    alt: "“Bağdaştırıcılar” sayfası; sağ üstte “Ekle” menüsünde “Özel bağdaştırıcı ekle” seçeneği.",
     en: 1200,
     boy: 150,
   },
   {
     metin: "Ad kutusuna Akredit, alttaki kutuya https://akredit.org/mcp yazın. Devam et'e basın.",
     gorsel: "2-adres-yaz",
-    alt: "Özel bağdaştırıcı ekle penceresi; ad Akredit, adres https://akredit.org/mcp.",
+    alt: "“Özel bağdaştırıcı ekle” penceresi; ad Akredit, adres https://akredit.org/mcp.",
     en: 1200,
     boy: 978,
   },
@@ -106,7 +106,7 @@ const CLAUDE_ADIMLARI = [
   {
     metin: "Bağlan'a basın.",
     gorsel: "4-baglan",
-    alt: "Akredit bağdaştırıcısı sayfası; ortada Bağlan düğmesi.",
+    alt: "Akredit bağlantısının sayfası; ortada “Bağlan” düğmesi.",
     en: 1200,
     boy: 621,
   },

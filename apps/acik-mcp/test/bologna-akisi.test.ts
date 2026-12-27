@@ -95,7 +95,8 @@ describe("istemler (prompts)", () => {
     // Akıllı doldurma teyit gerektiren bilgileri tek mesajda sorar, uydurmaz.
     expect(metin).toContain("TEK mesajda birlikte sor");
     expect(metin).toContain("Değerlendirme yöntemleri ve yüzdeleri");
-    expect(metin).toContain("biçim denetiminden geçti; içerik teyidi: hoca");
+    // Konsey 19 (e): 'içerik teyidi: hoca' ifadesi numaralı teyit sorusuna dönüştü; beklenti bu yüzden değişti.
+    expect(metin).toContain("İçerik size göre doğru mu? 1) Doğru");
     await c.close();
   });
 
@@ -281,7 +282,8 @@ describe("bologna_taslak_denetle", () => {
     expect(a.hesap.isyuku.aciklama).toMatch(/10 saat ekleyin/u);
     expect(b.bicimDenetimi).toBe("geçti");
     expect(b.hesap.isyuku.toplam).toBe(150);
-    expect(s.not).toMatch(/^Biçim denetiminden geçti; içerik teyidi: hoca/u);
+    // Konsey 19 (e): 'içerik teyidi: hoca' ifadesi numaralı teyit sorusuna dönüştü; beklenti bu yüzden değişti.
+    expect(s.not).toMatch(/^Biçim denetiminden geçti\. İçeriği hoca teyit eder: .*1\) Doğru/u);
     expect(s.not).toMatch(/Yalnız şu seçenekler geçti: B/u);
   });
 
@@ -294,7 +296,8 @@ describe("bologna_taslak_denetle", () => {
       }),
     );
     expect(s.bicimdenGecenler).toEqual([]);
-    expect(s.not).toBe("Biçim denetiminden geçmeyen alanlar var; düzeltip yeniden denetleyin. İçerik teyidi: hoca.");
+    // Konsey 19 (e): geçmeyen sonuçta teyit ifadesi kalktı; teyit yalnız geçen sonuçta sorulur.
+    expect(s.not).toBe("Biçim denetiminden geçmeyen alanlar var; düzeltip yeniden denetleyin.");
   });
 
   it("kurum değeri yoksa AKTS başına 25-30 saat aralığı: 140 saat geçer, 120 saat düşer (taslak ve sayfa denetimi tutarlı)", () => {

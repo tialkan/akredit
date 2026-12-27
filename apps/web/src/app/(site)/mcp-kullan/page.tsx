@@ -26,7 +26,7 @@ const ORNEK_KONUSMA: { kim: "Hoca" | "Asistan"; metin: string }[] = [
   { kim: "Hoca", metin: "1" },
   {
     kim: "Asistan",
-    metin: "Parolanızı yalnız OBS'nin kendi ekranına yazın, bana yazmayın. OBS adresiniz nedir?",
+    metin: "Parolanızı bana hiç yazmayacaksınız. OBS adresiniz nedir?",
   },
   { kim: "Hoca", metin: "obs.kurgu.edu.tr" },
   { kim: "Asistan", metin: 'OBS ekranını kenarda açtım. Girince "girdim" yazın.' },
@@ -53,8 +53,8 @@ const ORNEK_KONUSMA: { kim: "Hoca" | "Asistan"; metin: string }[] = [
 const ILK_KEZ: { baslik: string; yap: string; gorursunuz: string }[] = [
   {
     baslik: "Claude'a Akredit'i ekleyin",
-    yap: `Ayarlar, Bağdaştırıcılar, + Ekle, Özel bağdaştırıcı ekle. Ad: Akredit, adres: ${MCP_ADRESI}. Ayrıntısı aşağıda.`,
-    gorursunuz: "Bağdaştırıcılar listesinde Akredit.",
+    yap: `Ayarlar, “Bağdaştırıcılar”, “+ Ekle”, “Özel bağdaştırıcı ekle”. Ad: Akredit, adres: ${MCP_ADRESI}. Ayrıntısı aşağıda.`,
+    gorursunuz: "“Bağdaştırıcılar” listesinde Akredit.",
   },
   {
     baslik: "akredit yazın",

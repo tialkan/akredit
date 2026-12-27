@@ -106,6 +106,15 @@ export const PESIN_ONAY_ACIKLAMASI =
 export const KOD_KAYNAGI = (yol: string, ad: string): Kaynak => ({ ad, adres: `${DEPO}/tree/main/${yol}` });
 
 /** Tarama raporunun numaralı seçenekleri: tek kaynak. obs_ders_listesi'nin raporBicimi ve istem metni bunu kullanır. */
+/**
+ * Konsey 2026-12 madde 19 (e): "içerik teyidi: hoca" ifadesi yerine hocaya numaralı teyit sorusu sorulur. Soru ayrı
+ * tur açmaz; son özetin altına konur. OBS'ye yazılacaksa yazma seçenekleri (1 kaydet, alan numarası) bu sorunun
+ * yerini alır.
+ */
+export const ICERIK_TEYIT_SORUSU =
+  "İçerik size göre doğru mu? 1) Doğru, devam edelim (önerilen) 2) Düzeltilecek alan var, numarasını yazacağım";
+export const BICIM_GECTI_TEYIT = `Biçim denetiminden geçti. İçeriği hoca teyit eder: son özetin altında şu soruyu sorun: "${ICERIK_TEYIT_SORUSU}" OBS'ye yazılacaksa yazma seçenekleri bu sorunun yerini alır.`;
+
 export const TARAMA_SECENEKLERI = [
   "1) Eksikleri en çok olandan başlayarak hepsini kapatalım (önerilen)",
   "2) Yalnız en eksik dersi tamamlayalım",

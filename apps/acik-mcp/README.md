@@ -14,7 +14,7 @@ Yükseköğretimde kalite güvencesi ve akreditasyon işleri için herkese açı
 
 Yapay zekâyı ilk kez kullanıyorsanız bu adımları sırayla izleyin. Her adım tek iştir. Menü adları sürüme göre biraz farklı olabilir.
 
-1. Claude'a Akredit'i ekleyin. Ayarlar'da Bağdaştırıcılar (Connectors) bölümünü açın. + Ekle, ardından Özel bağdaştırıcı ekle (Add custom connector) deyin. Ad: Akredit. Adres: `https://akredit.org/mcp`. Devam et, sonra Oturum açma olmadan (No sign in) ile Ekle deyin. Listede Akredit görünür.
+1. Claude'a Akredit'i ekleyin. Ayarlar'da “Bağdaştırıcılar” (Connectors) bölümünü açın. “+ Ekle”, ardından “Özel bağdaştırıcı ekle” (Add custom connector) deyin. Ad: Akredit. Adres: `https://akredit.org/mcp`. Devam et, sonra Oturum açma olmadan (No sign in) ile Ekle deyin. Listede Akredit görünür.
 2. Yeni sohbet açın ve `akredit` yazın. Ekranda hangi aracı kullanmak istediğinizi soran bir menü görürsünüz. Bologna için 1 yazın.
 3. OBS'nize kendiniz girin. Asistan OBS adresinizi sorar ve tarayıcı aracı varsa sayfayı kenarda açar. Kullanıcı adınızı ve parolanızı yalnız OBS'nin kendi giriş ekranına, kendiniz yazın. Asistana, sohbete ya da Akredit'e asla yazmayın. Doğrulama kodu ve "Ben robot değilim" kutusu da sizindir. Girince asistana yalnız "girdim" yazın.
 4. Kenardaki tarayıcı. Claude in Chrome eklentisi, Claude masaüstü uygulamasının tarayıcı paneli ya da ChatGPT'nin ajan modu sayfayı okuyabilir. Asistan "hangi ders?" diye sormaz: bütün derslerinizin Bologna sayfasını tarar, eksikleri sayar ve tek listede gösterir.
@@ -60,8 +60,8 @@ Peşin onay: baştan "akredit ders paketlerimi hepsini yap ve kaydet" yazarsanı
 | `ck_pc_hesapla` | Ders öğrenme çıktısı ve program çıktısı sağlanma düzeyini hesaplar; program hesabı için imzalı bir ders kaydı (`programKaydi`) da verir. |
 | `program_pc_hesapla` | Derslerin imzalı kayıtlarını (ya da sayıları kanıt metninde geçen beyanları) birleştirip program düzeyi PÇ sağlanmasını eşit, AKTS ya da katkı ağırlığıyla hesaplar; hedef altı, ölçülmeyen ve tek derste ölçülen PÇ'leri sayar. |
 | `rapor_dil_denetle` | Rapor metninde kanıtsız üstünlük, belirsiz özne gibi dil sorunlarını işaretler. |
-| `kurulum_yardimi` | Bağlayıcı ekleme ve OBS'ye tarayıcıyla giriş için istemciye göre adım adım rehber. |
-| `engel_coz` | Tarayıcı aracı yok, site açılmıyor, CAPTCHA, çerçeve, oturum düşmesi gibi engeller için numaralı çözüm adımları. |
+| `kurulum_yardimi` | Akredit bağlantısını ekleme ve OBS'ye tarayıcıyla giriş için istemciye göre adım adım rehber. |
+| `engel_coz` | Tarayıcı aracı yok, site açılmıyor, CAPTCHA, çerçeve, oturum düşmesi gibi engeller için numaralı çözüm adımları. Yanıt ikiye ayrılır: `hocayaGoster` (giriş kuralı, adımlar, gerekirse kopyala-yapıştır yedeği; araç adı geçmez) ve `asistanYonergesi` (asistanın önce kendisinin deneyeceği toparlama, kurulum ve yazma yedeği). |
 
 Sunucu model çağırmaz ve metin üretmez. Bologna seçeneklerini sizin asistanınız yazar; Akredit kural ve kalıp verir, yazılanı denetler, sayıları hesaplar. Kurallar Akredit'in iç kurallarıdır, resmî ölçüt değildir; kurumunuzun yönergesi önceliklidir.
 
@@ -123,7 +123,7 @@ https://akredit.org/mcp
 
 ### Claude (claude.ai)
 
-Ayarlar > Bağdaştırıcılar (Connectors) > + Ekle > Özel bağdaştırıcı ekle (Add custom connector). Adres olarak `https://akredit.org/mcp` yazın ve Oturum açma olmadan (No sign in) seçeneğiyle ekleyin.
+Ayarlar > “Bağdaştırıcılar” (Connectors) > “+ Ekle” > “Özel bağdaştırıcı ekle” (Add custom connector). Adres olarak `https://akredit.org/mcp` yazın ve Oturum açma olmadan (No sign in) seçeneğiyle ekleyin.
 
 ### Claude Code
 
