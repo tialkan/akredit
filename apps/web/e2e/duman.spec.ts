@@ -9,9 +9,7 @@ test.describe("tanıtım sitesi", () => {
     await expect(page).toHaveTitle(/Akredit/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Akreditasyon ve Bologna yardımcısı");
     await expect(page.locator("main h2")).toHaveText([
-      // İlk ekrandaki önce/sonra örneği: bulgular gerçek Bologna denetiminden (src/site/ornek-denetim.ts).
-      /^Önce: 3 bulgu$/u,
-      "Sonra: bulgu yok",
+      // İlk ekrandaki önce/sonra örneği artık h2 değil (başlık sırası, konsey 2026-12 madde 22); e2e/tanitim.spec.ts sınar.
       /Adım 1.*Uygulamayı indirin/u,
       /Adım 2.*Chrome eklentisini kurun/u,
       /Adım 3.*Akredit'i ekleyin/u,
@@ -36,8 +34,8 @@ test.describe("tanıtım sitesi", () => {
       "claude mcp add --transport http akredit https://akredit.org/mcp",
     );
     await expect(page.getByText("parolanızı yalnız OBS'nin kendi ekranına yazın")).toBeVisible();
-    // SSS (4), "Başka bir uygulama" ve ChatGPT metninin "Metni göster" bölümü.
-    await expect(page.locator("main details:not([id])")).toHaveCount(6);
+    // SSS (5; "Hangi OBS'lerde çalışır?" konsey 2026-12 madde 25), "Başka bir uygulama" ve ChatGPT "Metni göster".
+    await expect(page.locator("main details:not([id])")).toHaveCount(7);
     await expect(page.getByRole("link", { name: "Ayrıntılı rehber ve bütün araçlar" })).toHaveAttribute(
       "href",
       "/mcp-kullan",

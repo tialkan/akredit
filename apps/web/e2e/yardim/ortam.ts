@@ -30,6 +30,8 @@ export const SUNUCU_ORTAMI: Record<string, string> = {
   AKREDIT_BOLOGNA_YEREL_IZIN: "1",
   // 32 baytlık sabit test anahtarı (base64). Gerçek bir kurulumda kullanılmaz.
   AKREDIT_ANAHTAR_KASASI: Buffer.alloc(32, 7).toString("base64"),
+  // Açık MCP canlı kipte imza anahtarı olmadan açılmaz (konsey 2026-12 madde 13). Yalnız test değeri.
+  AKREDIT_MCP_IMZA_ANAHTARI: "e2e-yalniz-test-icin-mcp-imza-anahtari-0000",
 };
 
 /**

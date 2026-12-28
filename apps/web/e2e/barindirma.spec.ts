@@ -120,9 +120,11 @@ test.describe("barındırma kapalı (varsayılan)", () => {
     }
   });
 
-  test("demo askıda görünür ama etkilenmez: rol seçimi panele götürür", async ({ page }) => {
+  test("demo etkilenmez: rol seçimi panele götürür", async ({ page }) => {
     await page.goto("/proje");
-    await expect(page.locator('[data-proje-sayfasi="/kurum-demosu"] [data-durum]')).toHaveText("Askıda");
+    // Bu sunucu örnek veri derlemesidir (AKREDIT_ORNEK_VERI=1), demo bayrağı açık: demo satırı "Çalışıyor" görünür
+    // (gecerliDurum, inceleme 2026-12). Örnek verisiz üretimdeki "Askıda" durumu src/site/site.test.ts'te sınanır.
+    await expect(page.locator('[data-proje-sayfasi="/kurum-demosu"] [data-durum]')).toHaveText("Çalışıyor");
     await expect(page.locator('[data-proje-sayfasi="/deneyin"] [data-durum]')).toHaveText("Çalışıyor");
     await page.getByRole("link", { name: "Demo: Örnek Üniversitesi" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Barındırılan kurum demosu");

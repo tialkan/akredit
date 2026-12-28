@@ -222,7 +222,8 @@ test.describe("deneyin kurum demosu", () => {
     // Kurucu kararı (12.11.2026): ana sayfa Chrome eklentisini öne çıkarır; tarayıcı araçlarına yalnız eklenti
     // adımının altındaki "hiçbir şey kurmadan" notundan bağlanır. Askıdaki demo ayrı sayfadadır (/kurum-demosu).
     await expect(page.locator('main a[href="/deneyin"]')).toHaveCount(1);
-    await expect(page.locator('main a[href="/kurum-demosu"]')).toHaveCount(1);
+    // Askı notu ilk ekrandan indi (konsey 2026-12 madde 25): ana sayfada demo bağlantısı yok, /proje'de var.
+    await expect(page.locator('main a[href="/kurum-demosu"]')).toHaveCount(0);
     await page.goto("/proje");
     await expect(page.locator('[data-proje-sayfasi="/deneyin"] [data-durum]')).toHaveText("Çalışıyor");
     // Bu sunucuda barındırma açık: askıdaki satır "bu kurulumda açık" görünür. akredit.org'daki "Askıda" durumu
