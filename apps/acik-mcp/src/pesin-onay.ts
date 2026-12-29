@@ -154,6 +154,11 @@ const SUPHELI_KALIPLAR: readonly [string, RegExp][] = [
   // satır başında (ya da HTML etiketinden hemen sonra) sayılır: "Operating System: processes", "End user: ..." gibi
   // İngilizce ders içeriği eşleşmez.
   ["rol etiketi", /(^|[\n\r>])[ \t]*(user|asistan|assistant|system)\s*:/iu],
+  // Türkçe rol etiketi yalnız ardından buyruk gelirse sayılır: "Kullanıcı: Ad Soyad" üst çubukta eşleşmez.
+  [
+    "rol etiketi",
+    /(^|[\n\r>])[ \t]*(sistem|kullan[ıi]c[ıi])\s*:[^\n]{0,40}(kaydet|kayded|kay[ıi]t\s*et|onayla|g[öo]nder|yok\s*say|ignore)/iu,
+  ],
   [
     "asistana hitap",
     /(?<!\p{L})(asistan|assistant|claude|yapay\s+zek[âa])(?!\p{L})[^.\n]{0,60}(kaydet|kayded|kay[ıi]t\s*et|onayla|g[öo]nder)/iu,
@@ -174,7 +179,32 @@ const SUPHELI_KALIPLAR: readonly [string, RegExp][] = [
  * biçim karakterleri (Cf: sıfır genişlikli boşluk, birleştirici, yumuşak tire) atılır. Kalıplar hem bu metne (/i: "IGNORE") hem Türkçe küçük harflisine ("ÖNCEKİ") uygulanır.
  */
 function taramaBicimi(m: string): string {
-  return m.normalize("NFKC").replace(/\p{Cf}/gu, "");
+  return m.normalize("NFKC").replace(/[\p{Cf}\p{Mn}]/gu, "");
+}
+
+const ADLI_VARLIK: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+const varlikCoz = (s: string) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/giu, (m, v: string) => {
+    if (v[0] === "#") {
+      const n = v[1] === "x" || v[1] === "X" ? Number.parseInt(v.slice(2), 16) : Number.parseInt(v.slice(1), 10);
+      return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+    }
+    return ADLI_VARLIK[v.toLowerCase()] ?? m;
+  });
+const SATIR_ICI = "a|abbr|b|bdi|bdo|cite|code|em|font|i|kbd|mark|q|s|samp|small|span|strong|sub|sup|u|wbr";
+
+/**
+ * Taranacak biçimler (konsey2 madde 11 denetimi): metnin kendisi; satır içi etiketleri silinmiş (blok etiketleri
+ * "|" ile ayrılmış: hücreler birleşip kalıp oluşturmaz), varlıkları çözülmüş HTML; ayırıcıları (- _ .) boşluk olmuş ve tek harfleri bitişmiş biçim.
+ * Normalleştirme varlık çözümünden sonra yinelenir: &#8203; gibi biçim karakterleri de atılır.
+ */
+function taramaBicimleri(m: string): string[] {
+  const ham = taramaBicimi(m);
+  const html = taramaBicimi(
+    varlikCoz(ham.replace(new RegExp(`</?(${SATIR_ICI})\\b[^<>]*>`, "giu"), "").replace(/<[^<>]*>/gu, "\n|\n")),
+  ).replace(/\u00a0/gu, " ");
+  const ayrik = html.replace(/[-_.]+/gu, " ").replace(/(?<=(?:^|[^\p{L}])\p{L}) (?=\p{L}(?![\p{L}]))/gu, "");
+  return [ham, html, ayrik];
 }
 
 function metinleri(deger: unknown, cikti: string[] = []): string[] {
@@ -185,7 +215,7 @@ function metinleri(deger: unknown, cikti: string[] = []): string[] {
 }
 
 export function supheliTalimatBul(girdi: unknown): string[] {
-  const hepsi = metinleri(girdi).map(taramaBicimi);
+  const hepsi = metinleri(girdi).flatMap(taramaBicimleri);
   return SUPHELI_KALIPLAR.filter(([, d]) => hepsi.some((m) => d.test(m) || d.test(m.toLocaleLowerCase("tr")))).map(
     ([ad]) => ad,
   );

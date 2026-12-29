@@ -1926,6 +1926,9 @@ const sadeMetin = (s: string) =>
   kucukVeSade(varlikCoz(s.replace(/<(script|style)\b[\s\S]*?<\/\1>/giu, " ").replace(/<[^>]*>/gu, " ")));
 /** Etiket atmadan sadeleştirme: beklenen değer ve düz metin olarak geri okunan sayfa için (konsey2 madde 10). */
 const etiketsizSade = (s: string) => kucukVeSade(varlikCoz(s));
+/** Öznitelikli etiketlerden öznitelikleri atar: colspan="5" gibi değerler sayfada geçmiş sayılmaz. */
+const ozniteliksiz = (s: string) =>
+  s.replace(/<([a-z][\w:-]*)(?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))+\s*\/?>/giu, "<$1>");
 
 /** Beklenen değeri satır satır karşılaştırılabilir parçalara böler (sekme boşluk sayılır; tablo satırı tek parça). */
 const parcalar = (deger: string) =>
@@ -1957,7 +1960,7 @@ export function obsKarsilastir(g: {
   geriOkunan: { metin: string; dersKodu?: string | undefined; donem?: string | undefined };
 }) {
   const sayfa = sadeMetin(g.geriOkunan.metin);
-  const sayfaDuz = etiketsizSade(g.geriOkunan.metin);
+  const sayfaDuz = etiketsizSade(ozniteliksiz(g.geriOkunan.metin));
   const nedenler: string[] = [];
   const kod = sadeMetin(g.dersKodu);
   let kodDogrulama: Dogrulama;

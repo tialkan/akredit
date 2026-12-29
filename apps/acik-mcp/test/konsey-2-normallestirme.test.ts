@@ -27,6 +27,14 @@ describe("obsKarsilastir normalleştirme", () => {
     expect(kontrol("<p>BIL101 hafta 14 42 saat</p>", "14 4")?.durum).toBe("farkli");
     expect(kontrol("<p>BIL101 hafta 14 4 saat</p>", "14 4")?.durum).toBe("eslesti");
   });
+  it("etiket özniteliğindeki değer sayfada geçmiş sayılmaz", () => {
+    // colspan="5" özniteliktir, hücre değeri 6: AKTS 5 doğrulanmış sayılmamalı.
+    expect(kontrol('<td>BIL101</td><td colspan="5">6</td>', "5", "AKTS")?.durum).toBe("farkli");
+    // class="p" özniteliktir, görünen metinde "p" yok.
+    expect(kontrol('<td class="p">BIL101</td>', "p")?.durum).toBe("farkli");
+    // <...> içeren beklenen değerde de öznitelik eşleşmesi sayılmaz.
+    expect(kontrol('<td title="a <b> c">BIL101</td>', "a <b> c")?.durum).toBe("farkli");
+  });
   it("yalnız boşluk olan değer boş sayılır", () => {
     expect(kontrol("<p>BIL101</p>", "  \n ")?.durum).toBe("bos");
   });
