@@ -168,12 +168,12 @@ export const ALANLAR: Record<AlanKodu, AlanBilgisi> = {
     ad: "AKTS iş yükü",
     sekme: DERS_BILGILERI,
     kurallar: [
-      "K8: Toplam iş yükü (sayı x süre toplamı) AKTS başına 25-30 saat aralığında olur. Kurum AKTS başına saat değerini (bolen) verdiyse toplam tam AKTS x o değerdir.",
+      "K8: Toplam iş yükü (sayı x süre toplamı) AKTS başına 25-30 saat aralığında olur. Kurum AKTS başına saat değerini (bolen) verdiyse toplam AKTS x o değer ±%10 aralığında olur.",
       "AKTS'yi değiştirmeyin, saat dağılımını değiştirin.",
       "Ders Süresi satırının haftalık süresi T+U+L toplamına eşit olur.",
       "Yalnız derste gerçekten olan etkinliklere saat verilir (ödev yoksa ödev satırı yok).",
     ],
-    sinir: { aralik: "25-30 saat/AKTS", kurumDegeri: "verilirse tam eşitlik" },
+    sinir: { aralik: "25-30 saat/AKTS", kurumDegeri: "verilirse AKTS x kurum değeri ±%10" },
     kaliplar: [
       "Ders Süresi 14 x (T+U+L)",
       "Sınıf Dışı Ders Çalışma Süresi 14 x [saat]",
@@ -1014,7 +1014,7 @@ const alanRehberi = arac({
             return {
               hedefSaat: hedef,
               formul: `${akts} AKTS x ${bolen} = ${hedef} saat`,
-              kabulAraligi: kurum ? [hedef, hedef] : [akts * 25, akts * 30],
+              kabulAraligi: kurum ? kurumAraligi(akts, kurum) : [akts * 25, akts * 30],
               dersSuresiSatiri: saat === null ? null : { sayi: hafta, sure: saat, toplam: dersSuresi },
               kalanSaat: dersSuresi === null ? null : hedef - dersSuresi,
               not:
