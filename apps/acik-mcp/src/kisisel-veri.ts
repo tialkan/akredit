@@ -182,7 +182,26 @@ function ogrenciSatiriMi(satir: string): boolean {
     .trim();
   if (!sade) return false;
   if (sade === sade.toLocaleLowerCase("tr") && /\p{L}/u.test(sade)) return satirDene(basHarfBuyuk(sade));
-  return satirDene(sade);
+  return satirDene(sade) || adBasliDenemeler(sade).some(satirDene);
+}
+
+/**
+ * Konsey2 14 denetimi: karışık harfli ("zeynep Kaya;70;AA"), tümü büyük harfli ("ZEYNEP KAYA;70") ve ad ile soyadı
+ * ayrı sütunda ("Zeynep;Kaya;70", Excel'den sekmeli yapıştırma) satırlar. Yalnız baştaki 2 ya da 3 harfli sözcük
+ * (ad-soyad) sözcük başı büyük harfe çevrilip boşlukla birleştirilir; kalan sütunlar (harf notu dahil) aynen kalır.
+ */
+function adBasliDenemeler(sade: string): string[] {
+  const m = /^(\d{1,4}[.)]?[\s;,|]+)?(.*)$/u.exec(sade);
+  const parca = (m?.[2] ?? "").split(/([\s;,|]+)/u);
+  const sonuc: string[] = [];
+  for (const k of [2, 3]) {
+    const sozcukler = parca.filter((_, i) => i % 2 === 0).slice(0, k);
+    if (sozcukler.length < k || !sozcukler.every((w) => /^\p{L}+$/u.test(w))) break;
+    const kalan = parca.slice(2 * k - 1).join("");
+    if (!kalan) break;
+    sonuc.push(`${m?.[1] ?? ""}${basHarfBuyuk(sozcukler.join(" "))}${kalan}`);
+  }
+  return sonuc;
 }
 
 function satirDene(t: string): boolean {

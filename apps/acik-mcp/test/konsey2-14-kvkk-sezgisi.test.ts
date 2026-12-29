@@ -102,3 +102,56 @@ describe("'tam' kapsamda öğrenci listesi", () => {
     expect(JSON.stringify(r.veri)).not.toContain("zeynep");
   });
 });
+
+// Konsey2 14 denetimi: ilk düzeltmenin kaçırdığı biçimler (karışık harf, büyük harf, sekmeyle ayrılmış ad-soyad).
+describe("öğrenci listesi sezgisi denetimde kaçan biçimleri atar", () => {
+  const notlar = ["AA", "BA", "BB", "CB", "CC", "DC"];
+  for (const [ad, satir] of [
+    [
+      "küçük harfli ad, büyük harfli harf notu",
+      (a: string, i: number) => `${a.toLocaleLowerCase("tr")};${70 + i};${notlar[i]}`,
+    ],
+    [
+      "yalnız soyadı büyük harfli",
+      (a: string, i: number) => `${a.split(" ")[0]?.toLocaleLowerCase("tr")} ${a.split(" ")[1]};${70 + i}`,
+    ],
+    ["tümü büyük harfli", (a: string, i: number) => `${a.toLocaleUpperCase("tr")};${70 + i}`],
+    ["sekmeyle ayrılmış ad ve soyad", (a: string, i: number) => `${a.replace(" ", "\t")}\t${70 + i}`],
+    [
+      "sıra numaralı, sekmeli ve büyük harfli",
+      (a: string, i: number) => `${i + 1}\t${a.toLocaleUpperCase("tr").replace(" ", "\t")}\t${70 + i}`,
+    ],
+  ] as const) {
+    it(ad, () => {
+      const s = ogrenciListesiAyikla(ADLAR.map(satir).join("\n"));
+      expect(s.atilanSatir).toBe(6);
+      expect(s.metin.toLocaleLowerCase("tr")).not.toContain("zeynep");
+    });
+  }
+
+  it("sekmeli ders listesi (öğretim elemanı, unvanlı) atılmaz", () => {
+    const m = ADLAR.map((a, i) => `Doç. Dr.\t${a.replace(" ", "\t")}\t${3 + (i % 2)}`).join("\n");
+    expect(ogrenciListesiAyikla(m).atilanSatir).toBe(0);
+  });
+});
+
+describe("kaynak_dogrula 'ogrenci' kapsamında künyeyi yanlışlıkla reddetmez", () => {
+  it("ISBN'li ve yazar adlı künye dış kataloğa gider", async () => {
+    let cagrildi = false;
+    const f = (async () => {
+      cagrildi = true;
+      return new Response("{}", { status: 404 });
+    }) as typeof fetch;
+    const r = await aracCalistir(
+      arac("kaynak_dogrula"),
+      {
+        kaynaklar: [
+          { baslik: "Eğitimde Ölçme ve Değerlendirme", yazar: "Zeynep Kaya", isbn: "9789750719387", yil: 2019 },
+        ],
+      },
+      { ...b, fetch: f },
+    );
+    expect(r.veri.kod).not.toBe("kisisel_veri");
+    expect(cagrildi).toBe(true);
+  });
+});

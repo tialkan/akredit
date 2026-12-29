@@ -154,6 +154,7 @@ export const OGRENCI_VERISI_UYARISI =
 export const NOT_TABLOSU_KISISEL_ILETI = OGRENCI_VERISI_UYARISI;
 
 // Konsey2 14: 6 haneli ve harf önekli (B2600011) numaralar da yakalanır; puan hücresi 6 hane olmaz.
+// Bilinen sınır: 5 haneli numaralar (26001) puan hücresinden ayrılamadığı için yakalanmaz.
 const UZUN_NUMARA = /(?<![\d.,])\d{6,12}(?![\d.,]\d)/u;
 
 /** Tabloda kimlik sütunu (ad, soyad, numara...) ya da 6+ haneli numara var mı? Varsa red iletisi döner. */
