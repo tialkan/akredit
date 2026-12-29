@@ -10,10 +10,40 @@ const UZUN =
 const DUGME =
   "inline-flex min-h-12 min-w-28 items-center justify-center rounded-sm border border-vurgu bg-vurgu px-4 text-vurgu-metin hover:opacity-90";
 
+/** Klavye kısayolu; Apple aygıtlarında ⌘, ötekilerde Ctrl: kisayolTusu("MacIntel", "A") -> "⌘A". */
+export function kisayolTusu(platform: string, harf: string): string {
+  return /Mac|iPhone|iPad|iPod/u.test(platform) ? `⌘${harf}` : `Ctrl+${harf}`;
+}
+
 /** Pano kapalıyken gösterilen ileti; Apple aygıtlarında ⌘C, ötekilerde Ctrl+C. */
 export function elleKopyalaIletisi(platform: string): string {
-  const kisayol = /Mac|iPhone|iPad|iPod/u.test(platform) ? "⌘C" : "Ctrl+C";
-  return `Kopyalanamadı. Metin seçildi, ${kisayol} ile kopyalayın.`;
+  return `Kopyalanamadı. Metin seçildi, ${kisayolTusu(platform, "C")} ile kopyalayın.`;
+}
+
+/** Metni seçer; kapalı açılır bölümdeki metin seçilemeyeceği için önce bölümü açar (konsey3 15d). */
+export function metniSec(
+  kod: HTMLElement,
+  detay: HTMLDetailsElement | null,
+  secim: Selection,
+  aralikYap: () => Range = () => document.createRange(),
+): void {
+  if (detay) detay.open = true;
+  const aralik = aralikYap();
+  aralik.selectNodeContents(kod);
+  secim.removeAllRanges();
+  secim.addRange(aralik);
+}
+
+/** Canlı bölge aynı iletiyi yeniden okusun diye ileti önce boşaltılır, sonra yeniden yazılır (konsey3 15d). */
+export function iletiyiYenile(
+  ayarla: (ileti: string) => void,
+  ileti: string,
+  sonra: (f: () => void) => void = (f) => {
+    setTimeout(f, 50);
+  },
+): void {
+  ayarla("");
+  sonra(() => ayarla(ileti));
 }
 
 export function KopyalaKutusu({
@@ -30,21 +60,17 @@ export function KopyalaKutusu({
 }) {
   const kimlik = useId();
   const kod = useRef<HTMLElement>(null);
+  const detay = useRef<HTMLDetailsElement>(null);
   const [durum, setDurum] = useState("");
 
   async function kopyala() {
     try {
       await navigator.clipboard.writeText(metin);
-      setDurum("Kopyalandı.");
+      iletiyiYenile(setDurum, "Kopyalandı.");
     } catch {
       const secim = window.getSelection();
-      if (kod.current && secim) {
-        const aralik = document.createRange();
-        aralik.selectNodeContents(kod.current);
-        secim.removeAllRanges();
-        secim.addRange(aralik);
-      }
-      setDurum(elleKopyalaIletisi(navigator.platform ?? ""));
+      if (kod.current && secim) metniSec(kod.current, detay.current, secim);
+      iletiyiYenile(setDurum, elleKopyalaIletisi(navigator.platform ?? ""));
     }
   }
 
@@ -64,7 +90,7 @@ export function KopyalaKutusu({
           >
             Metni kopyala
           </button>
-          <details className="mt-2">
+          <details ref={detay} className="mt-2">
             <summary className="inline-flex min-h-11 cursor-pointer items-center text-base text-vurgu underline underline-offset-4">
               Metni göster
             </summary>

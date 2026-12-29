@@ -601,7 +601,14 @@ const ozDegerlendirmeIskeleti = arac({
       ),
   }),
   calistir: ({ cerceve, bolum }) => {
-    if (cerceve !== YOKAK_KURUMSAL_3_3.kod) return programIskeleti(cerceve, bolum);
+    // Kurul adı ('MÜDEK', 'YÖKAK') da kabul edilir; adaylardan yalnız şablonu olanlar sayılır (konsey3 15b).
+    const bulunan = cerceveBul(cerceve);
+    const adaylar = (Array.isArray(bulunan) ? bulunan : bulunan ? [bulunan] : []).filter(
+      (x) => x.kod === YOKAK_KURUMSAL_3_3.kod || odrSablonu(x.kod),
+    );
+    if (adaylar.length > 1) return cerceveSec(adaylar);
+    const kod = adaylar[0]?.kod ?? cerceve;
+    if (kod !== YOKAK_KURUMSAL_3_3.kod) return programIskeleti(kod, bolum);
     if (bolum && !["A", "B", "C", "D"].includes(bolum))
       throw new AracHatasi("YÖKAK raporunda bölüm 'A', 'B', 'C' ya da 'D' olabilir.");
     const c = YOKAK_KIDR_3_2_1;

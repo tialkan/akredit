@@ -3,7 +3,8 @@
 // Bologna denetleyici ve istem üretici. Yapıştırılan sayfa bu tarayıcıda ayrıştırılır ve denetlenir.
 // İstem panoya kopyalanır; hoca kendi yapay zekâsına yapıştırır. MCP gerekmez.
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { elleKopyalaIletisi, kisayolTusu } from "../site/kopyala.tsx";
 import { type BolognaSonucu, bolognaDenetimi, DURUM_ADI, istemUret } from "./bologna.ts";
 import { ALAN, DUGME, ETIKET, IKINCIL, Kutu, NOT, Tablo } from "./ortak.tsx";
 
@@ -16,6 +17,9 @@ const DURUM_SINIFI: Record<string, string> = {
 
 export default function BolognaPaneli() {
   const k = useId();
+  // Sunucuda platform bilinmez; ilk çizim Ctrl yazar, tarayıcıda Apple aygıtıysa ⌘ olur (konsey3 15c).
+  const [platform, setPlatform] = useState("");
+  useEffect(() => setPlatform(navigator.platform ?? ""), []);
   const [ham, setHam] = useState("");
   const [sonuc, setSonuc] = useState<BolognaSonucu | null>(null);
   const [hata, setHata] = useState("");
@@ -41,7 +45,7 @@ export default function BolognaPaneli() {
     } catch {
       const t = document.getElementById(`${k}-istem`) as HTMLTextAreaElement | null;
       t?.select();
-      setKopya("Kopyalanamadı. Metin seçildi, Ctrl+C ile kopyalayın.");
+      setKopya(elleKopyalaIletisi(navigator.platform ?? ""));
     }
   }
 
@@ -55,8 +59,8 @@ export default function BolognaPaneli() {
           Ders bilgi paketi sayfası
         </label>
         <p id={`${k}-ipucu`} className={NOT}>
-          OBS'de dersin Bologna sayfasını açın. Ctrl+A ile hepsini seçip kopyalayın ve buraya yapıştırın. Sayfanın
-          kaynağını (HTML) da yapıştırabilirsiniz.
+          OBS'de dersin Bologna sayfasını açın. {kisayolTusu(platform, "A")} ile hepsini seçip kopyalayın ve buraya
+          yapıştırın. Sayfanın kaynağını (HTML) da yapıştırabilirsiniz.
         </p>
         <textarea
           id={`${k}-sayfa`}

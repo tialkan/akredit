@@ -385,4 +385,15 @@ describe("araçlar", () => {
     expect(kisiselVeriTurleri({ a: "Tel: 0532 123 45 67" })).toEqual(["telefon numarası"]);
     expect(kisiselVeriTurleri({ a: "B.1.2 alt ölçütü" })).toEqual([]);
   });
+
+  it("iskelet kurul adını da tanır: 'MÜDEK' ve 'YÖKAK' şablon döndürür (konsey3 15b)", () => {
+    const m = calistir("oz_degerlendirme_iskeleti", { cerceve: "MÜDEK" });
+    expect(m.hata).toBe(false);
+    expect(m.veri.sonuc).toEqual(calistir("oz_degerlendirme_iskeleti", { cerceve: "mudek-lisans" }).veri.sonuc);
+    const y = calistir("oz_degerlendirme_iskeleti", { cerceve: "YÖKAK" });
+    expect(y.hata).toBe(false);
+    expect(y.veri.sonuc).toEqual(calistir("oz_degerlendirme_iskeleti", {}).veri.sonuc);
+    expect(calistir("oz_degerlendirme_iskeleti", { cerceve: "MÜDEK Lisans" }).hata).toBe(false);
+    expect(calistir("oz_degerlendirme_iskeleti", { cerceve: "abet" }).hata).toBe(true);
+  });
 });

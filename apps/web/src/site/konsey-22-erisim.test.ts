@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { elleKopyalaIletisi, KopyalaKutusu } from "./kopyala.tsx";
+import { elleKopyalaIletisi, iletiyiYenile, KopyalaKutusu, kisayolTusu, metniSec } from "./kopyala.tsx";
 
 const oku = (yol: string) => readFileSync(new URL(yol, import.meta.url), "utf8");
 
@@ -49,5 +49,61 @@ describe("kopyala düğmesi", () => {
     expect(elleKopyalaIletisi("iPhone")).toContain("⌘C");
     expect(elleKopyalaIletisi("Win32")).toContain("Ctrl+C");
     expect(elleKopyalaIletisi("")).toContain("Ctrl+C");
+  });
+});
+
+describe("kopyala tutarlılığı (konsey3 15c, 15d)", () => {
+  it("kısayol tuşu platforma göre yazılır", () => {
+    expect(kisayolTusu("MacIntel", "A")).toBe("⌘A");
+    expect(kisayolTusu("iPad", "C")).toBe("⌘C");
+    expect(kisayolTusu("Win32", "A")).toBe("Ctrl+A");
+    expect(kisayolTusu("Linux x86_64", "C")).toBe("Ctrl+C");
+  });
+
+  it("Bologna paneli kısayolu sabit Ctrl ile yazmaz", () => {
+    const k = oku("../deneyin/bologna-paneli.tsx");
+    expect(k).not.toMatch(/Ctrl\+/u);
+    expect(k).toContain("elleKopyalaIletisi(");
+    expect(k).toContain("kisayolTusu(");
+  });
+
+  it("gizli metin seçilmeden önce açılır bölüm açılır", () => {
+    const sira: string[] = [];
+    const detay = {
+      set open(v: boolean) {
+        sira.push(`ac:${v}`);
+      },
+    };
+    const kod = { tag: "code" };
+    const secim = {
+      removeAllRanges: () => sira.push("temizle"),
+      addRange: (a: unknown) => sira.push(`sec:${(a as { dugum: unknown }).dugum === kod}`),
+    };
+    const aralikYap = () => {
+      const a = { dugum: null as unknown, selectNodeContents: (d: unknown) => (a.dugum = d) };
+      return a;
+    };
+    metniSec(
+      kod as unknown as HTMLElement,
+      detay as unknown as HTMLDetailsElement,
+      secim as unknown as Selection,
+      aralikYap as unknown as () => Range,
+    );
+    expect(sira).toEqual(["ac:true", "temizle", "sec:true"]);
+  });
+
+  it("aynı ileti yeniden söylensin diye önce boşaltılır", () => {
+    const yazilan: string[] = [];
+    let bekleyen: (() => void) | undefined;
+    iletiyiYenile(
+      (m) => yazilan.push(m),
+      "Kopyalandı.",
+      (f) => {
+        bekleyen = f;
+      },
+    );
+    expect(yazilan).toEqual([""]);
+    bekleyen?.();
+    expect(yazilan).toEqual(["", "Kopyalandı."]);
   });
 });

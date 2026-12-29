@@ -27,6 +27,9 @@ const sayi = (s: unknown): number | null => {
 
 const GUN_MS = 86400000;
 
+/** Kesirli sayıyı en çok bir ondalıkla yazar: 84.30000000000001 -> "84.3", 90.04 -> "90", 42 -> "42" (konsey3 15a). */
+const tekOndalik = (x: number): string => String(Math.round(x * 10) / 10);
+
 export function bolognaDenetle(veri: BolognaVerisi, secenekler: BolognaDenetimSecenekleri = {}): Bulgu[] {
   const aktsSaat = secenekler.aktsSaat ?? BOLOGNA_ESIKLERI.aktsSaat;
   const guncellikAy = secenekler.guncellikAy ?? 12;
@@ -88,7 +91,7 @@ export function bolognaDenetle(veri: BolognaVerisi, secenekler: BolognaDenetimSe
           "hata",
           d.kod,
           "akts-isyuku",
-          `Toplam iş yükü ${toplam} saat, AKTS ${d.akts}. AKTS başına ${oran.toFixed(1)} saat (beklenen ${aktsSaat[0]}-${aktsSaat[1]}).`,
+          `Toplam iş yükü ${tekOndalik(toplam)} saat, AKTS ${tekOndalik(d.akts)}. AKTS başına ${oran.toFixed(1)} saat (beklenen ${aktsSaat[0]}-${aktsSaat[1]}).`,
         );
     } else if (d.akts) ekle("uyari", d.kod, "akts-isyuku", "İş yükü tablosu okunamadı ya da boş.");
     if (d.sayfaToplami != null && toplam && Math.abs(toplam - d.sayfaToplami) > 0.5)
@@ -96,7 +99,7 @@ export function bolognaDenetle(veri: BolognaVerisi, secenekler: BolognaDenetimSe
         "uyari",
         d.kod,
         "isyuku-sayfa-toplami",
-        `İş yükü satırlarının toplamı ${toplam} saat, tablodaki Toplam ${d.sayfaToplami} saat.`,
+        `İş yükü satırlarının toplamı ${tekOndalik(toplam)} saat, tablodaki Toplam ${tekOndalik(d.sayfaToplami)} saat.`,
       );
     if (d.sayfaAkts != null && d.akts != null && d.sayfaAkts !== d.akts)
       ekle("hata", d.kod, "akts-sayfa", `İş yükü tablosundaki AKTS ${d.sayfaAkts}, dersin AKTS'si ${d.akts}.`);

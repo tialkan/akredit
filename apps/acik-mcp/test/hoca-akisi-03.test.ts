@@ -553,7 +553,9 @@ describe("giriş bilgisi yasağı", () => {
     expect(talimat).toMatch(/^Güvenlik: Parola, doğrulama kodu ya da çerez isteme/u);
     expect(talimat).toMatch(/'akredit'/u);
     expect(c.getServerVersion()?.version).toBe(SUNUCU_SURUMU);
-    expect(SUNUCU_SURUMU).toBe("0.10.1");
+    // Sürüm elle iki yerde tutulmasın: sunucu sürümü paketin sürümüyle aynı olmalı (konsey3 15e).
+    const paket = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
+    expect(SUNUCU_SURUMU).toBe(paket.version);
     await c.close();
   });
 });

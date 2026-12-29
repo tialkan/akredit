@@ -192,4 +192,23 @@ describe("Bologna paket denetimi", () => {
     expect(kural("isyuku-sayfa-toplami")?.duzey).toBe("uyari");
     expect(kural("akts-sayfa")?.duzey).toBe("hata");
   });
+
+  it("kesirli iş yükü ve AKTS tek ondalıkla yazılır (konsey3 15a)", () => {
+    const veri = cliVerisi();
+    const d = veri.dersler.find((x) => x.kod === "TBP201") as BolognaOkunanDers;
+    // 0.1 + 0.2 kayan noktada 0.30000000000000004 olur; satırlar 42.1 + 42.2 = 84.30000000000001 saat verir.
+    d.isyuku = [
+      { ...(d.isyuku?.[0] as NonNullable<BolognaOkunanDers["isyuku"]>[number]), toplam: 42.1 },
+      { ...(d.isyuku?.[1] as NonNullable<BolognaOkunanDers["isyuku"]>[number]), toplam: 42.2 },
+    ];
+    d.akts = 5.25;
+    d.sayfaToplami = 90.04;
+    const b = bolognaDenetle(veri, { simdi: SIMDI });
+    const a = b.find((x) => x.kural === "akts-isyuku" && x.konu === "TBP201")?.aciklama ?? "";
+    // 84.3 / 5.25 = 16.06 -> 16.1; aralık dışında olsun diye varsayılan aralık (25-30) kullanılır.
+    expect(a).toContain("Toplam iş yükü 84.3 saat, AKTS 5.3.");
+    expect(a).not.toMatch(/\d\.\d{2,}/u);
+    const t = b.find((x) => x.kural === "isyuku-sayfa-toplami" && x.konu === "TBP201")?.aciklama ?? "";
+    expect(t).toBe("İş yükü satırlarının toplamı 84.3 saat, tablodaki Toplam 90 saat.");
+  });
 });
