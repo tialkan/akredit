@@ -1,6 +1,10 @@
 # Gözlem: ölçüler, uyarılar, durum sayfası, günlükler
 
-Bileşenler (`infra/uretim/docker-compose.yml`, yapılandırma `infra/uretim/gozlem/`):
+**Canlı yığın Coolify'dır** (`infra/coolify/docker-compose.yml`, yarenler-01). Orada gözlem bileşenlerinden yalnız `gatus` çalışır (imaj `infra/coolify/gatus.Dockerfile`); durum sayfası dışarı açılmaz, /mcp ve /mcp/saglik dahil denetimleri yapar. E-posta uyarısı için Coolify'da `UYARI_*` değişkenleri verilmelidir; boşsa denetimler yalnız Gatus günlüğünde görünür.
+
+Aşağıdaki tam gözlem yığını `infra/uretim` içindir ve şu an canlı değildir. Gatus yapılandırması iki yığında ortaktır: `infra/gozlem/gatus.yml`.
+
+Bileşenler (`infra/uretim/docker-compose.yml`, yapılandırma `infra/uretim/gozlem/` ve `infra/gozlem/gatus.yml`):
 
 | Hizmet | İş |
 |---|---|

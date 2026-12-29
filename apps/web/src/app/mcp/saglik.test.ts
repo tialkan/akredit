@@ -34,7 +34,7 @@ describe("/mcp/saglik", () => {
 });
 
 describe("izleme yapılandırması", () => {
-  const gatus = oku("infra/uretim/gozlem/gatus.yml");
+  const gatus = oku("infra/gozlem/gatus.yml");
   const uclar = gatus.split(/\n {2}- name: /).slice(1);
 
   it("Gatus /mcp'ye tools/list gönderir ve araç listesi bekler", () => {
@@ -53,6 +53,17 @@ describe("izleme yapılandırması", () => {
     expect(uc).toBeDefined();
     expect(uc).toMatch(/"\[STATUS\] == 200"/);
     expect(uc).toMatch(/type: email/);
+  });
+
+  // Konsey3 madde 9: canlı yığın Coolify'dır; denetimler yalnız infra/uretim'de kalmamalı.
+  it("iki yığın da ortak Gatus yapılandırmasını kullanır", () => {
+    const coolify = oku("infra/coolify/docker-compose.yml");
+    const hizmet = coolify.slice(coolify.indexOf("\n  gatus:"), coolify.indexOf("\nvolumes:"));
+    expect(hizmet).toMatch(/\n  gatus:/);
+    expect(hizmet).toContain("infra/coolify/gatus.Dockerfile");
+    const d = oku("infra/coolify/gatus.Dockerfile");
+    expect(d).toMatch(/COPY infra\/gozlem\/gatus\.yml /);
+    expect(oku("infra/uretim/docker-compose.yml")).toContain("../gozlem/gatus.yml:/config/gatus.yml:ro");
   });
 
   it("web konteyneri sağlık denetimi /mcp/saglik adresine de bakar", () => {

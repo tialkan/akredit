@@ -1,4 +1,5 @@
 # Durum sayfası (durum.akredit.org). ${...} değerleri Gatus tarafından ortamdan okunur.
+# Ortak dosya (konsey3 madde 9): infra/uretim yığını bağlar, canlı Coolify yığını infra/coolify/gatus.Dockerfile ile imaja kopyalar.
 # Denetimler dış adresten yapılır: DNS + TLS + Caddy + uygulama zincirinin tamamı sınanır.
 
 web:

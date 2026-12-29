@@ -161,6 +161,28 @@ services:
       timeout: 5s
       retries: 12
 
+  # /mcp ve /mcp/saglik dahil dış adres denetimleri (konsey3 madde 9). Yapılandırma infra/uretim ile ortaktır:
+  # infra/gozlem/gatus.yml. Arayüz dışarı açılmaz. SMTP değerleri boşsa Gatus e-posta uyarısını yok sayar,
+  # denetimler yine çalışır; uyarı için Coolify'da UYARI_* değişkenlerini verin.
+  gatus:
+    <<: *gunluk
+    build:
+      context: .
+      dockerfile: infra/coolify/gatus.Dockerfile
+    restart: unless-stopped
+    exclude_from_hc: true
+    environment:
+      AKREDIT_ALAN: ${AKREDIT_ALAN:-akredit.org}
+      AKREDIT_UYGULAMA_ALAN: ${AKREDIT_UYGULAMA_ALAN:-akredit.org}
+      AKREDIT_BELGE_ALAN: ${AKREDIT_BELGE_ALAN:-akredit.org}
+      UYARI_EPOSTA: ${UYARI_EPOSTA:-}
+      UYARI_SMTP_SUNUCU: ${UYARI_SMTP_SUNUCU:-}
+      UYARI_SMTP_KULLANICI: ${UYARI_SMTP_KULLANICI:-}
+      UYARI_SMTP_PAROLA: ${UYARI_SMTP_PAROLA:-}
+    volumes:
+      - akredit-gatus:/data
+
 volumes:
   akredit-vt:
   akredit-kanit:
+  akredit-gatus:
