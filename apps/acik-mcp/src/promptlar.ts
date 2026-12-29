@@ -489,6 +489,8 @@ const NIYET_PUANLARI: [string, RegExp, number][] = [
   ["2", /bloom/iu, 2],
   ["3", /(?<!\p{L})(çk|pç|ck|pc)(?!\p{L})/iu, 1],
   ["3", /sağlanma|not tablo/iu, 3],
+  // Konsey 3 madde 11: "çıktı" ile hesap, oran ya da sağlan birlikteyse yazma değil hesap isteğidir ("ders çıktı" 3'ü aşar).
+  ["3", /çıktı.*(hesap|oran|sağlan)|(hesap|oran|sağlan).*çıktı/iu, 4],
   // "hesap" tek başına hafif: "AKTS hesapla", "iş yükünü hesapla" 1'de kalsın, "ÇK hesapla" 3'e gitsin.
   ["3", /hesap/iu, 1],
   ["3", /sınav not/iu, 2],
@@ -510,12 +512,24 @@ export function menuyeDonus(mesaj: string | undefined): boolean {
   const m = (mesaj ?? "").toLocaleLowerCase("tr").trim();
   return kisaMesaj(m) && MENUYE_DONUS.test(m);
 }
+/** Menü satırını karşılaştırmak için: küçük harf, baştaki "N)" ve sondaki noktalama atılır, boşluk teklenir. */
+const menuAnahtari = (m: string) =>
+  m
+    .toLocaleLowerCase("tr")
+    .replace(/^\s*[0-9]+[).]?\s*/u, "")
+    .replace(/[\s.!?]+$/u, "")
+    .replace(/\s+/gu, " ")
+    .trim();
+const MENU_ESLESME = new Map(ODAKLAR.map(([no, ad]) => [menuAnahtari(ad), no]));
 export function niyetCoz(mesaj: string | undefined): string | null {
   const m = (mesaj ?? "").toLocaleLowerCase("tr").trim();
   if (menuyeDonus(m)) return null;
   const yalin = m.replace(/[).]$/u, "").trim();
   const sayi = SAYI_SOZCUKLERI[yalin] ?? yalin;
   if (/^[0-9]+$/u.test(sayi)) return Number(sayi) >= 1 && Number(sayi) <= ODAKLAR.length + 1 ? sayi : null;
+  // Konsey 3 madde 11: menü satırının metni puanlamadan önce sınanır; hoca satırı kopyaladıysa o satır seçilir.
+  const menuden = MENU_ESLESME.get(menuAnahtari(m));
+  if (menuden) return menuden;
   const puan = new Map<string, number>();
   for (const [no, r, agirlik] of NIYET_PUANLARI) if (r.test(m)) puan.set(no, (puan.get(no) ?? 0) + agirlik);
   const sirali = [...puan].sort((x, y) => y[1] - x[1]);
