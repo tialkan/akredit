@@ -9,3 +9,7 @@ export type VeriTuru = "KİŞİ" | "TCKN" | "TELEFON" | "EPOSTA" | "IBAN" | "Ö�
 export function maskele(_metin: string, _secenek?: unknown): never {
   throw new Error("Kişisel veri maskeleyicisi tarayıcıda kullanılmaz.");
 }
+
+// ck_pc_hesapla'nın takma ad denetimi (konsey3 3) modül yüklenirken bu listeden küme kurar. Tarayıcıda veri
+// gönderilmediği için ad listesi boş verilir; uzun numara denetimi yine çalışır.
+export const TURKCE_ADLAR: readonly string[] = [];

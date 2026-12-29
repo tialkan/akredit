@@ -6,7 +6,9 @@
 // - "yok": yalnız giriş bilgisi denetlenir (kaynak doğrulama: künye ve katalog numaraları).
 // - "ogrenci" (varsayılan; Bologna araçları da bunu kullanır): öğrenci ve kimlik verisi (T.C. kimlik no, öğrenci
 //   numarası, IBAN) reddedilir. Yayımlanmış öğretim elemanı adları serbesttir.
-// - "tam": bütün desenler (not tablosu ve ÇK/PÇ: öğrenci adı ve numarası takma adla gelmelidir).
+// - "tam": bütün desenler. Kişi adı deseni ad-soyad çiftini arar, tek sözcüklü adı yakalamaz. Not tablosu
+//   kimlik sütununu ve 6+ haneli numarayı ayrıca reddeder; ck_pc_hesapla öğrenci alanında ayrıca takma ad
+//   denetimi yapar (araclar.ts: 6+ haneli rakam dizisi ya da '.', '_', '-' parçalarından biri TURKCE_ADLAR'da).
 //
 // Künye kuralı: kaynakçadaki yazar adları yayımlanmış künyedir, kişisel veri sayılmaz. Bu yüzden künye alanlarında
 // (araç bunları adıyla bildirir) kişi adı ve etiketsiz uzun sayı (ISBN, katalog no) deseni aranmaz; e-posta,

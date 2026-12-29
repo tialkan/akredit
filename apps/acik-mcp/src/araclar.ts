@@ -35,6 +35,7 @@ import {
   kucukGrupGizle,
   olcmeGirdiSorunlari,
 } from "@akredit/olcme";
+import { TURKCE_ADLAR } from "@akredit/yz";
 import { z } from "zod";
 import { BOLOGNA_ARACLARI, bolognaDenetleAraci } from "./bologna.ts";
 import { kaynakBicimleAraci } from "./kaynak.ts";
@@ -618,7 +619,16 @@ const ozDegerlendirmeIskeleti = arac({
 // ---------------------------------------------------------------- ÇK/PÇ sağlanma hesabı
 
 const kimlik = z.string().trim().min(1).max(30);
-const ANONIM = /^(?![0-9]{7,}$)[\p{L}\p{N}_.-]{1,24}$/u;
+// Takma ad denetimi (konsey3 3): izin verilen karakterler dışında, 6 ve daha çok haneli rakam dizisi (not_tablosu
+// eşiği; B2600011 gibi harf önekli numaralar da) ve '.', '_', '-' ile bölünen parçalardan biri yaygın Türkçe ad
+// (TURKCE_ADLAR) ise değer reddedilir. Listede olmayan ad yakalanmaz (bilinen sınır).
+const ANONIM_KARAKTER = /^[\p{L}\p{N}_.-]{1,24}$/u;
+const UZUN_RAKAM = /\d{6,}/u;
+const AD_KUMESI = new Set(TURKCE_ADLAR.map((a) => a.toLocaleLowerCase("tr-TR")));
+function takmaAdMi(deger: string): boolean {
+  if (!ANONIM_KARAKTER.test(deger) || UZUN_RAKAM.test(deger)) return false;
+  return !deger.split(/[._-]/u).some((p) => AD_KUMESI.has(p.toLocaleLowerCase("tr-TR")));
+}
 
 const ckPcHesapla = arac({
   ad: "ck_pc_hesapla",
@@ -673,7 +683,7 @@ const ckPcHesapla = arac({
         z.object({
           ogrenci: z
             .string()
-            .regex(ANONIM, "Öğrenci yerine takma ad kullanın (ör. o1). Numara ya da ad kabul edilmez."),
+            .refine(takmaAdMi, "Öğrenci yerine takma ad kullanın (ör. o1). Numara ya da ad kabul edilmez."),
           aracId: kimlik,
           soruNo: kimlik,
           puan: z.number().min(0).max(1000).nullable(),
