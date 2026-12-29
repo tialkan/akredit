@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import { gorunenMetin, ogrenciListesiAyikla } from "../src/kisisel-veri.ts";
 
 const BOYUT = 480_000;
+// Sınır 2 s: ikinci dereceden tarama bu boyutta 9-15 s sürüyordu; doğrusal tarama tek başına onlarca ms sürer.
+// 200 ms sınırı tam doğrulamadaki paralel yük altında ara sıra aşılıyordu (konsey2 madde 11 notu).
+const SINIR_MS = 2000;
 const sure = (f: () => unknown) => {
   const t = performance.now();
   f();
@@ -11,17 +14,17 @@ const sure = (f: () => unknown) => {
 };
 
 describe("kişisel veri taraması doğrusal", () => {
-  it("kapanmamış <tr> 200 ms altında biter", () => {
+  it("kapanmamış <tr> 2 s altında biter", () => {
     const x = "<tr>".repeat(BOYUT / 4);
-    expect(sure(() => ogrenciListesiAyikla(x))).toBeLessThan(200);
+    expect(sure(() => ogrenciListesiAyikla(x))).toBeLessThan(SINIR_MS);
   });
-  it("kapanmamış yorum 200 ms altında biter", () => {
+  it("kapanmamış yorum 2 s altında biter", () => {
     const x = `<p>a</p>${"<!--".repeat(BOYUT / 4)}`;
-    expect(sure(() => gorunenMetin(x))).toBeLessThan(200);
+    expect(sure(() => gorunenMetin(x))).toBeLessThan(SINIR_MS);
   });
-  it("kapanmamış betik 200 ms altında biter", () => {
+  it("kapanmamış betik 2 s altında biter", () => {
     const x = `<p>a</p>${"<script>".repeat(BOYUT / 8)}`;
-    expect(sure(() => gorunenMetin(x))).toBeLessThan(200);
+    expect(sure(() => gorunenMetin(x))).toBeLessThan(SINIR_MS);
   });
   it("davranış korunur", () => {
     expect(gorunenMetin("<p>a<!-- x -->b<SCRIPT>k</script >c<style>s</STYLE>d</p>").replace(/\s+/gu, "")).toBe("abcd");

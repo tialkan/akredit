@@ -553,7 +553,7 @@ describe("giriş bilgisi yasağı", () => {
     expect(talimat).toMatch(/^Güvenlik: Parola, doğrulama kodu ya da çerez isteme/u);
     expect(talimat).toMatch(/'akredit'/u);
     expect(c.getServerVersion()?.version).toBe(SUNUCU_SURUMU);
-    expect(SUNUCU_SURUMU).toBe("0.10.0");
+    expect(SUNUCU_SURUMU).toBe("0.10.1");
     await c.close();
   });
 });
