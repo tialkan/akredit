@@ -2355,7 +2355,14 @@ const kopyaMetniAraci = arac({
   kunyeAlanlari: BOLOGNA_KUNYE_ALANLARI,
   supheliTaramasi: true,
   girdi: KopyaMetniGirdisi,
-  calistir: (g, b) => kopyaPaketi(g, pesinOnayKullan(g.pesinOnay, b.simdi(), [g.ders.kod ?? ""])),
+  // Yazılmayacak ders (Proliz dışı ya da kodu bilinmeyen) sayaca girmez; yalnız denetlenir (konsey2 madde 12).
+  calistir: (g, b) =>
+    kopyaPaketi(
+      g,
+      g.obsAilesi === "proliz" && !kodBilinmiyor(g.ders.kod)
+        ? pesinOnayKullan(g.pesinOnay, b.simdi(), [g.ders.kod ?? ""])
+        : pesinOnayDenetle(g.pesinOnay, b.simdi()),
+    ),
 });
 
 /** OBS'de ders listesi açılınca: hocaya "hangi ders?" sordurmaz, tarama planını ve rapor biçimini verir. */
@@ -2468,14 +2475,17 @@ const topluOzetAraci = arac({
     pesinOnay: z.string().max(500).optional().describe(PESIN_ONAY_ACIKLAMASI),
   }),
   calistir: (g, b) => {
-    // Toplu yazmada bütün dersler bir kez sayılır; sınır aşılırsa hiçbiri peşin onayla yazılmaz.
-    const pesinDurumu = pesinOnayKullan(
-      g.pesinOnay,
-      b.simdi(),
-      g.dersler.map((d) => d.ders.kod ?? ""),
-    );
     // Proliz dışı ders varsa toplu otomatik kayıt yok; o dersler kopya metniyle verilir (konsey 2026-12 madde 2).
     const prolizDisi = g.dersler.filter((d) => d.obsAilesi !== "proliz").map((d) => d.ders.kod ?? "");
+    // Toplu yazmada bütün dersler bir kez sayılır; sınır aşılırsa hiçbiri peşin onayla yazılmaz. Peşin onay
+    // reddedilecekse (Proliz dışı ders) sayaç değişmez; kodu bilinmeyen ders yazılmadığı için sayılmaz (konsey2 madde 12).
+    const pesinDurumu = prolizDisi.length
+      ? pesinOnayDenetle(g.pesinOnay, b.simdi())
+      : pesinOnayKullan(
+          g.pesinOnay,
+          b.simdi(),
+          g.dersler.map((d) => d.ders.kod ?? "").filter((k) => !kodBilinmiyor(k)),
+        );
     const pesin = pesinDurumu.durum === "gecerli" && prolizDisi.length === 0;
     const satirlar = g.dersler.map((d, i) => {
       const s = kopyaPaketi(d, pesinDurumu).sonuc;

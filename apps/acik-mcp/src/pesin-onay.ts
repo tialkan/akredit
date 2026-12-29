@@ -8,7 +8,7 @@
 // Belirteçte rakam yoktur (sayılar g-v harflerine çevrilir): kişisel veri taraması rakam dizisini kimlik ya da öğrenci
 // numarası sanabilirdi (bkz. surecImzasi).
 //
-// Sınırlar: iptal listesi ve ders sayacı süreç belleğindedir. Süreç yeniden başlarsa sayaç sıfırlanır, ama belirteç
+// Sınırlar: iptal listesi ve ders sayacı süreç belleğindedir; süresi dolan kayıtlar her kullanımda budanır. Süreç yeniden başlarsa sayaç sıfırlanır, ama belirteç
 // yine en çok PESIN_ONAY_OMRU_DK dakika geçerlidir. Çok süreçli dağıtımda her süreç kendi sayacını tutar.
 //
 // Şüpheli metin bayrağı (konsey 1 denetimi): belirteci kapatmak ajanın pesinOnay vermesine bağlı kalmasın diye,
@@ -41,8 +41,9 @@ const sayiya = (s: string): number | null => {
   );
 };
 
-const iptalEdilen = new Set<string>();
-const yazilanDersler = new Map<string, Set<string>>();
+/** Kimlik → belirtecin son kullanma dakikası. Süresi dolan kayıt budanır (konsey2 madde 12). */
+const iptalEdilen = new Map<string, number>();
+const yazilanDersler = new Map<string, { son: number; dersler: Set<string> }>();
 /** Son şüpheli metin görülen dakika (süreç geneli). */
 let supheliDakika: number | null = null;
 
@@ -56,6 +57,18 @@ export function supheliMetinGoruldu(simdi: Date): void {
 /** Yeni belirteç verilebilir mi: son şüpheli metinden bu yana PESIN_ONAY_OMRU_DK dakika geçmiş olmalı. */
 export function pesinOnayAcilabilir(simdi: Date): boolean {
   return supheliDakika === null || dakika(simdi) >= supheliDakika + PESIN_ONAY_OMRU_DK;
+}
+
+/** Süresi dolmuş belirteçlerin iptal ve sayaç kayıtlarını siler: süresi dolan belirteç zaten reddedilir. */
+function buda(simdi: Date): void {
+  const d = dakika(simdi);
+  for (const [k, son] of iptalEdilen) if (d >= son) iptalEdilen.delete(k);
+  for (const [k, v] of yazilanDersler) if (d >= v.son) yazilanDersler.delete(k);
+}
+
+/** Yalnız testler için: bellekteki kayıt sayıları. */
+export function pesinOnayBellekBoyutu(): { iptal: number; sayac: number } {
+  return { iptal: iptalEdilen.size, sayac: yazilanDersler.size };
 }
 
 /** Yalnız testler için: süreç belleğindeki iptal, sayaç ve şüpheli bayrağını sıfırlar. */
@@ -120,9 +133,10 @@ export function pesinOnayKullan(
   simdi: Date,
   dersKodlari: readonly string[],
 ): PesinOnayDurumu {
+  buda(simdi);
   const d = pesinOnayDenetle(deger, simdi);
   if (d.durum !== "gecerli") return d;
-  const yazilan = yazilanDersler.get(d.kimlik) ?? new Set<string>();
+  const yazilan = yazilanDersler.get(d.kimlik)?.dersler ?? new Set<string>();
   // Kodu boş dersler tek girdi sayılmasın: her biri ayrı ders olarak sınıra girer.
   const yeni = new Set([
     ...yazilan,
@@ -133,15 +147,16 @@ export function pesinOnayKullan(
       durum: "sinir",
       neden: `Bir peşin onayla en çok ${d.dersSiniri} ders yazılır. Kalan dersler için hocadan yeniden onay alın.`,
     };
-  yazilanDersler.set(d.kimlik, yeni);
+  yazilanDersler.set(d.kimlik, { son: dakika(new Date(d.sonKullanma)), dersler: yeni });
   return d;
 }
 
 /** Belirteci bu süreçte kapatır (sayfada talimat benzeri metin görüldü). Geçersiz belirteçte bir şey yapmaz. */
 export function pesinOnayIptal(deger: string | undefined, simdi: Date): boolean {
+  buda(simdi);
   const d = pesinOnayDenetle(deger, simdi);
   if (d.durum !== "gecerli") return false;
-  iptalEdilen.add(d.kimlik);
+  iptalEdilen.set(d.kimlik, dakika(new Date(d.sonKullanma)));
   return true;
 }
 
