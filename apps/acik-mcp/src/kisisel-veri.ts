@@ -59,14 +59,69 @@ export type KisiselVeriKapsami = "yok" | "ogrenci" | "tam";
 const OGRENCI_TURLERI: readonly VeriTuru[] = ["TCKN", "ÖĞRENCİ-NO", "IBAN"];
 const TUM_TURLER = Object.keys(TUR_ADI) as VeriTuru[];
 
+/**
+ * Açılış desenine uyan her yerden ilk kapanışa kadar olan bloğu bulur; tembel `[\s\S]*?` deseninin doğrusal karşılığı.
+ * Bir kapanış türü bulunamazsa o tür bir daha aranmaz (sonrasında da yoktur), böylece kapanmamış etiketler metni
+ * yeniden yeniden taramaz.
+ */
+function bloklar(x: string, acilis: RegExp, kapanis: (m: RegExpExecArray) => RegExp): { bas: number; son: number }[] {
+  const sonuc: { bas: number; son: number }[] = [];
+  const yok = new Set<string>();
+  acilis.lastIndex = 0;
+  for (let m = acilis.exec(x); m; m = acilis.exec(x)) {
+    const k = kapanis(m);
+    if (yok.has(k.source)) continue;
+    k.lastIndex = m.index + m[0].length;
+    const s = k.exec(x);
+    if (!s) {
+      yok.add(k.source);
+      continue;
+    }
+    sonuc.push({ bas: m.index, son: s.index + s[0].length });
+    acilis.lastIndex = s.index + s[0].length;
+  }
+  return sonuc;
+}
+
+function bloklariDegistir(x: string, acilis: RegExp, kapanis: (m: RegExpExecArray) => RegExp): string {
+  let sonuc = "";
+  let imlec = 0;
+  for (const b of bloklar(x, acilis, kapanis)) {
+    sonuc += `${x.slice(imlec, b.bas)} `;
+    imlec = b.son;
+  }
+  return sonuc + x.slice(imlec);
+}
+
+/**
+ * `x.replace(/<[^>]{0,2000}>/g, " ")` karşılığı. En yakın `>` konumu bir kez bulunup sonraki `<`lerde yeniden
+ * kullanılır; böylece `>` içermeyen uzun metinde her `<` 2000 karakter taranmaz.
+ */
+function etiketleriAt(x: string): string {
+  let sonuc = "";
+  let imlec = 0;
+  let kapanis = -1;
+  for (let ac = x.indexOf("<"); ac >= 0; ac = x.indexOf("<", imlec)) {
+    if (kapanis < ac) kapanis = x.indexOf(">", ac);
+    if (kapanis < 0) break;
+    if (kapanis - ac - 1 <= 2000) {
+      sonuc += `${x.slice(imlec, ac)} `;
+      imlec = kapanis + 1;
+    } else {
+      sonuc += x.slice(imlec, ac + 1);
+      imlec = ac + 1;
+    }
+  }
+  return sonuc + x.slice(imlec);
+}
+
 /** HTML ise yalnız görünen metni bırakır (betik, stil, yorum, etiket ve öznitelikler atılır). Değilse aynen döner. */
 export function gorunenMetin(x: string): string {
   if (!/<\/?[a-z][\w-]*[\s>/]/iu.test(x)) return x;
-  return x
-    .replace(/<!--[\s\S]*?-->/gu, " ")
-    .replace(/<(script|style|noscript|template)\b[\s\S]*?<\/\1\s*>/giu, " ")
-    .replace(/<[^>]{0,2000}>/gu, " ")
-    .replace(/&nbsp;/gu, " ");
+  const yorumsuz = bloklariDegistir(x, /<!--/gu, () => /-->/gu);
+  return etiketleriAt(
+    bloklariDegistir(yorumsuz, /<(script|style|noscript|template)\b/giu, (m) => new RegExp(`</${m[1]}\\s*>`, "giu")),
+  ).replace(/&nbsp;/gu, " ");
 }
 
 /**
@@ -149,7 +204,10 @@ function atilacaklar(satirlar: readonly string[]): Set<number> {
  */
 export function ogrenciListesiAyikla(metin: string): { metin: string; atilanSatir: number } {
   if (/<tr\b/iu.test(metin)) {
-    const satirlar = [...metin.matchAll(/<tr\b[\s\S]*?<\/tr\s*>/giu)];
+    const satirlar = bloklar(metin, /<tr\b/giu, () => /<\/tr\s*>/giu).map((b) => ({
+      index: b.bas,
+      0: metin.slice(b.bas, b.son),
+    }));
     const metinler = satirlar.map((m) => gorunenMetin(m[0].replace(/<\/t[dh]\s*>/giu, ";")).replace(/;\s*$/u, ""));
     const atilacak = atilacaklar(metinler);
     if (!atilacak.size) return { metin, atilanSatir: 0 };
