@@ -1945,6 +1945,17 @@ const kimlikIcinKisa = (deger: string) =>
 type Dogrulama = "dogrulandi" | "farkli" | "dogrulanamadi";
 
 /**
+ * Sayfanın başka bir yerinde rastlantıyla geçebilecek parça: tek kelime ve 4 karakterden kısa ya da yalnız
+ * rakam ("5", "120"). Böyle parça yalnız alan etiketinin hemen yanında bulunursa eşleşmiş sayılır (konsey3 madde 1).
+ */
+const rastlantiyaAcik = (parca: string) => !/\s/u.test(parca) && (parca.length < 4 || /^[\d.,]+$/u.test(parca));
+const kacir = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+/** Değer, alan etiketinin hemen ardından (arada yalnız boşluk, ":" ya da "-") kelime sınırlı geçiyor mu. */
+const etiketYanindaGecer = (sayfa: string, etiket: string, deger: string) =>
+  etiket.length > 0 &&
+  new RegExp(`(?<![\\p{L}\\p{N}])${kacir(etiket)}\\s*[:\\-]?\\s*${kacir(deger)}(?![\\p{L}\\p{N}])`, "u").test(sayfa);
+
+/**
  * OBS'ye yazılan alanları geri okunan sayfa metniyle karşılaştırır. Ders kodu ya da dönem farklıysa ya da
  * doğrulanamıyorsa durur: yanlış derse yazılmış olabilir (konsey 2026-12 madde 2). Kod ve dönem kelime sınırlı
  * tam eşleşmeyle aranır; kısa ya da yalnız yıl olan değer ve geri okunmamış ders kodu "doğrulanamadı" sayılır.
@@ -1997,9 +2008,20 @@ export function obsKarsilastir(g: {
   const alanlar = g.beklenen.map((b) => {
     const p = parcalar(b.deger);
     const eksik = p.filter((x) => !tamGecer(sayfa, x) && !tamGecer(sayfaDuz, x));
+    const etiket = etiketsizSade(b.alan);
+    const yanindaDegil = p.filter(
+      (x) => rastlantiyaAcik(x) && !etiketYanindaGecer(sayfa, etiket, x) && !etiketYanindaGecer(sayfaDuz, etiket, x),
+    );
     return {
       alan: b.alan,
-      durum: p.length === 0 ? ("bos" as const) : eksik.length ? ("farkli" as const) : ("eslesti" as const),
+      durum:
+        p.length === 0
+          ? ("bos" as const)
+          : eksik.length
+            ? ("farkli" as const)
+            : yanindaDegil.length
+              ? ("dogrulanamadi" as const)
+              : ("eslesti" as const),
       eksikParcalar: eksik.slice(0, 3).map((x) => (x.length > 120 ? `${x.slice(0, 117)}...` : x)),
       eksikParcaSayisi: eksik.length,
     };
@@ -2011,6 +2033,7 @@ export function obsKarsilastir(g: {
     donemDogrulama,
     eslesen: alanlar.filter((a) => a.durum === "eslesti").length,
     farkli: alanlar.filter((a) => a.durum === "farkli").length,
+    dogrulanamayan: alanlar.filter((a) => a.durum === "dogrulanamadi").length,
     alanlar,
   };
 }
