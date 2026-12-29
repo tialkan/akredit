@@ -305,6 +305,12 @@ export function ondalikYuvarla(x: number, hane: number): number {
 }
 const yuvarla = (x: number) => ondalikYuvarla(x, 1);
 const anahtar = (d: { dersKodu: string; donem: string }) => `${d.dersKodu}\u0000${d.donem}`;
+/**
+ * Tekrar denetimi anahtarı: boşluklar kırpılır, büyük/küçük harf tr-TR'ye göre eşlenir (konsey3 14). tr-TR'de
+ * "I" "ı"ya iner; ders kodu Latin harfle de yazıldığından "ı" "i" sayılır: BIL101, bil101 ve BİL101 aynı derstir.
+ */
+const katla = (s: string) => s.trim().toLocaleLowerCase("tr-TR").replaceAll("ı", "i");
+const tekrarAnahtari = (d: { dersKodu: string; donem: string }) => `${katla(d.dersKodu)}\u0000${katla(d.donem)}`;
 
 const KAYIT_SORUNU = {
   gecersiz: "değiştirilmiş ya da sunucu yeniden kurulmuş",
@@ -319,8 +325,8 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
   const satirlar = g.dersler.map((d) => {
     const kaynak = "kayit" in d ? d.kayit : d.beyan;
     const ad = `${kaynak.dersKodu} (${kaynak.donem})`;
-    if (gorulen.has(anahtar(kaynak))) sorunlar.push(`${ad} iki kez verilmiş. Her dersi bir kez verin.`);
-    gorulen.add(anahtar(kaynak));
+    if (gorulen.has(tekrarAnahtari(kaynak))) sorunlar.push(`${ad} iki kez verilmiş. Her dersi bir kez verin.`);
+    gorulen.add(tekrarAnahtari(kaynak));
     if ("kayit" in d) {
       let durum = programKaydiDenetle(d.kayit);
       if (durum === "gecerli" && d.kayit.kucukGrup !== undefined && !kucukGrupAc(d.kayit.kucukGrup)) durum = "gecersiz";
@@ -358,7 +364,11 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
       aracAgirligiKullan: "kayit" in d ? d.kayit.aracAgirligiKullan : undefined,
       zayif: [
         ...new Set([
-          ...(kaynak.ogrenciSayisi < AZ_OGRENCI ? ["az-ogrenci"] : []),
+          // Az öğrenci ders başına değil PÇ satırı başına da bakılır: 40 öğrencili derste PÇ'yi 3 kişi ölçebilir.
+          ...(kaynak.ogrenciSayisi < AZ_OGRENCI ||
+          pc.some((p) => p.olculenOgrenciSayisi !== undefined && p.olculenOgrenciSayisi < AZ_OGRENCI)
+            ? ["az-ogrenci"]
+            : []),
           ...("kayit" in d ? (d.kayit.zayifDayanak ?? []) : []),
         ]),
       ],

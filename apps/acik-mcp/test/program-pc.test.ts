@@ -343,4 +343,51 @@ describe("program_pc_hesapla: sürüm, katkı ağırlığı, zayıf dayanak (kon
     const r = calistir("program_pc_hesapla", { dersler: [{ kayit: silinmis }] });
     expect(r.hata).toBe(true);
   });
+
+  it("tekrar anahtarı kodu ve dönemi kırpıp tr-TR küçük harfe indirir (konsey3 14)", () => {
+    const a = kayitA();
+    const beyan = (dersKodu: string, donem: string) => ({
+      beyan: { dersKodu, donem, ogrenciSayisi: 41, pcDegerleri: { P1: 72.5 }, kanit: "öğrenci sayısı 41, P1 %72,5" },
+    });
+    const r = calistir("program_pc_hesapla", {
+      dersler: [{ kayit: a }, beyan("BIL101", "2024-2025 Bahar"), beyan("bil101 ", " 2024-2025 bahar")],
+    });
+    expect(r.hata).toBe(true);
+    expect(String(r.veri.hata)).toMatch(/iki kez/u);
+    // Türkçe büyük İ küçük i'ye iner: "İST101" ile "ist101" aynı derstir.
+    const t = calistir("program_pc_hesapla", {
+      dersler: [beyan("İST101", "2024-2025 Bahar"), beyan("ist101", "2024-2025 Bahar")],
+    });
+    expect(String(t.veri.hata)).toMatch(/iki kez/u);
+  });
+
+  it("40 öğrencili derste PÇ'yi 3 öğrenci ölçüyorsa az-öğrenci zayıflığı verilir (konsey3 14)", () => {
+    // Ö1'i ölçen f aracına 40 öğrencinin hepsi, Ö2'yi ölçen g aracına yalnız ilk 3 öğrenci girer (girmeyen sıfır
+    // sayılmaz); P2 satırının ölçülen öğrencisi 3 (< 10), dersin öğrencisi 40 (≥ 10).
+    const ogrenciler = Array.from({ length: 40 }, (_, i) => `o${i + 1}`);
+    const r = calistir("ck_pc_hesapla", {
+      dersKodu: "ORN404",
+      donem: "2025-2026 Güz",
+      ciktilar: [{ kod: "Ö1" }, { kod: "Ö2" }],
+      araclar: [
+        { id: "f", agirlik: 50, sorular: [{ no: "1", tamPuan: 10, eslemeler: [{ ciktiKod: "Ö1", agirlik: 1 }] }] },
+        { id: "g", agirlik: 50, sorular: [{ no: "1", tamPuan: 10, eslemeler: [{ ciktiKod: "Ö2", agirlik: 1 }] }] },
+      ],
+      puanlar: ogrenciler.flatMap((ogrenci, i) => [
+        { ogrenci, aracId: "f", soruNo: "1", puan: 7 },
+        ...(i < 3 ? [{ ogrenci, aracId: "g", soruNo: "1", puan: 8 }] : []),
+      ]),
+      matris: { Ö1: { P1: 3 }, Ö2: { P2: 3 } },
+    });
+    expect(r.hata).toBe(false);
+    const kayit = (r.veri.sonuc as { programKaydi: Kayit & { zayifDayanak: string[] } }).programKaydi;
+    // Ön koşul: düzeltmeden önce az-ogrenci kayıttan da ders öğrenci sayısından da gelmiyordu.
+    expect(kayit.ogrenciSayisi).toBe(40);
+    expect(kayit.zayifDayanak).not.toContain("az-ogrenci");
+    const p = calistir("program_pc_hesapla", { dersler: [{ kayit }] });
+    expect(p.hata).toBe(false);
+    const bulgular = (p.veri.sonuc as { bulgular: { tur: string; aciklama: string }[] }).bulgular;
+    const zayif = bulgular.find((b) => b.tur === "zayif_dayanak");
+    expect(zayif?.aciklama).toMatch(/ORN404.*10'dan az öğrenci/u);
+  });
 });
