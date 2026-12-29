@@ -63,6 +63,8 @@ export interface Olcut {
   olgunlukTanimlari?: OlgunlukTanimi[] | undefined;
   /** Belgedeki "Örnek Kanıtlar" maddeleri (yalnız resmî metin). */
   ornekKanitlar?: string[] | undefined;
+  /** ornekKanitlar maddelerinin belgedeki sayfaları (aynı sırayla); belgede sayfa bilinmiyorsa yoktur. */
+  ornekKanitSayfalari?: number[] | undefined;
   kanitGereksinimleri: KanitGereksinimi[];
   altOlcutler: Olcut[];
 }
@@ -79,6 +81,7 @@ export const olcutSemasi: z.ZodType<Olcut> = z.lazy(() =>
       kaynakDosya: z.string().min(1).optional(),
       olgunlukTanimlari: z.array(olgunlukTanimiSemasi).optional(),
       ornekKanitlar: z.array(z.string().min(1)).optional(),
+      ornekKanitSayfalari: z.array(z.number().int().positive()).optional(),
       kanitGereksinimleri: z.array(kanitGereksinimiSemasi),
       altOlcutler: z.array(olcutSemasi),
     })
@@ -100,6 +103,8 @@ export const olcutSemasi: z.ZodType<Olcut> = z.lazy(() =>
       }
       if (o.ornekKanitlar?.length && o.metinDurumu !== "resmi")
         ctx.addIssue({ code: "custom", message: `${o.kod}: örnek kanıtlar yalnız resmî ölçütte olur.` });
+      if (o.ornekKanitSayfalari && o.ornekKanitSayfalari.length !== (o.ornekKanitlar?.length ?? 0))
+        ctx.addIssue({ code: "custom", message: `${o.kod}: her örnek kanıtın bir sayfası olmalı.` });
     }),
 );
 

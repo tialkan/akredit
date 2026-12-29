@@ -158,6 +158,24 @@ const kanitMaddesiYaz = (m: KanitMaddesi) => ({
   kaynakSayfa: m.kaynak ? { belge: belgeAdi(m.kaynak.dosya), sayfa: m.kaynak.sayfa } : null,
 });
 
+/**
+ * Ölçütün kanıt maddeleri: önce resmî kanıt listesi (KANIT_LISTESI); yoksa belgedeki örnek kanıtlar
+ * kaynak sayfasıyla (konsey3 6). İkisi de yoksa boş döner.
+ */
+function olcutKanitlari(c: Cerceve, o: Olcut) {
+  const liste = kanitListesi(c.kod, o.kod);
+  if (liste.length) return liste.map(kanitMaddesiYaz);
+  const belge = belgeKaynagi(c, o.kaynakDosya, null).ad;
+  return (o.ornekKanitlar ?? []).map((metin, i) => {
+    const sayfa = o.ornekKanitSayfalari?.[i];
+    return {
+      durum: "resmi" as const,
+      metin,
+      kaynakSayfa: typeof sayfa === "number" ? { belge, sayfa } : null,
+    };
+  });
+}
+
 function ekYaz(e: OlcutEki) {
   if (e.tur === "gosterge")
     return {
@@ -402,7 +420,7 @@ const olcutGetir = arac({
           : {}),
         ...(ekler.length ? { ekler: ekler.map(ekYaz) } : {}),
         // Resmî belgeden birebir alınmış kanıt kontrol listesi; kurumda olup olmadığını araç bilmez.
-        ...(kanitlar.length ? { kanitListesi: kanitlar.map(kanitMaddesiYaz) } : {}),
+        ...(olcutKanitlari(CERCEVE, o).length ? { kanitListesi: olcutKanitlari(CERCEVE, o) } : {}),
         ...(ekler.some((e) => e.tur === "gosterge")
           ? { derecelendirme: EPDAD_DERECELENDIRME_ANAHTARI.duzeyler.map((d) => d.ad) }
           : {}),
@@ -485,27 +503,35 @@ function programIskeleti(cerceveKod: string, bolum: string | undefined) {
     erisimTarihi: kaynak.erisimTarihi,
   });
   const kanitKaynaklari = new Map<string, { kaynak: Kaynak; sayfalar: number[] }>();
-  const olcutler = (kodlar: readonly string[]) =>
-    kodlar.map((k) => {
-      const o = olcutBul(c, k);
-      // Önce resmî kanıt listesi: olcut_getir ile aynı listeyi verir (konsey2 5).
-      const kanitlar = kanitListesi(c.kod, o.kod);
-      for (const m of kanitlar) {
-        if (!m.kaynak?.dosya) continue;
-        const k = kanitKaynaklari.get(m.kaynak.dosya) ?? { kaynak: ozguKaynagi(m.kaynak), sayfalar: [] };
-        k.sayfalar.push(m.kaynak.sayfa);
-        kanitKaynaklari.set(m.kaynak.dosya, k);
-      }
-      return {
-        kod: o.kod,
-        baslik: o.baslik,
-        gerekenKanitlar: kanitlar.length
-          ? kanitlar.map(kanitMaddesiYaz)
-          : o.ornekKanitlar?.length
-            ? o.ornekKanitlar
-            : [DOGRULANMADI],
-      };
-    });
+  const anaSayfalar: number[] = [];
+  const olcutYaz = (o: Olcut) => {
+    // Önce resmî kanıt listesi: olcut_getir ile aynı listeyi verir (konsey2 5); yoksa örnek kanıtlar (konsey3 6).
+    for (const m of kanitListesi(c.kod, o.kod)) {
+      if (!m.kaynak?.dosya) continue;
+      const k = kanitKaynaklari.get(m.kaynak.dosya) ?? { kaynak: ozguKaynagi(m.kaynak), sayfalar: [] };
+      k.sayfalar.push(m.kaynak.sayfa);
+      kanitKaynaklari.set(m.kaynak.dosya, k);
+    }
+    const kanitlar = olcutKanitlari(c, o);
+    if (!kanitListesi(c.kod, o.kod).length && (!o.kaynakDosya || o.kaynakDosya === c.kaynak?.dosya))
+      anaSayfalar.push(...(o.ornekKanitSayfalari ?? []));
+    return { kod: o.kod, baslik: o.baslik, gerekenKanitlar: kanitlar.length ? kanitlar : [DOGRULANMADI] };
+  };
+  /** Kodlar ve bütün alt ölçütleri (YÖKAK yolundaki gibi tumOlcutler ile), haric dışında, tekrarsız. */
+  const agac = (kodlar: readonly string[], haric: ReadonlySet<string> = new Set()) => {
+    const gorulen = new Set<string>();
+    return kodlar
+      .flatMap((k) => tumOlcutler([olcutBul(c, k)]))
+      .filter((o) => !haric.has(o.kod) && !gorulen.has(o.kod) && gorulen.add(o.kod));
+  };
+  /** "N.1" alt başlığına, N ölçütünün "N.Cx" program çıktıları da girer (konsey3 6). */
+  const altKodlari = (a: { kod: string; olcutKodlari: readonly string[] }) => {
+    const m = /^(\d+)\.1$/u.exec(a.kod);
+    if (!m || !a.olcutKodlari.includes(a.kod)) return a.olcutKodlari;
+    const ust = tumOlcutler(c.olcutler).find((x) => x.kod === m[1]);
+    const pc = (ust?.altOlcutler ?? []).filter((x) => new RegExp(`^${m[1]}\\.C\\d+$`, "u").test(x.kod));
+    return [...a.olcutKodlari, ...pc.map((x) => x.kod)];
+  };
   return {
     sonuc: {
       sablon: s.ad,
@@ -514,21 +540,26 @@ function programIskeleti(cerceveKod: string, bolum: string | undefined) {
         "Bu iskelet yalnız yapıdır. Her olgusal cümle bir kanıta (belge ve sayfa) bağlanmalıdır; bağlanamayan içerik EKSİK kalır, yapılmış gibi yazılmaz.",
       esleme: s.esleme === "belgeden" ? "belgeden" : DOGRULANMADI,
       notlar: s.notlar,
-      bolumler: secili.map((b) => ({
-        kod: b.kod,
-        baslik: b.baslik,
-        durum: "EKSİK",
-        ilgiliOlcutler: olcutler(b.olcutKodlari),
-        istenenTablolar: b.tablolar.map((t) => ({ kod: t.kod, baslik: t.baslik })),
-        kaynak: bolumKaynagi(b.sayfa),
-        altBasliklar: b.altBasliklar.map((a) => ({
-          kod: a.kod,
-          baslik: a.baslik,
+      bolumler: secili.map((b) => {
+        const altlar = b.altBasliklar.map((a) => ({ a, olcutler: agac(altKodlari(a)) }));
+        // Alt başlıkta listelenen ölçüt bölüm düzeyinde yinelenmez.
+        const haric = new Set(altlar.flatMap((x) => x.olcutler.map((o) => o.kod)));
+        return {
+          kod: b.kod,
+          baslik: b.baslik,
           durum: "EKSİK",
-          ilgiliOlcutler: olcutler(a.olcutKodlari),
-          kaynak: bolumKaynagi(a.sayfa ?? b.sayfa),
-        })),
-      })),
+          ilgiliOlcutler: agac(b.olcutKodlari, haric).map(olcutYaz),
+          istenenTablolar: b.tablolar.map((t) => ({ kod: t.kod, baslik: t.baslik })),
+          kaynak: bolumKaynagi(b.sayfa),
+          altBasliklar: altlar.map(({ a, olcutler }) => ({
+            kod: a.kod,
+            baslik: a.baslik,
+            durum: "EKSİK",
+            ilgiliOlcutler: olcutler.map(olcutYaz),
+            kaynak: bolumKaynagi(a.sayfa ?? b.sayfa),
+          })),
+        };
+      }),
     },
     kaynak: [
       secili.length === 1 && typeof secili[0]?.sayfa === "number"
@@ -537,7 +568,7 @@ function programIskeleti(cerceveKod: string, bolum: string | undefined) {
             bolumKaynagi(null),
             secili.flatMap((b) => [b.sayfa, ...b.altBasliklar.map((a) => a.sayfa)]),
           ),
-      aralikli(belgeKaynagi(c, c.kaynak?.dosya, null), []),
+      aralikli(belgeKaynagi(c, c.kaynak?.dosya, null), anaSayfalar),
       ...[...kanitKaynaklari.values()].map((k) => aralikli(k.kaynak, k.sayfalar)),
     ],
   };

@@ -41,7 +41,8 @@ function agacKur(
   const kok: Olcut[] = [];
   const harita = new Map<string, Olcut>();
   for (const h of ham) {
-    const kanitlar = "kanitlar" in h ? h.kanitlar.map((k) => k.metin) : [];
+    // Kanıt maddesinin belgedeki sayfası atılmaz; araçlar kanıtı kaynak sayfasıyla gösterir (konsey3 6).
+    const kanitlar = "kanitlar" in h ? h.kanitlar : [];
     const o: Olcut = {
       kod: h.kod,
       ...(h.baslik === h.kod
@@ -50,7 +51,9 @@ function agacKur(
       metin: h.metin,
       metinDurumu: "resmi",
       kaynakSayfa: h.sayfa,
-      ...(kanitlar.length ? { ornekKanitlar: kanitlar } : {}),
+      ...(kanitlar.length
+        ? { ornekKanitlar: kanitlar.map((k) => k.metin), ornekKanitSayfalari: kanitlar.map((k) => k.sayfa) }
+        : {}),
       kanitGereksinimleri: kanit[h.kod] ?? [],
       altOlcutler: [],
     };
