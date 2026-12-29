@@ -1,0 +1,33 @@
+// Konsey 2 madde 10: obs_karsilastir normalleştirme açıkları. HTML varlıkları çözülür, beklenen değerdeki
+// <...> silinmez, kısa değerler boş sayılmaz, parça kelime sınırlı tam eşleşmeyle aranır.
+import { describe, expect, it } from "vitest";
+import { obsKarsilastir } from "../src/bologna.ts";
+
+const kontrol = (metin: string, deger: string, alan = "Alan") =>
+  obsKarsilastir({ dersKodu: "BIL101", beklenen: [{ alan, deger }], geriOkunan: { metin, dersKodu: "BIL101" } })
+    .alanlar[0];
+
+describe("obsKarsilastir normalleştirme", () => {
+  it("&amp; ve sayısal varlıklar çözülür", () => {
+    expect(kontrol("<p>BIL101 Ölçme &amp; Değerlendirme</p>", "Ölçme & Değerlendirme")?.durum).toBe("eslesti");
+    expect(kontrol("<p>BIL101 Ölçme &#38; Değerlendirme</p>", "Ölçme & Değerlendirme")?.durum).toBe("eslesti");
+  });
+  it("beklenen değerdeki <...> silinmez", () => {
+    // Sayfada "x w" var ama "<y ve z>" yok: eşleşmemeli.
+    expect(kontrol("<p>BIL101 x w</p>", "x <y ve z> w")?.durum).toBe("farkli");
+    expect(kontrol("<p>BIL101 x &lt;y ve z&gt; w</p>", "x <y ve z> w")?.durum).toBe("eslesti");
+    expect(kontrol("BIL101 x <y ve z> w", "x <y ve z> w")?.durum).toBe("eslesti");
+  });
+  it("AKTS 5 beklenip sayfada 6 varsa farklı, boş değil", () => {
+    const a = kontrol("<td>BIL101</td><td>AKTS</td><td>6</td>", "5", "AKTS");
+    expect(a?.durum).toBe("farkli");
+    expect(kontrol("<td>BIL101</td><td>AKTS</td><td>5</td>", "5", "AKTS")?.durum).toBe("eslesti");
+  });
+  it("'14 4' beklenip sayfada '14 42' varsa farklı", () => {
+    expect(kontrol("<p>BIL101 hafta 14 42 saat</p>", "14 4")?.durum).toBe("farkli");
+    expect(kontrol("<p>BIL101 hafta 14 4 saat</p>", "14 4")?.durum).toBe("eslesti");
+  });
+  it("yalnız boşluk olan değer boş sayılır", () => {
+    expect(kontrol("<p>BIL101</p>", "  \n ")?.durum).toBe("bos");
+  });
+});

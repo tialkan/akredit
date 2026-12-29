@@ -1906,21 +1906,33 @@ const isYukuOnerAraci = arac({
 
 // ---------------------------------------------------------------- obs_karsilastir
 
-const sadeMetin = (s: string) =>
+const ADLI_VARLIK: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+/** HTML varlıklarını çözer (&amp;, &lt;, &#38;, &#x26;); bilinmeyen varlık olduğu gibi kalır. */
+const varlikCoz = (s: string) =>
+  s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/giu, (m, v: string) => {
+    if (v[0] === "#") {
+      const n = v[1] === "x" || v[1] === "X" ? Number.parseInt(v.slice(2), 16) : Number.parseInt(v.slice(1), 10);
+      return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
+    }
+    return ADLI_VARLIK[v.toLowerCase()] ?? m;
+  });
+const kucukVeSade = (s: string) =>
   s
-    .replace(/<(script|style)\b[\s\S]*?<\/\1>/giu, " ")
-    .replace(/<[^>]*>/gu, " ")
-    .replace(/&nbsp;/gu, " ")
     .toLocaleLowerCase("tr")
-    .replace(/[\s ]+/gu, " ")
+    .replace(/[\s\u00a0]+/gu, " ")
     .trim();
+/** Sayfa metni: etiketler atılır, sonra varlıklar çözülür (çözülen &lt;...&gt; metin olarak kalır). */
+const sadeMetin = (s: string) =>
+  kucukVeSade(varlikCoz(s.replace(/<(script|style)\b[\s\S]*?<\/\1>/giu, " ").replace(/<[^>]*>/gu, " ")));
+/** Etiket atmadan sadeleştirme: beklenen değer ve düz metin olarak geri okunan sayfa için (konsey2 madde 10). */
+const etiketsizSade = (s: string) => kucukVeSade(varlikCoz(s));
 
 /** Beklenen değeri satır satır karşılaştırılabilir parçalara böler (sekme boşluk sayılır; tablo satırı tek parça). */
 const parcalar = (deger: string) =>
   deger
     .split(/\n+/u)
-    .map(sadeMetin)
-    .filter((x) => x.length >= 3);
+    .map(etiketsizSade)
+    .filter((x) => x.length > 0);
 
 /** Değer sayfada kelime sınırlı tam eşleşmeyle geçiyor mu (BIL101, BIL1012 içinde geçmiş sayılmaz). */
 const tamGecer = (sayfa: string, deger: string) => {
@@ -1945,6 +1957,7 @@ export function obsKarsilastir(g: {
   geriOkunan: { metin: string; dersKodu?: string | undefined; donem?: string | undefined };
 }) {
   const sayfa = sadeMetin(g.geriOkunan.metin);
+  const sayfaDuz = etiketsizSade(g.geriOkunan.metin);
   const nedenler: string[] = [];
   const kod = sadeMetin(g.dersKodu);
   let kodDogrulama: Dogrulama;
@@ -1980,7 +1993,7 @@ export function obsKarsilastir(g: {
   }
   const alanlar = g.beklenen.map((b) => {
     const p = parcalar(b.deger);
-    const eksik = p.filter((x) => !sayfa.includes(x));
+    const eksik = p.filter((x) => !tamGecer(sayfa, x) && !tamGecer(sayfaDuz, x));
     return {
       alan: b.alan,
       durum: p.length === 0 ? ("bos" as const) : eksik.length ? ("farkli" as const) : ("eslesti" as const),
