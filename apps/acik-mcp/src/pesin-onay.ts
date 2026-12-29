@@ -33,8 +33,12 @@ export const PESIN_ONAY_DERS_SINIRI = 15;
 const ONEK = "pesin";
 const ALAN = "pesin-onay";
 /** Süreç başına rastgele değer: imza alanına eklenir, yeniden başlatma eski belirteçleri geçersiz kılar. */
-let baslangic = randomBytes(16).toString("hex");
-const imzaAlani = () => `${ALAN}:${baslangic}`;
+// İlk kullanımda üretilir: modül tarayıcı derlemesine de girer (apps/web), orada yüklenirken rastgelelik istenmez.
+let baslangic: string | undefined;
+const imzaAlani = () => {
+  baslangic ??= randomBytes(16).toString("hex");
+  return `${ALAN}:${baslangic}`;
+};
 
 /** Sayıyı rakamsız yazar: onaltılık haneler g-v harflerine çevrilir. */
 const harfle = (n: number) =>
