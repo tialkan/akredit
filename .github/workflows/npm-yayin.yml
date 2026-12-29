@@ -32,9 +32,10 @@ concurrency:
 jobs:
   derle:
     name: "@akredit/acik-mcp derle ve dene"
-    # Yalnız main'e push sonrası başarılı CI (PR ya da başarısız CI tetiklemez) ya da elle çalıştırma.
+    # Yalnız main'e push sonrası başarılı CI (PR ya da başarısız CI tetiklemez) ya da main'de elle çalıştırma
+    # (konsey3 13: başka daldan dispatch yayın yapamaz).
     if: >-
-      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_branch == 'main')

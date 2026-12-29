@@ -6,7 +6,7 @@
 # altındaki .ts dosyalarının tiplerini ayıklamaz (ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING, İP-26). Çalışma
 # alanı düzeni korunur: iç paketler packages/ altında kalır, node_modules yalnız bağlantı içerir.
 # infra/gelistirme/isci.Dockerfile İP-36'dan beri aynı düzendedir; tek fark buradaki /veri/kanit dizini.
-# Kullananlar: Coolify (isci, goc), yayin.yml. CI'daki imaj işi ise infra/gelistirme/isci.Dockerfile'ı derler.
+# Kullananlar: Coolify (isci, goc), yayin.yml. CI imaj işi bu dosyayı da derler, tarar ve kullanıcısını denetler.
 #
 # Aynı imaj göçleri de çalıştırır:  node infra/uretim/goc.ts
 

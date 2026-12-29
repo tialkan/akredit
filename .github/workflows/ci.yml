@@ -74,6 +74,8 @@ jobs:
             fi
             tail -3 "$RUNNER_TEMP/$adim.log"
           done
+      - name: CI ve yayın iş akışı sınaması (konsey3 13)
+        run: node --test infra/uretim/ci-imaj.test.ts
       - name: Tarayıcılı testler (Bologna yazma bağlayıcısı, uçtan uca)
         env:
           NO_COLOR: "1"
@@ -164,12 +166,30 @@ jobs:
     name: Docker imajları
     needs: degisiklik
     # Matris öğesi kendi yolu değişmediyse adımları atlar; iş yine başarılı biter (zorunlu kontrol kırılmaz).
-    runs-on: ubuntu-latest
+    # Üretim sunucusu arm64 olabildiğinden web imajı arm64 koşucuda da derlenir (yerel, öykünmesiz; load çalışır).
+    # Coolify'ın kullandığı üretim işçi imajı (infra/uretim) da aynı tarama ve kullanıcı denetiminden geçer.
+    runs-on: ${{ matrix.kosucu }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        uygulama: [web, isci]
+        include:
+          - uygulama: web
+            dosya: infra/gelistirme/web.Dockerfile
+            platform: linux/amd64
+            kosucu: ubuntu-latest
+          - uygulama: web
+            dosya: infra/gelistirme/web.Dockerfile
+            platform: linux/arm64
+            kosucu: ubuntu-24.04-arm
+          - uygulama: isci
+            dosya: infra/gelistirme/isci.Dockerfile
+            platform: linux/amd64
+            kosucu: ubuntu-latest
+          - uygulama: isci
+            dosya: infra/uretim/isci.Dockerfile
+            platform: linux/amd64
+            kosucu: ubuntu-latest
     env:
       GEREKLI: ${{ matrix.uygulama == 'web' && needs.degisiklik.outputs.web || needs.degisiklik.outputs.isci }}
     steps:
@@ -185,7 +205,8 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
-          file: infra/gelistirme/${{ matrix.uygulama }}.Dockerfile
+          file: ${{ matrix.dosya }}
+          platforms: ${{ matrix.platform }}
           tags: akredit-${{ matrix.uygulama }}:ci
           load: true
           push: false
