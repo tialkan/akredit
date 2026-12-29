@@ -21,7 +21,7 @@
 import { z } from "zod";
 import { OGRENCI_VERISI_UYARISI } from "./not-tablosu.ts";
 import { pesinOnayAcilabilir, pesinOnayBelirteciUret } from "./pesin-onay.ts";
-import { arac, ICERIK_TEYIT_SORUSU, KOD_KAYNAGI, pesinOnayVar, TARAMA_SECENEKLERI } from "./temel.ts";
+import { AracHatasi, arac, ICERIK_TEYIT_SORUSU, KOD_KAYNAGI, pesinOnayVar, TARAMA_SECENEKLERI } from "./temel.ts";
 import { devamCumlesi, GIRIS_KURALI_HOCAYA, PAROLA_GUVENCESI } from "./yardim.ts";
 
 export interface AcikIstem {
@@ -535,6 +535,28 @@ const girdiGeldi = (m?: string) => Boolean(m && (m.includes("\t") || m.split("\n
 const TARAYICISIZ_NOT =
   " Tarayıcı aracınız yoksa akıştaki tarayıcısız dala geçin: orada eklenti önerisini ya da sayfa metnini tek mesajda istemek izinli tek sorudur.";
 
+/**
+ * Konsey 2 madde 6: araç listesi 1-11 numaralı, menü 1-6. Listeden gelen numara ayrı `arac` alanıyla gelir; odak
+ * sanılıp başka akışa (ör. 3 → ÇK/PÇ) gidilmez.
+ */
+const aracSecimi = (no: string) => {
+  const secilen = ARAC_LISTESI[Number(no) - 1];
+  if (!secilen) throw new AracHatasi("Bu numara listede yok. Listedeki numaralardan birini yazın.");
+  const [ad, araclar] = secilen;
+  return {
+    sonuc: {
+      hocayaGoster: `Tamam: ${ad}. Başlıyorum.`,
+      arac: { no, ad, araclar: araclar.split(", ") },
+      kisaKurallar: KISA_KURALLAR,
+      ortakKurallar: ORTAK_KURALLAR,
+    },
+    kaynak: [KOD_KAYNAGI("apps/acik-mcp/src/promptlar.ts", "Akredit istemleri ve başlangıç menüsü")],
+    hocayaSimdiSor: false,
+    sonrakiAdim:
+      "hocayaGoster cümlesini yazın ve arac.araclar'daki araçları sırayla kullanın; gereken girdiyi numaralı seçeneklerle tek mesajda isteyin.",
+  };
+};
+
 export const akreditBaslaAraci = arac({
   ad: "akredit_basla",
   baslik: "Akredit: başla",
@@ -548,6 +570,12 @@ export const akreditBaslaAraci = arac({
       .max(500)
       .optional()
       .describe("Kullanıcının yazdığı mesaj, olduğu gibi. Sunucu hangi akışın çalışacağını bundan çözer."),
+    arac: z
+      .enum(ARAC_LISTESI.map((_, i) => String(i + 1)) as [string, ...string[]])
+      .optional()
+      .describe(
+        "Yalnız odak 6'nın araç listesinden seçilen numara (1-11). Listeden gelen numarayı odak'a değil buraya verin.",
+      ),
     odak: z
       .enum(["otomatik", "menu", "1", "2", "3", "4", "5", "6"])
       .default("otomatik")
@@ -555,7 +583,8 @@ export const akreditBaslaAraci = arac({
         "Genelde 'otomatik' bırakın: sunucu kullaniciMesaji'ndan çözer, çözemezse menü gösterir. Menüyü zorlamak için 'menu'.",
       ),
   }),
-  calistir: ({ odak, kullaniciMesaji }, b) => {
+  calistir: ({ odak, kullaniciMesaji, arac: aracNo }, b) => {
+    if (aracNo) return aracSecimi(aracNo);
     const no = odak === "otomatik" ? niyetCoz(kullaniciMesaji) : odak === "menu" ? null : odak;
     const temel = no ? odakBaslangici(no) : baslangic();
     // Peşin onay yalnız OBS'ye yazan odaklarda (Bologna paketi, öğrenme çıktısı) anlamlıdır.
@@ -598,7 +627,7 @@ export const akreditBaslaAraci = arac({
       ...(no === String(ODAKLAR.length + 1)
         ? {
             sonrakiAdim:
-              "hocayaGoster listesini aynen gösterin ve numara bekleyin. Seçilen numaranın araçlarını arac alanından bulun.",
+              "hocayaGoster listesini aynen gösterin ve numara bekleyin. Bu listenin numarası menü numarası değildir: hoca numara yazınca akredit_basla'yı arac=numara ile çağırın (odak ile değil). 0 gelirse odak=menu ile çağırın.",
           }
         : no && GIRDI_BEKLEYEN[no]
           ? {
