@@ -30,4 +30,16 @@ describe("beyan kanıt denetimi sözcük sınırı ve konuma bakar (konsey3 2)",
       [],
     );
   });
+
+  it("beyanda adı geçmeyen PÇ kodu da sınırdır: PÇ3'ün değeri PÇ1'inki sayılmaz", () => {
+    expect(beyanSorunlari(beyan({ PÇ1: 85 }, "30 öğrenci; PÇ1: 40, PÇ3: 85"))).toEqual(["PÇ1 değeri (85)"]);
+  });
+
+  it("koddan sonraki ilk sayıya bakılır, öğrenci sayısı PÇ değeri yerine geçmez", () => {
+    const kanit = "PÇ1 değerlendirmesine 30 öğrenci katıldı, düzey 40";
+    expect(beyanSorunlari(beyan({ PÇ1: 30 }, kanit))).toEqual(["PÇ1 değeri (30)"]);
+    expect(beyanSorunlari(beyan({ PÇ1: 40 }, kanit))).toEqual([]);
+    // İlk sayı 40'tır; ardındaki 85 PÇ1 değeri sayılmaz.
+    expect(beyanSorunlari(beyan({ PÇ1: 85 }, "30 öğrenci; PÇ1 düzeyi 40, hedef 85"))).toEqual(["PÇ1 değeri (85)"]);
+  });
 });

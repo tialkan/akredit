@@ -236,10 +236,20 @@ function metindekiSayilar(metin: string): Set<number> {
 const kacir = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 /** Kodun sözcük sınırıyla geçtiği yerler: "PÇ1", "PÇ10" ya da "XPÇ1" içinde bulunmaz (konsey3 2). */
 const kodDeseni = (kod: string) => new RegExp(`(?<![\\p{L}\\p{N}])${kacir(kod)}(?![\\p{L}\\p{N}])`, "giu");
+/** Metinde geçen herhangi bir çıktı kodu ("PÇ3", "PO12"): beyanda adı geçmese de değer aralığını keser (konsey3 2). */
+const herKodDeseni = /(?<![\p{L}\p{N}])\p{L}{1,6}\d+(?![\p{L}\p{N}])/gu;
+/** Öğrenci ya da kişi sayısı olan sayılar PÇ değeri sayılmaz (konsey3 2). */
+const sayiDeseni = /(?<![\p{L}\p{N}])(\d+(?:[.,]\d+)?)(?!\d|[.,]\d|\s*(?:öğrenci|kişi|katılımcı))/gu;
+/** Aralıktaki ilk PÇ değeri adayı: öğrenci/kişi sayısı olmayan ilk sayı. */
+function ilkDeger(metin: string): number | undefined {
+  for (const m of metin.matchAll(sayiDeseni)) return Number((m[1] ?? "").replace(",", "."));
+  return undefined;
+}
 
 /**
  * Beyan kanıt metninde geçmeyen sayı ya da PÇ kodu; boşsa beyan tutarlı. PÇ değeri yalnız kodun geçtiği satırda,
- * koddan sonra ve aynı satırdaki bir sonraki beyan kodundan önce aranır (konsey3 2).
+ * koddan sonra ve aynı satırdaki bir sonraki herhangi bir koddan önce aranır; yalnız ilk sayı (öğrenci/kişi sayısı
+ * değilse) değer sayılır (konsey3 2).
  */
 export function beyanSorunlari(b: Beyan): string[] {
   const kucuk = b.kanit.toLocaleLowerCase("tr");
@@ -258,7 +268,8 @@ export function beyanSorunlari(b: Beyan): string[] {
         for (const diger of kodlar) {
           for (const d of satir.slice(bas).matchAll(kodDeseni(diger))) son = Math.min(son, bas + d.index);
         }
-        if (metindekiSayilar(satir.slice(bas, son)).has(v)) degerVar = true;
+        for (const d of satir.slice(bas).matchAll(herKodDeseni)) son = Math.min(son, bas + d.index);
+        if (ilkDeger(satir.slice(bas, son)) === v) degerVar = true;
       }
     }
     if (!bulundu) sorunlar.push(`${pc} kodu`);
