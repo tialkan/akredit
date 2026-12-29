@@ -17,6 +17,8 @@ export interface GunlukKaydi {
   sureMs: number;
   boyut: number;
   durum: number;
+  /** Gövdedeki JSON-RPC ileti sayısı (toplu istekte dizi uzunluğu; gövde okunamadıysa 0). */
+  ileti: number;
 }
 
 export interface AcikHttpSecenekleri {
@@ -112,6 +114,11 @@ export class AdresKovasi {
     k.jeton -= 1;
     return { izin: true, bekle: 0 };
   }
+  /** Daha önce alınan jetonları geri verir (reddedilen istekte). Kapasiteyi aşmaz. */
+  geriVer(adres: string, adet: number): void {
+    const k = this.kovalar.get(adres);
+    if (k) k.jeton = Math.min(this.kapasite, k.jeton + adet);
+  }
   /** Jetonu yeniden kapasiteye dolmuş kayıtları siler. */
   temizle(simdiMs: number): void {
     for (const [a, k] of this.kovalar)
@@ -182,7 +189,7 @@ export function acikMcpIsleyici(s: AcikHttpSecenekleri = {}) {
 
   return async (istek: Request): Promise<Response> => {
     const bas = performance.now();
-    let kayit = { yontem: istek.method, arac: null as string | null, boyut: 0 };
+    let kayit = { yontem: istek.method, arac: null as string | null, boyut: 0, ileti: 0 };
     const bitir = (r: Response) => {
       gunluk({
         zaman: simdi().toISOString(),
@@ -191,6 +198,7 @@ export function acikMcpIsleyici(s: AcikHttpSecenekleri = {}) {
         sureMs: Math.round(performance.now() - bas),
         boyut: kayit.boyut,
         durum: r.status,
+        ileti: kayit.ileti,
       });
       return r;
     };
@@ -229,9 +237,22 @@ export function acikMcpIsleyici(s: AcikHttpSecenekleri = {}) {
     } catch {
       return bitir(rpcHata(400, -32700, "İleti JSON değil."));
     }
-    kayit = { ...kayit, ...yontemVeArac(govde) };
+    const iletiler = Array.isArray(govde) ? govde : [govde];
+    kayit = { ...kayit, ...yontemVeArac(govde), ileti: iletiler.length };
+    // Toplu istekte her ileti bir jeton harcar: ilk jeton gövde okunmadan alındı, kalanlar şimdi.
+    let ekJeton = 0;
+    for (let i = 1; i < iletiler.length; i++) {
+      const e = kova.al(adres, simdi().getTime());
+      if (!e.izin) {
+        kova.geriVer(adres, ekJeton);
+        return bitir(
+          rpcHata(429, -32000, "Çok fazla istek. Biraz bekleyip yeniden deneyin.", { "retry-after": String(e.bekle) }),
+        );
+      }
+      ekJeton++;
+    }
     // Dış katalog sorgusu yapan araç için adres başına ayrı, sıkı kota (toplu istekte her çağrı sayılır).
-    const kaynakCagrisi = (Array.isArray(govde) ? govde : [govde]).filter(
+    const kaynakCagrisi = iletiler.filter(
       (x) =>
         x &&
         typeof x === "object" &&
@@ -240,7 +261,9 @@ export function acikMcpIsleyici(s: AcikHttpSecenekleri = {}) {
     ).length;
     for (let i = 0; i < kaynakCagrisi; i++) {
       const k = kaynakKovasi.al(adres, simdi().getTime());
-      if (!k.izin)
+      if (!k.izin) {
+        // Reddedilen istek hiçbir çağrıyı çalıştırmaz: bu istekte düşülen jetonlar geri verilir.
+        kaynakKovasi.geriVer(adres, i);
         return bitir(
           rpcHata(
             429,
@@ -251,6 +274,7 @@ export function acikMcpIsleyici(s: AcikHttpSecenekleri = {}) {
             },
           ),
         );
+      }
     }
 
     const sunucu = acikSunucu({ simdi });

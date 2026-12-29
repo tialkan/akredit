@@ -86,7 +86,7 @@ describe("uçtan uca (SDK istemcisi)", () => {
     expect(kaynak?.sha256).toMatch(/^[0-9a-f]{64}$/u);
     const kayit = gunluk.find((g) => g.arac === "olcut_getir");
     expect(kayit).toBeDefined();
-    expect(Object.keys(kayit ?? {}).sort()).toEqual(["arac", "boyut", "durum", "sureMs", "yontem", "zaman"]);
+    expect(Object.keys(kayit ?? {}).sort()).toEqual(["arac", "boyut", "durum", "ileti", "sureMs", "yontem", "zaman"]);
     expect(JSON.stringify(gunluk)).not.toContain("B.1");
     await c.close();
   });
