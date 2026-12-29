@@ -130,8 +130,8 @@ describe("küçük grupta gizleme", () => {
     expect(g.notIstatistikleri.enKucuk).toBeNull();
     expect(g.notIstatistikleri.enBuyuk).toBeNull();
     expect(g.gizlilikNotu).toBe("Küçük grup: gizlilik için gösterilmedi.");
-    // 3/4 = 0,75 zaten 5 puanın katı.
-    expect(g.pcSaglanmasi[0]?.esikGecenOrani).toBe(0.75);
+    // PÇ 4 öğrencide ölçüldü (n<5): değer ve oran gizli (konsey2 4).
+    expect(g.pcSaglanmasi[0]).toMatchObject({ deger: null, esikGecenOrani: null, esikGecenSayisi: null });
   });
 
   it("n<10: oranlar 5 puana yuvarlanır", () => {
@@ -191,6 +191,26 @@ describe("küçük grupta gizleme", () => {
     const g = kucukGrupGizle(s);
     expect(g.ckBasarilari[0]).toMatchObject({ ortalama: null, ortanca: null, standartSapma: null });
     expect(g.notIstatistikleri).toMatchObject({ ortalama: null, ortanca: null, standartSapma: null });
+  });
+
+  it("n=1: PÇ değeri ve oranı gizli (değer o öğrencinin ÇK puanından gelir)", () => {
+    // Tek öğrenci, ÇK1 → PÇ1 katkı 3: PÇ değeri = ÇK1 ortalaması = 73, yani öğrencinin kendi puanı.
+    const s = dersiOlc(veri(["CK1"], { a: [73] }), { esik: 60, matris: { CK1: { PC1: p(3) } } });
+    expect(s.pcSaglanmasi[0]?.deger).toBe(73);
+    const g = kucukGrupGizle(s);
+    expect(g.pcSaglanmasi[0]).toMatchObject({ deger: null, esikGecenOrani: null, esikGecenSayisi: null });
+    expect(g.gizlilikNotu).toBeDefined();
+  });
+
+  it("n=5: PÇ değeri gösterilir", () => {
+    const s = dersiOlc(veri(["CK1"], { a: [50], b: [60], c: [70], d: [80], e: [90] }), {
+      esik: 60,
+      matris: { CK1: { PC1: p(3) } },
+    });
+    const g = kucukGrupGizle(s);
+    // (50+60+70+80+90)/5 = 70
+    expect(g.pcSaglanmasi[0]?.deger).toBe(70);
+    expect(g.pcSaglanmasi[0]?.esikGecenOrani).not.toBeNull();
   });
 });
 

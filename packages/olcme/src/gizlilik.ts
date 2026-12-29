@@ -5,6 +5,7 @@
 //          en büyük ve çeyrekler. Gizlilik notu yazılır. (n=1'de ortalama doğrudan o öğrencinin puanıdır.)
 //   n < 10: oran 5 puana (0,05) yuvarlanır ve oranın payı (esikGecenSayisi) null olur; pay yanında
 //          kalsaydı kesin oran pay/n'den yeniden hesaplanırdı.
+//   PÇ'de n < 5: değer (deger), oran ve pay null olur (konsey2 4).
 // Sınır: n < 20'de 0,05 adımı 1/n'den küçük olduğundan, n bilinirse yuvarlanmış oran payı yine tek
 // değere indirir. Yuvarlama sayıyı gizlemez, kesinliği gösterimden kaldırır; tek öğrenciyi koruyan n < 5
 // gizlemesidir. İmzalı kayıt (programKaydi) ham pay ve paydayı taşır (docs/olcme-yontemi.md).
@@ -54,6 +55,11 @@ export function kucukGrupGizle<T extends DersOlcmeSonucu>(s: T): GizliDersSonucu
   });
   const pcSaglanmasi = s.pcSaglanmasi.map((p): GizliPcSaglanmasi => {
     const n = p.olculenOgrenciSayisi;
+    // n < 5'te PÇ değeri de gizlenir: n=1'de değer o öğrencinin ÇK puanlarından gelir (konsey2 4).
+    if (n < GIZLEME_ESIGI) {
+      gizlendi = true;
+      return { ...p, deger: null, esikGecenSayisi: null, esikGecenOrani: null };
+    }
     return {
       ...p,
       esikGecenSayisi: n < YUVARLAMA_ESIGI ? null : p.esikGecenSayisi,

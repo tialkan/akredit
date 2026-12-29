@@ -323,13 +323,15 @@ describe("araçlar", () => {
     expect(r.hata).toBe(false);
     const s = r.veri.sonuc as {
       ckBasarilari: Record<string, unknown>[];
-      pcSaglanmasi: { pcKod: string; deger: number }[];
+      pcSaglanmasi: { pcKod: string; deger: number | null }[];
+      programKaydi: { pcSaglanmasi: { pcKod: string; deger: number }[] };
     };
-    // n=2 < 5: paylaşılan sonuçta ÇK ortalaması gizlenir (konsey 11 denetimi; n=1'de ortalama o öğrencinin
-    // puanı olurdu). Değer PÇ sağlanmasından (tek ÇK, P1 = Ö1 ortalaması) sınanır.
+    // n=2 < 5: paylaşılan sonuçta ÇK ortalaması ve PÇ değeri gizlenir (konsey 11 denetimi, konsey2 4; n=1'de
+    // ortalama o öğrencinin puanı olurdu). Değer imzalı kayıttan (tek ÇK, P1 = Ö1 ortalaması = (80+40)/2) sınanır.
     expect(s.ckBasarilari[0]?.ortalama).toBeNull();
     expect(s.ckBasarilari[0]).not.toHaveProperty("ogrenciler");
-    expect(s.pcSaglanmasi[0]).toMatchObject({ pcKod: "P1", deger: 60 });
+    expect(s.pcSaglanmasi[0]).toMatchObject({ pcKod: "P1", deger: null });
+    expect(s.programKaydi.pcSaglanmasi[0]).toMatchObject({ pcKod: "P1", deger: 60 });
   });
 
   it("ck_pc_hesapla girmeyen öğrenciyi ayrı sayar; istenirse 0 sayar", () => {

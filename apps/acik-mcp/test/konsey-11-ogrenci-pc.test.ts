@@ -35,7 +35,7 @@ describe("ck_pc_hesapla: öğrenci düzeyinde PÇ oranı", () => {
   // PÇ puanları 50, 62, 70, 80; eşik 60 → 62, 70, 80 geçer: 3/4.
   const r = ders("ORN401", [50, 62, 70, 80]);
   const s = r.veri.sonuc as {
-    pcSaglanmasi: { esikGecenSayisi: number | null; olculenOgrenciSayisi: number; esikGecenOrani: number }[];
+    pcSaglanmasi: { esikGecenSayisi: number | null; olculenOgrenciSayisi: number; esikGecenOrani: number | null }[];
     notIstatistikleri: { ceyrek1: number | null; ceyrek3: number | null; enKucuk: number | null };
     gizlilikNotu?: string;
     aracAgirligiKullan: boolean;
@@ -46,7 +46,13 @@ describe("ck_pc_hesapla: öğrenci düzeyinde PÇ oranı", () => {
     expect(r.hata).toBe(false);
     // Paylaşılan sonuçta payda 4 < 10: pay gösterilmez (pay ile payda yan yana kesin oranı verir; konsey 11
     // denetimi). Ham pay ve payda yalnız imzalı kayıtta (program birleştirmesi için; belgelenmiş sınır).
-    expect(s.pcSaglanmasi[0]).toMatchObject({ esikGecenSayisi: null, olculenOgrenciSayisi: 4, esikGecenOrani: 0.75 });
+    // Payda 4 < 5: oran ve PÇ değeri de gizlenir (konsey2 4).
+    expect(s.pcSaglanmasi[0]).toMatchObject({
+      esikGecenSayisi: null,
+      olculenOgrenciSayisi: 4,
+      esikGecenOrani: null,
+      deger: null,
+    });
     expect(s.programKaydi.pcSaglanmasi[0]).toMatchObject({ esikGecenSayisi: 3, olculenOgrenciSayisi: 4 });
     expect(s.programKaydi).toMatchObject({ aracAgirligiKullan: false, esik: 60 });
   });
@@ -87,16 +93,19 @@ describe("ck_pc_hesapla: araç ağırlığı (psikometri örneği)", () => {
     matris: { CK1: { P1: 2 } },
     ...(aracAgirligiKullan === undefined ? {} : { aracAgirligiKullan }),
   });
-  // Tek öğrenci (n=1 < 5): ÇK ortalaması paylaşılan sonuçta gizlenir (konsey 11 denetimi). Değer PÇ'den
-  // okunur: tek ÇK, P1 = ÇK1.
+  // Tek öğrenci (n=1 < 5): ÇK ortalaması ve PÇ değeri paylaşılan sonuçta gizlenir (konsey 11, konsey2 4).
+  // Değer imzalı kayıttan okunur (iki ondalığa yuvarlı): tek ÇK, P1 = ÇK1. 500/11 = 45,4545… → 45,45.
   const ck1 = (r: ReturnType<typeof calistir>) =>
-    (r.veri.sonuc as { pcSaglanmasi: { deger: number }[] }).pcSaglanmasi[0]?.deger;
+    (r.veri.sonuc as { programKaydi: Kayit }).programKaydi.pcSaglanmasi[0]?.deger;
+  const paylasilan = (r: ReturnType<typeof calistir>) =>
+    (r.veri.sonuc as { pcSaglanmasi: { deger: number | null }[] }).pcSaglanmasi[0]?.deger;
 
   it("false (varsayılan) 45,5; true 58,0 ve kayıtta yazılır", () => {
-    expect(ck1(calistir("ck_pc_hesapla", girdi()))).toBeCloseTo(500 / 11, 10);
-    expect(ck1(calistir("ck_pc_hesapla", girdi(false)))).toBeCloseTo(500 / 11, 10);
+    expect(ck1(calistir("ck_pc_hesapla", girdi()))).toBe(45.45);
+    expect(ck1(calistir("ck_pc_hesapla", girdi(false)))).toBe(45.45);
+    expect(paylasilan(calistir("ck_pc_hesapla", girdi()))).toBeNull();
     const t = calistir("ck_pc_hesapla", girdi(true));
-    expect(ck1(t)).toBeCloseTo(58, 10);
+    expect(ck1(t)).toBe(58);
     expect((t.veri.sonuc as { programKaydi: Kayit }).programKaydi.aracAgirligiKullan).toBe(true);
   });
 });
