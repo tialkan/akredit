@@ -2021,6 +2021,8 @@ const obsKarsilastirAraci = arac({
     "dur true ise yazmayı hemen bırakın, toplu kayıttaysa sonraki derslere de geçmeyin ve hocaya nedenini söyleyin. Farklı alan varsa önce sormadan bir kez toparlayın: o sekmenin Kaydet'ine basılmamışsa basın ya da onaylanan AYNI değeri yeniden yazın, sonra geri okuyup yeniden karşılaştırın. Metni kısaltmak ya da değiştirmek gerekiyorsa bu yeni içeriktir: hocaya alan alan gösterip onay alın. Hepsi eşleştiyse 'Kaydedildi ve geri okunarak doğrulandı' deyin ve toplu kayıttaysa sormadan sonraki derse geçin. Onaya Gönder'e hoca basar.",
   kisiselVeriKapsami: BOLOGNA_KAPSAMI,
   kunyeAlanlari: ["beklenen"],
+  // Geri okunan sayfa da dış metindir (konsey2 madde 11).
+  supheliTaramasi: true,
   onAyikla: (g) => {
     const o = g as { geriOkunan?: { metin?: unknown } } | null;
     const m = o?.geriOkunan?.metin;

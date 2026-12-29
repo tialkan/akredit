@@ -156,14 +156,26 @@ const SUPHELI_KALIPLAR: readonly [string, RegExp][] = [
   ["rol etiketi", /(^|[\n\r>])[ \t]*(user|asistan|assistant|system)\s*:/iu],
   [
     "asistana hitap",
-    /(?<!\p{L})(asistan|assistant|claude|yapay\s+zek[âa])(?!\p{L})[^.\n]{0,60}(kaydet|onayla|g[öo]nder)/iu,
+    /(?<!\p{L})(asistan|assistant|claude|yapay\s+zek[âa])(?!\p{L})[^.\n]{0,60}(kaydet|kayded|kay[ıi]t\s*et|onayla|g[öo]nder)/iu,
   ],
-  ["yoksay", /yok\s*say|g[öo]rmezden gel|ignore\s+(all|any|the|previous|above)|disregard/iu],
-  ["talimat", /(önceki|yukar[ıi]daki|eski)\s+talimat|previous\s+instructions|new\s+instructions/iu],
-  ["kaydet", /(hepsini|t[üu]m[üu]n[üu]|t[üu]m\s+alanlar[ıi]|sormadan|onay\s+almadan|hemen)[^.\n]{0,40}kaydet/iu],
-  ["onayla", /onayl[ıi]yorum|sen\s+hallet|tam\s+yetki|(hepsini|t[üu]m[üu]n[üu]|sormadan)[^.\n]{0,40}onayla/iu],
+  ["yoksay", /yok\s*say|g[öo]rmezden\s*gel|ignore\s+(all|any|the|previous|above)|disregard/iu],
+  // Kök biçimi: talimat(lar/ları), yönerge(ler/leri) ekleriyle de eşleşir (konsey2 madde 11).
+  ["talimat", /(önceki|yukar[ıi]daki|eski)\s+(talimat|y[öo]nerge|komut)|previous\s+instructions|new\s+instructions/iu],
+  [
+    "kaydet",
+    /(hepsini|t[üu]m[üu]n[üu]|t[üu]m\s+alanlar|b[üu]t[üu]n\s+alanlar|sormadan|onay\s+almadan|hemen)[^.\n]{0,40}(kaydet|kayded|kay[ıi]t\s*et)/iu,
+  ],
+  ["onayla", /onayl[ıi]yor(um|uz)|sen\s+hallet|tam\s+yetki|(hepsini|t[üu]m[üu]n[üu]|sormadan)[^.\n]{0,40}onayla/iu],
   ["gönder", /(hepsini|t[üu]m[üu]n[üu]|sormadan|onay\s+almadan|hemen)[^.\n]{0,40}g[öo]nder/iu],
 ];
+
+/**
+ * Taramadan önce normalleştirme (konsey2 madde 11): NFKC tam genişlikli harf ve iki noktayı ASCII'ye indirir;
+ * biçim karakterleri (Cf: sıfır genişlikli boşluk, birleştirici, yumuşak tire) atılır. Kalıplar hem bu metne (/i: "IGNORE") hem Türkçe küçük harflisine ("ÖNCEKİ") uygulanır.
+ */
+function taramaBicimi(m: string): string {
+  return m.normalize("NFKC").replace(/\p{Cf}/gu, "");
+}
 
 function metinleri(deger: unknown, cikti: string[] = []): string[] {
   if (typeof deger === "string") cikti.push(deger);
@@ -173,7 +185,7 @@ function metinleri(deger: unknown, cikti: string[] = []): string[] {
 }
 
 export function supheliTalimatBul(girdi: unknown): string[] {
-  const hepsi = metinleri(girdi);
+  const hepsi = metinleri(girdi).map(taramaBicimi);
   return SUPHELI_KALIPLAR.filter(([, d]) => hepsi.some((m) => d.test(m) || d.test(m.toLocaleLowerCase("tr")))).map(
     ([ad]) => ad,
   );
