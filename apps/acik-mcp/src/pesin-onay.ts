@@ -8,6 +8,9 @@
 // Belirteçte rakam yoktur (sayılar g-v harflerine çevrilir): kişisel veri taraması rakam dizisini kimlik ya da öğrenci
 // numarası sanabilirdi (bkz. surecImzasi).
 //
+// Yeniden başlatma (konsey3 madde 7): imza anahtarı kalıcı, iptal ve sayaç bellekte. İmzaya süreç başına rastgele
+// bir başlangıç değeri girer; süreç yeniden başlarsa önceki bütün belirteçler geçersiz olur ("dur" iptali kaybolmaz).
+//
 // Sınırlar: iptal listesi ve ders sayacı süreç belleğindedir; süresi dolan kayıtlar her kullanımda budanır. Süreç yeniden başlarsa sayaç sıfırlanır, ama belirteç
 // yine en çok PESIN_ONAY_OMRU_DK dakika geçerlidir. Çok süreçli dağıtımda her süreç kendi sayacını tutar.
 //
@@ -29,6 +32,9 @@ export const PESIN_ONAY_DERS_SINIRI = 15;
 
 const ONEK = "pesin";
 const ALAN = "pesin-onay";
+/** Süreç başına rastgele değer: imza alanına eklenir, yeniden başlatma eski belirteçleri geçersiz kılar. */
+let baslangic = randomBytes(16).toString("hex");
+const imzaAlani = () => `${ALAN}:${baslangic}`;
 
 /** Sayıyı rakamsız yazar: onaltılık haneler g-v harflerine çevrilir. */
 const harfle = (n: number) =>
@@ -78,12 +84,13 @@ export function pesinOnayBellekBoyutu(): { iptal: number; sayac: number } {
   return { iptal: iptalEdilen.size, sayac: yazilanDersler.size };
 }
 
-/** Yalnız testler için: süreç belleğindeki iptal, sayaç ve şüpheli bayrağını sıfırlar. */
+/** Yalnız testler için: süreç belleğini sıfırlar ve başlangıç değerini yeniler (yeniden başlatmayı taklit eder). */
 export function pesinOnayBelleginiSifirla(): void {
   iptalEdilen.clear();
   verilen.clear();
   yazilanDersler.clear();
   supheliDakika = null;
+  baslangic = randomBytes(16).toString("hex");
 }
 
 /** Belirteç üretir. Kimlik verilmezse rastgele üretilir (testte sabit verilir). */
@@ -96,7 +103,7 @@ export function pesinOnayBelirteciUret(
   verilen.set(kimlik, son);
   const govde = `${ONEK}-${kimlik}-${harfle(son)}-${harfle(PESIN_ONAY_DERS_SINIRI)}`;
   return {
-    belirtec: `${govde}-${surecImzasi(ALAN, govde)}`,
+    belirtec: `${govde}-${surecImzasi(imzaAlani(), govde)}`,
     sonKullanma: new Date(son * 60_000).toISOString(),
     dersSiniri: PESIN_ONAY_DERS_SINIRI,
   };
@@ -118,7 +125,7 @@ export function pesinOnayDenetle(deger: string | undefined, simdi: Date): PesinO
   };
   if (p.length !== 5 || p[0] !== ONEK) return gecersiz;
   const [, kimlik = "", sonH = "", sinirH = "", imza = ""] = p;
-  if (!surecImzasiDogru(ALAN, p.slice(0, 4).join("-"), imza)) return gecersiz;
+  if (!surecImzasiDogru(imzaAlani(), p.slice(0, 4).join("-"), imza)) return gecersiz;
   const son = sayiya(sonH);
   const sinir = sayiya(sinirH);
   if (son === null || sinir === null) return gecersiz;
