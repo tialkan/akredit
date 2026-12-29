@@ -467,13 +467,26 @@ function programIskeleti(cerceveKod: string, bolum: string | undefined) {
     sha256: kaynak.sha256,
     erisimTarihi: kaynak.erisimTarihi,
   });
+  const kanitKaynaklari = new Map<string, { kaynak: Kaynak; sayfalar: number[] }>();
   const olcutler = (kodlar: readonly string[]) =>
     kodlar.map((k) => {
       const o = olcutBul(c, k);
+      // Önce resmî kanıt listesi: olcut_getir ile aynı listeyi verir (konsey2 5).
+      const kanitlar = kanitListesi(c.kod, o.kod);
+      for (const m of kanitlar) {
+        if (!m.kaynak?.dosya) continue;
+        const k = kanitKaynaklari.get(m.kaynak.dosya) ?? { kaynak: ozguKaynagi(m.kaynak), sayfalar: [] };
+        k.sayfalar.push(m.kaynak.sayfa);
+        kanitKaynaklari.set(m.kaynak.dosya, k);
+      }
       return {
         kod: o.kod,
         baslik: o.baslik,
-        gerekenKanitlar: o.ornekKanitlar?.length ? o.ornekKanitlar : [DOGRULANMADI],
+        gerekenKanitlar: kanitlar.length
+          ? kanitlar.map(kanitMaddesiYaz)
+          : o.ornekKanitlar?.length
+            ? o.ornekKanitlar
+            : [DOGRULANMADI],
       };
     });
   return {
@@ -508,6 +521,7 @@ function programIskeleti(cerceveKod: string, bolum: string | undefined) {
             secili.flatMap((b) => [b.sayfa, ...b.altBasliklar.map((a) => a.sayfa)]),
           ),
       aralikli(belgeKaynagi(c, c.kaynak?.dosya, null), []),
+      ...[...kanitKaynaklari.values()].map((k) => aralikli(k.kaynak, k.sayfalar)),
     ],
   };
 }
