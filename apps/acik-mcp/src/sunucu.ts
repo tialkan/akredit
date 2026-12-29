@@ -87,8 +87,22 @@ function hazirla(
   // Öğrenci listesi bloğu (konsey 2026-12 madde 6): Bologna kapsamında ad tek tek aranmaz; liste düzeni atılır.
   const atilan = [...ayik.atilan];
   let ileti = ayik.ileti;
-  if (kapsam === "ogrenci") {
+  if (kapsam !== "yok") {
     const liste = girdidenOgrenciListesiAyikla(girdi);
+    // "tam" kapsamda (not tablosu, ÇK/PÇ) satır atmak hesabı sessizce değiştirir; liste görülürse istek reddedilir.
+    if (liste.atilanSatir && kapsam === "tam")
+      return {
+        hata: {
+          veri: {
+            hata: [ogrenciListesiIletisi(liste.atilanSatir), a.kisiselVeriIpucu, KISISEL_VERI_GITTI_NOTU]
+              .filter(Boolean)
+              .join(" "),
+            kod: "kisisel_veri",
+            not: AKREDIT_NOTU,
+          },
+          hata: true,
+        },
+      };
     if (liste.atilanSatir) {
       girdi = liste.girdi;
       atilan.push("öğrenci listesi");

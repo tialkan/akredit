@@ -713,8 +713,9 @@ export const kaynakDogrulaAraci = arac({
     "Yalnız 'katalogda_bulundu' olan kaynakları hocaya künyesi ve bağlantısıyla gösterin; uygunluğuna hoca karar verir. Bologna araçlarına kaynağı { kunye, dogrulama: { durum, baglanti, imza } } olarak aynen verin. 'bulunamadi' dönerse hocaya 'ne yapayım' diye sormayın: kendi web aramanızla aynı konuda en çok 2 başka aday (ISBN ya da DOI ile) bulup bu aracı bir kez daha çağırın; yine bulunamazsa alanı 'EKSİK: ders kaynağı' bırakıp akışı sürdürün, son özette sorun. 'bulunamadi' olan kaynağı asla kendiniz önermeyin; hoca o eseri kullandığını söylerse yalnız hocanın verdiği bilgiyle dogrulama: 'hoca_beyani' olarak yazın.",
   kunyeAlanlari: ["kaynaklar"],
   disAg: true,
-  // Künye ve katalog numaraları kişisel veri değildir; ISBN gibi uzun sayılar numara deseniyle karışmasın.
-  kisiselVeriKapsami: "yok",
+  // Metin yurt dışındaki kataloglara gider (konsey2 14); bu yüzden "yok" değil "ogrenci" kapsamı: T.C. kimlik no,
+  // IBAN ve öğrenci listesi denetlenir. Künye alanlarında yazar adı ve ISBN gibi uzun sayılar serbesttir.
+  kisiselVeriKapsami: "ogrenci",
   girdi: z.object({
     kaynaklar: z.array(KaynakSorgusu).min(1).max(EN_COK_KAYNAK),
   }),

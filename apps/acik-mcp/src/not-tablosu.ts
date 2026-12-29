@@ -2,8 +2,8 @@
 // o1, o2, ... takma adı alır.
 //
 // Kişisel veri (dış inceleme 2026-11-05): tablo sohbete yapıştırıldığı anda yapay zekâ sağlayıcısına gitmiştir;
-// sunucunun sonradan sütun atması bunu geri almaz. Bu yüzden ad, soyad ya da öğrenci numarası sütunu ya da 9-11
-// haneli bir numara görülürse tablo işlenmez; hoca bu sütunları Excel'de silip yalnız not sütunlarını yapıştırır ya
+// sunucunun sonradan sütun atması bunu geri almaz. Bu yüzden ad, soyad ya da öğrenci numarası sütunu ya da 6 ve
+// daha çok haneli bir numara görülürse tablo işlenmez; hoca bu sütunları Excel'de silip yalnız not sütunlarını yapıştırır ya
 // da verinin tarayıcıdan çıkmadığı hesaplayıcıyı kullanır. Değerler hiçbir yere yazılmaz. Sütun başlıklarından ölçme
 // aracı, soru numarası, tam puan ve ders çıktısı (ÇK) eşlemesi sezilir; sezilemeyen bilgi tahmin edilmez, eksikler
 // listesine girer. Sayılar yalnız tablodan okunur.
@@ -62,7 +62,7 @@ export function kimlikSutunlari(satirlar: string[][]): number[] {
   baslik.forEach((b, j) => {
     const degerler = veri.map((r) => r[j] ?? "").filter((x) => x.trim());
     const harfli = degerler.filter((x) => /\p{L}{2,}/u.test(x) && !/^[-–]?$/u.test(x)).length;
-    const uzunSayi = degerler.filter((x) => /^\d{7,}$/u.test(x.replace(/\s/gu, ""))).length;
+    const uzunSayi = degerler.filter((x) => /^\p{L}{0,3}[-/]?\d{6,}$/u.test(x.replace(/\s/gu, ""))).length;
     const yari = degerler.length / 2;
     if (esler(KIMLIK_BASLIGI, b) || (degerler.length && (harfli > yari || uzunSayi > yari)))
       if (!esler(HESAP_BASLIGI, b) || uzunSayi > yari) sonuc.push(j);
@@ -153,13 +153,17 @@ export const OGRENCI_VERISI_UYARISI =
 /** Kişisel veri görülünce verilen ileti (aynen). */
 export const NOT_TABLOSU_KISISEL_ILETI = OGRENCI_VERISI_UYARISI;
 
-const UZUN_NUMARA = /(?<![\d.,])\d{9,11}(?![\d.,]\d)/u;
+// Konsey2 14: 6 haneli ve harf önekli (B2600011) numaralar da yakalanır; puan hücresi 6 hane olmaz.
+const UZUN_NUMARA = /(?<![\d.,])\d{6,12}(?![\d.,]\d)/u;
 
-/** Tabloda kimlik sütunu (ad, soyad, numara...) ya da 9-11 haneli numara var mı? Varsa red iletisi döner. */
+/** Tabloda kimlik sütunu (ad, soyad, numara...) ya da 6+ haneli numara var mı? Varsa red iletisi döner. */
 export function notTablosuKisiselVeri(metin: string): string | null {
   const { satirlar } = tabloOku(metin);
   if (satirlar.length >= 2 && kimlikSutunlari(satirlar).length) return NOT_TABLOSU_KISISEL_ILETI;
-  if (satirlar.some((r) => r.some((h) => UZUN_NUMARA.test(h.replace(/\s/gu, ""))))) return NOT_TABLOSU_KISISEL_ILETI;
+  // takmaAdEkle'nin koyduğu "Takma ad" sütunu (o100000 gibi) numara sayılmaz.
+  const takma = /^takma ad$/iu.test((satirlar[0]?.[0] ?? "").trim());
+  const hucre = (h: string, j: number) => !(takma && j === 0) && UZUN_NUMARA.test(h.replace(/\s/gu, ""));
+  if (satirlar.some((r) => r.some(hucre))) return NOT_TABLOSU_KISISEL_ILETI;
   return null;
 }
 
@@ -177,7 +181,7 @@ export const notTablosuAyristirAraci = arac({
   ad: "not_tablosu_ayristir",
   supheliTaramasi: true,
   baslik: "Not tablosunu ayrıştır",
-  aciklama: `Excel ya da CSV'den yapıştırılan not tablosunu ÇK/PÇ hesabına hazırlar. Tablo istemeden ÖNCE hocaya şunu söyleyin: "${OGRENCI_VERISI_UYARISI}" Hoca yine burada isterse devam edin. Tabloda yalnız not sütunları olmalı: ad, soyad ya da numara sütunu ya da 9-11 haneli numara görülürse tablo işlenmez. Öğrencilere o1, o2 takma adı verir. Başlıklardan sınav, soru, tam puan ve ders çıktısı eşlemesini sezer; eksikleri listeler.`,
+  aciklama: `Excel ya da CSV'den yapıştırılan not tablosunu ÇK/PÇ hesabına hazırlar. Tablo istemeden ÖNCE hocaya şunu söyleyin: "${OGRENCI_VERISI_UYARISI}" Hoca yine burada isterse devam edin. Tabloda yalnız not sütunları olmalı: ad, soyad ya da numara sütunu ya da 6 ve daha çok haneli numara görülürse tablo işlenmez. Öğrencilere o1, o2 takma adı verir. Başlıklardan sınav, soru, tam puan ve ders çıktısı eşlemesini sezer; eksikleri listeler.`,
   sonrakiAdim:
     "Eksik yoksa hocaya soru sormadan ckPcHesaplaTaslagi'ni hemen ck_pc_hesapla'ya verin. Eksik varsa (tam puan, soru-çıktı eşlemesi, sınav ağırlığı) hepsini TEK mesajda, numaralı sorun; tahmin etmeyin, sütun sütun ayrı mesaj açmayın.",
   kisiselVeriIpucu: NOT_TABLOSU_KISISEL_ILETI,

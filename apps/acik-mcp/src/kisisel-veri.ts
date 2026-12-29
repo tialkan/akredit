@@ -170,8 +170,22 @@ const NOT_YA_DA_NUMARA = /^(?:\d+(?:[.,]\d+)?|[A-Z]{1,2}[+-]?|G|GR|DZ)$/u;
 const UNVAN_YA_DA_KOD = /(?<![\p{L}])(?:Prof|Doç|Dr|Öğr|Arş|Gör|Okt|Üyesi)(?![\p{L}])|\b\p{Lu}{2,5}\s?\d{3,4}\b/u;
 const ADDAN_BASKA = TUM_TURLER.filter((t) => t !== "KİŞİ");
 
+/** Küçük harfli adları sözcük başı büyük harfe çevirir (konsey2 14: "zeynep kaya;70" de liste satırıdır). */
+const basHarfBuyuk = (x: string) =>
+  x.replace(/\p{L}+/gu, (w) => w.charAt(0).toLocaleUpperCase("tr") + w.slice(1).toLocaleLowerCase("tr"));
+
 function ogrenciSatiriMi(satir: string): boolean {
-  const t = satir.replace(/\s+/gu, " ").trim();
+  // Tırnaklar (CSV dışa aktarımı) atılır; küçük harfli satır sözcük başı büyük harfle denenir.
+  const sade = satir
+    .replace(/["'“”‘’«»]/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+  if (!sade) return false;
+  if (sade === sade.toLocaleLowerCase("tr") && /\p{L}/u.test(sade)) return satirDene(basHarfBuyuk(sade));
+  return satirDene(sade);
+}
+
+function satirDene(t: string): boolean {
   if (!t || UNVAN_YA_DA_KOD.test(t)) return false;
   const m = OGRENCI_SATIRI.exec(t);
   if (!m?.[1] || !m[2]) return false;
@@ -179,6 +193,22 @@ function ogrenciSatiriMi(satir: string): boolean {
   if (!parcalar.length || !parcalar.some((p) => /\d/u.test(p) || HARF_NOTU.test(p))) return false;
   if (!parcalar.every((p) => NOT_YA_DA_NUMARA.test(p))) return false;
   return maskele(m[1], { kapali: ADDAN_BASKA }).eslemeler.length > 0;
+}
+
+/**
+ * Tek satıra dizilmiş liste (konsey2 14): "Zeynep Kaya 70, Mert Demir 55, ..." ya da "A B;70;80;C D;55;60".
+ * Satır, ardından harf gelen ayıraçlardan bölünür; eşiği aşan ardışık öğrenci kaydı varsa satır listedir.
+ */
+function tekSatirListeMi(satir: string): boolean {
+  const parcalar = satir.split(/[,;|](?=\s*["'“‘]?\p{L})/u);
+  if (parcalar.length < OGRENCI_LISTESI_ESIGI) return false;
+  let dizi = 0;
+  for (const p of parcalar) {
+    // Listenin ilk kaydı cümle sonuna yapışık olabilir ("Amaç: giriş. Zeynep Kaya 70"): son cümle de denenir.
+    dizi = ogrenciSatiriMi(p) || ogrenciSatiriMi(p.replace(/^.*[.:!?]\s+/u, "")) ? dizi + 1 : 0;
+    if (dizi >= OGRENCI_LISTESI_ESIGI) return true;
+  }
+  return false;
 }
 
 /** Ardışık (boş satırlar araya girebilir) öğrenci satırı dizilerinden eşiği aşanların sıra numaraları. */
@@ -192,7 +222,10 @@ function atilacaklar(satirlar: readonly string[]): Set<number> {
   satirlar.forEach((s, i) => {
     if (!s.trim()) return;
     if (ogrenciSatiriMi(s)) dizi.push(i);
-    else kapat();
+    else {
+      kapat();
+      if (tekSatirListeMi(s)) atilacak.add(i);
+    }
   });
   kapat();
   return atilacak;
