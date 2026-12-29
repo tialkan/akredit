@@ -324,7 +324,7 @@ const olcutGetir = arac({
   aciklama:
     "Bir ölçütün resmî metnini kaynak belge, sayfa ve dosya özetiyle getirir; üst ve alt ölçütler, EPDAD göstergeleri, MÜDEK ve FEDEK programa özgü bölümleri de gelir. Metin tahminle doldurulmaz.",
   sonrakiAdim:
-    "Alt ölçütse sormadan olgunluk_duzeyleri'ni çağırın. Resmî metni, düzeyleri ve kanıt kontrol listesini tek mesajda gösterin; sonda kısa bir satırla başka ölçüt ya da öz değerlendirme iskeleti önerin; iskelet için oz_degerlendirme_iskeleti'ne bu yanıttaki cerceveKod'u cerceve olarak verin (YÖKAK'ta vermeyin).",
+    "Resmî metni ve kanıt kontrol listesini tek mesajda gösterin; sonda kısa bir satırla başka ölçüt ya da öz değerlendirme iskeleti önerin.",
   girdi: z.object({
     kod: z
       .string()
@@ -360,7 +360,23 @@ const olcutGetir = arac({
     const ekler = olcutEkleri(CERCEVE.kod, o.kod, bolum ? [bolum] : []);
     const kanitlar = kanitListesi(CERCEVE.kod, o.kod);
     const ust = tumOlcutler(CERCEVE.olcutler).find((x) => x.altOlcutler.includes(o)) ?? null;
+    const olgunlukDuzeyiVar = Boolean(o.olgunlukTanimlari?.length);
+    const programda = PROGRAM_CERCEVELERI.some((x) => x.kod === CERCEVE.kod);
+    const sablonVar = !programda || ODR_SABLONLARI.some((x) => x.cerceveKod === CERCEVE.kod);
+    // Konsey 2 madde 9: olgunluk düzeyi yalnız tanımlı olduğu ölçütte önerilir; program çerçevelerinde yoktur.
+    const sonrakiAdim = `${
+      olgunlukDuzeyiVar
+        ? "Sormadan olgunluk_duzeyleri'ni çağırın. Resmî metni, 1-5 düzeylerini ve kanıt kontrol listesini tek mesajda gösterin;"
+        : "Resmî metni ve kanıt kontrol listesini tek mesajda gösterin; bu ölçütte olgunluk düzeyi tanımlı değildir;"
+    } ${
+      !sablonVar
+        ? "sonda kısa bir satırla başka ölçüt önerin; bu çerçeve için öz değerlendirme şablonu yoktur."
+        : `sonda kısa bir satırla başka ölçüt ya da öz değerlendirme iskeleti önerin; iskelet için oz_degerlendirme_iskeleti'ni ${
+            programda ? `cerceve: '${CERCEVE.kod}' ile çağırın.` : "cerceve vermeden çağırın."
+          }`
+    }`;
     return {
+      sonrakiAdim,
       sonuc: {
         cerceve: `${CERCEVE.ad} ${CERCEVE.surum}`,
         ...(notu ? { surumNotu: notu } : {}),
@@ -372,7 +388,7 @@ const olcutGetir = arac({
         baslikDurumu: o.baslikDurumu,
         ust: ust ? { kod: ust.kod, baslik: ust.baslik } : null,
         altOlcutler: o.altOlcutler.map((a) => ({ kod: a.kod, baslik: a.baslik })),
-        olgunlukDuzeyiVar: Boolean(o.olgunlukTanimlari?.length),
+        olgunlukDuzeyiVar,
         uzmanDogrulamasi: CERCEVE.dogrulandi ? "yapıldı" : "bekliyor",
         ...(bolumler.length
           ? {

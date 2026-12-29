@@ -272,7 +272,7 @@ describe("araçlar", () => {
     expect(metin).toContain("MÜDEK → mudek-lisans");
     // olcut_getir de iskelete çerçeveyle yönlendirir.
     const g = calistir("olcut_getir", { kod: "1", cerceve: "mudek-lisans" });
-    expect(JSON.stringify(g)).toMatch(/cerceveKod'u cerceve olarak/u);
+    expect(JSON.stringify(g)).toMatch(/oz_degerlendirme_iskeleti'ni cerceve: 'mudek-lisans' ile/u);
   });
 
   it("bologna_denetle AKTS-iş yükü uyumsuzluğunu ve değerlendirme toplamını bulur", () => {
