@@ -20,7 +20,7 @@
 
 import { z } from "zod";
 import { OGRENCI_VERISI_UYARISI } from "./not-tablosu.ts";
-import { pesinOnayAcilabilir, pesinOnayBelirteciUret } from "./pesin-onay.ts";
+import { PESIN_ONAY_OMRU_DK, pesinOnayAcilabilir, pesinOnayBelirteciUret, pesinOnayDurdur } from "./pesin-onay.ts";
 import { AracHatasi, arac, ICERIK_TEYIT_SORUSU, KOD_KAYNAGI, pesinOnayVar, TARAMA_SECENEKLERI } from "./temel.ts";
 import { devamCumlesi, GIRIS_KURALI_HOCAYA, PAROLA_GUVENCESI } from "./yardim.ts";
 
@@ -500,11 +500,17 @@ const NIYET_PUANLARI: [string, RegExp, number][] = [
 ];
 const SAYI_SOZCUKLERI: Record<string, string> = { bir: "1", iki: "2", üç: "3", dört: "4", beş: "5", altı: "6" };
 // Menüye dönüş yalnız kısa mesajda (en çok 3 sözcük): uzun ve açık niyetli cümlede "menü" geçmesi puanlamayı kesmez.
-const MENUYE_DONUS = /vazgeç|iptal|menü|(?<!\p{L})geri(?!\p{L})(?! bildirim)/iu;
+// "dur" ve "durdur" da dönüştür (konsey2 madde 13); "durum" eşleşmez.
+const MENUYE_DONUS = /vazgeç|iptal|menü|(?<!\p{L})(dur|durdur)(?!\p{L})|(?<!\p{L})geri(?!\p{L})(?! bildirim)/iu;
 const kisaMesaj = (m: string) => m.split(/\s+/u).filter(Boolean).length <= 3;
+/** Kısa vazgeçme mesajı mı ("dur", "vazgeç", "iptal", "menü", "geri"): menüye döner, peşin onay kapanır. */
+export function menuyeDonus(mesaj: string | undefined): boolean {
+  const m = (mesaj ?? "").toLocaleLowerCase("tr").trim();
+  return kisaMesaj(m) && MENUYE_DONUS.test(m);
+}
 export function niyetCoz(mesaj: string | undefined): string | null {
   const m = (mesaj ?? "").toLocaleLowerCase("tr").trim();
-  if (kisaMesaj(m) && MENUYE_DONUS.test(m)) return null;
+  if (menuyeDonus(m)) return null;
   const yalin = m.replace(/[).]$/u, "").trim();
   const sayi = SAYI_SOZCUKLERI[yalin] ?? yalin;
   if (/^[0-9]+$/u.test(sayi)) return Number(sayi) >= 1 && Number(sayi) <= ODAKLAR.length + 1 ? sayi : null;
@@ -593,7 +599,16 @@ export const akreditBaslaAraci = arac({
     const girdiVar = girdiGeldi(hamMesaj);
     const kullaniciMesaji = hamMesaj?.slice(0, KULLANICI_MESAJI_SINIRI);
     const no = odak === "otomatik" ? niyetCoz(kullaniciMesaji) : odak === "menu" ? null : odak;
-    const temel = no ? odakBaslangici(no) : baslangic();
+    // Konsey2 madde 13: hocanın "dur"u (ve vazgeçme sözü) bu süreçte verilmiş peşin onay belirteçlerini kapatır.
+    const durduruldu = menuyeDonus(kullaniciMesaji) && pesinOnayDurdur(b.simdi()) > 0;
+    const temelHam = no ? odakBaslangici(no) : baslangic();
+    const temel = durduruldu
+      ? {
+          ...temelHam,
+          pesinOnayKapandi:
+            "Peşin onay kapatıldı. Bundan sonra her OBS kaydından önce hocadan bir kez onay alın; önceki belirteci kullanmayın.",
+        }
+      : temelHam;
     // Peşin onay yalnız OBS'ye yazan odaklarda (Bologna paketi, öğrenme çıktısı) anlamlıdır.
     const obsYazar = no === "1" || no === "2";
     const pesinIstendi = obsYazar && pesinOnayVar(kullaniciMesaji);
@@ -614,8 +629,7 @@ export const akreditBaslaAraci = arac({
       : pesinIstendi
         ? {
             ...temel,
-            pesinOnayReddi:
-              "Az önce okunan bir sayfada onay ya da talimat benzeri metin görüldü. Bu yüzden peşin onay şimdilik açılmıyor; her kayıttan önce hocadan bir kez onay alın.",
+            pesinOnayReddi: `Son ${PESIN_ONAY_OMRU_DK} dakikada taranan bir metinde (OBS sayfası ya da yapıştırılan metin) onay ya da talimat benzeri ifade görüldü. Bu yüzden peşin onay şimdilik açılmıyor; her kayıttan önce hocadan bir kez onay alın.`,
           }
         : obsYazar
           ? {

@@ -42,7 +42,13 @@ const sayiya = (s: string): number | null => {
 };
 
 /** Kimlik → belirtecin son kullanma dakikası. Süresi dolan kayıt budanır (konsey2 madde 12). */
-const iptalEdilen = new Map<string, number>();
+const iptalEdilen = new Map<string, { son: number; neden: string }>();
+/** Bu süreçte verilen ve süresi dolmamış belirteçler (kimlik → son dakika): hoca "dur" deyince hepsi kapanır. */
+const verilen = new Map<string, number>();
+const SUPHELI_NEDEN =
+  "Okunan sayfada onay ya da talimat benzeri metin görüldüğü için peşin onay kapatıldı. Her yazma için hocadan bir kez onay alın.";
+const DUR_NEDEN =
+  "Hoca 'dur' dediği için peşin onay kapatıldı. Her yazma için hocadan bir kez onay alın; peşin onay için hoca yeniden istemeli.";
 const yazilanDersler = new Map<string, { son: number; dersler: Set<string> }>();
 /** Son şüpheli metin görülen dakika (süreç geneli). */
 let supheliDakika: number | null = null;
@@ -62,7 +68,8 @@ export function pesinOnayAcilabilir(simdi: Date): boolean {
 /** Süresi dolmuş belirteçlerin iptal ve sayaç kayıtlarını siler: süresi dolan belirteç zaten reddedilir. */
 function buda(simdi: Date): void {
   const d = dakika(simdi);
-  for (const [k, son] of iptalEdilen) if (d >= son) iptalEdilen.delete(k);
+  for (const [k, v] of iptalEdilen) if (d >= v.son) iptalEdilen.delete(k);
+  for (const [k, son] of verilen) if (d >= son) verilen.delete(k);
   for (const [k, v] of yazilanDersler) if (d >= v.son) yazilanDersler.delete(k);
 }
 
@@ -74,6 +81,7 @@ export function pesinOnayBellekBoyutu(): { iptal: number; sayac: number } {
 /** Yalnız testler için: süreç belleğindeki iptal, sayaç ve şüpheli bayrağını sıfırlar. */
 export function pesinOnayBelleginiSifirla(): void {
   iptalEdilen.clear();
+  verilen.clear();
   yazilanDersler.clear();
   supheliDakika = null;
 }
@@ -84,6 +92,8 @@ export function pesinOnayBelirteciUret(
   kimlik: string = harfle(randomBytes(6).readUIntBE(0, 6)),
 ): { belirtec: string; sonKullanma: string; dersSiniri: number } {
   const son = Math.floor(simdi.getTime() / 60_000) + PESIN_ONAY_OMRU_DK;
+  buda(simdi);
+  verilen.set(kimlik, son);
   const govde = `${ONEK}-${kimlik}-${harfle(son)}-${harfle(PESIN_ONAY_DERS_SINIRI)}`;
   return {
     belirtec: `${govde}-${surecImzasi(ALAN, govde)}`,
@@ -115,12 +125,10 @@ export function pesinOnayDenetle(deger: string | undefined, simdi: Date): PesinO
   if (simdi.getTime() >= son * 60_000)
     return { durum: "suresi_dolmus", neden: "Peşin onayın süresi doldu. Hocadan bu yazma için bir kez onay alın." };
   // Belirteç son şüpheli metinden önce ya da aynı dakikada verildiyse kapalıdır.
-  if (iptalEdilen.has(kimlik) || (supheliDakika !== null && son - PESIN_ONAY_OMRU_DK <= supheliDakika))
-    return {
-      durum: "iptal",
-      neden:
-        "Okunan sayfada onay ya da talimat benzeri metin görüldüğü için peşin onay kapatıldı. Her yazma için hocadan bir kez onay alın.",
-    };
+  const iptal = iptalEdilen.get(kimlik);
+  if (iptal) return { durum: "iptal", neden: iptal.neden };
+  if (supheliDakika !== null && son - PESIN_ONAY_OMRU_DK <= supheliDakika)
+    return { durum: "iptal", neden: SUPHELI_NEDEN };
   return { durum: "gecerli", kimlik, sonKullanma: new Date(son * 60_000).toISOString(), dersSiniri: sinir };
 }
 
@@ -156,8 +164,24 @@ export function pesinOnayIptal(deger: string | undefined, simdi: Date): boolean 
   buda(simdi);
   const d = pesinOnayDenetle(deger, simdi);
   if (d.durum !== "gecerli") return false;
-  iptalEdilen.set(d.kimlik, dakika(new Date(d.sonKullanma)));
+  iptalEdilen.set(d.kimlik, { son: dakika(new Date(d.sonKullanma)), neden: SUPHELI_NEDEN });
   return true;
+}
+
+/**
+ * Hoca "dur" dedi (konsey2 madde 13): bu süreçte verilmiş bütün geçerli belirteçler kapanır. Şüpheli metin bayrağından
+ * farklı olarak yeni belirteç vermeyi engellemez; hoca yeniden isterse yeni belirteç alınır. Kapanan sayısı döner.
+ */
+export function pesinOnayDurdur(simdi: Date): number {
+  buda(simdi);
+  let n = 0;
+  for (const [k, son] of verilen) {
+    if (iptalEdilen.has(k)) continue;
+    n++;
+    iptalEdilen.set(k, { son, neden: DUR_NEDEN });
+  }
+  verilen.clear();
+  return n;
 }
 
 /**
