@@ -425,8 +425,11 @@ function pcHesapla(
       ckSayisi++;
       katkili.push({ c, katki: hucre.puan });
     }
+    // Değer ve oran aynı öğrenci kümesinden (olcme-1.4.0): değer, ölçülen öğrencilerin PÇ(ö) ortalamasıdır.
+    // Her öğrenci bütün katkılı ÇK'larda ölçüldüyse eski formülle (ÇK ortalamalarının ağırlıklı ortalaması) aynıdır.
     let olculen = 0;
     let gecen = 0;
+    let ogrenciToplami = 0;
     for (const o of ogrenciler) {
       let p = 0;
       let k = 0;
@@ -438,6 +441,7 @@ function pcHesapla(
       }
       if (k <= 0) continue;
       olculen++;
+      ogrenciToplami += p / k;
       if (esikGecti(p / k, esik)) gecen++;
     }
     const oran = olculen > 0 ? gecen / olculen : null;
@@ -448,7 +452,7 @@ function pcHesapla(
       bulgu("uyari", "pc-oran-hedefi-alti", pc, `Eşiği geçen öğrenci oranı hedefin (%${oranHedefi}) altında.`);
     return {
       pcKod: pc,
-      deger: ckSayisi > 0 ? pay / katkiToplami : null,
+      deger: ckSayisi > 0 && olculen > 0 ? ogrenciToplami / olculen : null,
       katkiToplami,
       ckSayisi,
       olculenOgrenciSayisi: olculen,

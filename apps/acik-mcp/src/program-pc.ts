@@ -165,7 +165,7 @@ export function programKaydiUret(s: {
     // ve imza geçmez. Program değeri zaten bir ondalıkla gösterilir.
     .map((p) => ({
       pcKod: p.pcKod,
-      deger: Math.round(p.deger * 100) / 100,
+      deger: ondalikYuvarla(p.deger, 2),
       katkiToplami: p.katkiToplami,
       ckSayisi: p.ckSayisi,
       esikGecenSayisi: p.esikGecenSayisi,
@@ -262,7 +262,16 @@ export interface ProgramPcGirdisi {
 
 const EKSIK = "EKSİK";
 
-const yuvarla = (x: number) => Math.round(x * 10) / 10;
+/**
+ * Ondalık yuvarlama: yarım sıfırdan uzağa, iki yönde simetrik (konsey2 15). Math.round yarımı +∞'a götürür
+ * (-2,25 → -2,2). Kayan nokta artığı (72,45 = 72,4499…) 12 anlamlı haneye indirilerek ondalık niyet korunur.
+ */
+export function ondalikYuvarla(x: number, hane: number): number {
+  const k = 10 ** hane;
+  const m = Math.round(Number((Math.abs(x) * k).toPrecision(12))) / k;
+  return m === 0 ? 0 : Math.sign(x) * m;
+}
+const yuvarla = (x: number) => ondalikYuvarla(x, 1);
 const anahtar = (d: { dersKodu: string; donem: string }) => `${d.dersKodu}\u0000${d.donem}`;
 
 const KAYIT_SORUNU = {

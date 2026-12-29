@@ -480,6 +480,7 @@ describe("sınava girmeyen öğrenci, eşik toleransı, eksik soru satırı (olc
   it("hesap sürümü artırıldı", () => {
     // olcme-1.2.0 (konsey 11): araç ağırlıklı ÇK formülü değişti; 1.1.0 değişikliğinin üstüne gelir.
     // olcme-1.3.0 (konsey 12): program katkı ağırlığı ortalama hücre oldu; ders hesabı değişmedi.
-    expect(HESAP_SURUMU).toBe("olcme-1.3.0");
+    // olcme-1.4.0 (konsey2 15): ders içi PÇ değeri ölçülen öğrencilerin PÇ ortalaması oldu.
+    expect(HESAP_SURUMU).toBe("olcme-1.4.0");
   });
 });
