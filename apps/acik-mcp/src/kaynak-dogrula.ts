@@ -242,12 +242,20 @@ async function getir(f: typeof fetch, adres: URL, ulasilamayan?: Set<Katalog>): 
       return null;
     }
     const uzunluk = Number(y.headers.get("content-length") ?? "0");
-    if (uzunluk > EN_BUYUK_YANIT) return null;
+    // Sınırı aşan ya da JSON olmayan yanıt (bakım sayfası gibi) katalog yanıtı değildir: "ulaşılamadı" sayılır.
+    if (uzunluk > EN_BUYUK_YANIT) {
+      hata();
+      return null;
+    }
     const metin = await sinirliMetin(y, EN_BUYUK_YANIT);
-    if (metin === null) return null;
+    if (metin === null) {
+      hata();
+      return null;
+    }
     try {
       return JSON.parse(metin);
     } catch {
+      hata();
       return null;
     }
   });

@@ -357,4 +357,35 @@ describe("ulaşılamayan katalog 'bulunamadı' sayılmaz (ilke 1, inceleme 2026-
     const s = sonuc(await calistir({ kaynaklar: [{ doi: "10.1000/xyz123" }] }, yok));
     expect(s.kaynaklar[0].neden).toBe("Bu DOI Crossref kataloğunda bulunamadı.");
   });
+
+  it("durum 200 ama HTML gövde (bozuk JSON) 'ulaşılamadı' sayılır (konsey3 10)", async () => {
+    const html = (async () =>
+      new Response("<html><body>Bakım</body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      })) as typeof fetch;
+    const s = sonuc(await calistir({ kaynaklar: [{ doi: "10.1000/xyz123" }] }, html));
+    expect(s.kaynaklar[0].neden).toMatch(/^Crossref'e ulaşılamadı/u);
+    expect(s.kaynaklar[0].neden).not.toMatch(/bulunamadı/u);
+  });
+
+  it("1 MB'ı aşan gövde (content-length ile ya da akışla) 'ulaşılamadı' sayılır (konsey3 10)", async () => {
+    const buyuk = "a".repeat(1_100_000);
+    const baslikli = (async () =>
+      new Response(buyuk, { status: 200, headers: { "content-length": String(buyuk.length) } })) as typeof fetch;
+    const akisli = (async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(c) {
+            c.enqueue(new TextEncoder().encode(buyuk));
+            c.close();
+          },
+        }),
+        { status: 200 },
+      )) as typeof fetch;
+    for (const f of [baslikli, akisli]) {
+      const s = sonuc(await calistir({ kaynaklar: [{ doi: "10.1000/xyz123" }] }, f));
+      expect(s.kaynaklar[0].neden).toMatch(/^Crossref'e ulaşılamadı/u);
+    }
+  });
 });
