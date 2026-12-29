@@ -107,3 +107,10 @@ export function randomBytes(): never {
 export function timingSafeEqual(): never {
   return yalnizSunucu("timingSafeEqual");
 }
+// kaynak-dogrula.ts peşin onay belirtecini şifreler (konsey2); tarayıcıda hiç çağrılmaz.
+export function createCipheriv(): never {
+  return yalnizSunucu("createCipheriv");
+}
+export function createDecipheriv(): never {
+  return yalnizSunucu("createDecipheriv");
+}
