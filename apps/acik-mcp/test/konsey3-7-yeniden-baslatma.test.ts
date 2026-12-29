@@ -15,7 +15,7 @@ beforeEach(() => pesinOnayBelleginiSifirla());
 describe("peşin onay yeniden başlatmadan sonra", () => {
   it("Durdur sonrası yeniden başlatma iptali kaldırmaz", () => {
     const { belirtec } = pesinOnayBelirteciUret(t);
-    expect(pesinOnayDurdur(t)).toBe(1);
+    expect(pesinOnayDurdur(belirtec, t)).toBe(true);
     pesinOnayBelleginiSifirla();
     expect(pesinOnayDenetle(belirtec, new Date(t.getTime() + 60_000)).durum).toBe("gecersiz");
   });

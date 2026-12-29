@@ -500,10 +500,12 @@ const NIYET_PUANLARI: [string, RegExp, number][] = [
 ];
 const SAYI_SOZCUKLERI: Record<string, string> = { bir: "1", iki: "2", üç: "3", dört: "4", beş: "5", altı: "6" };
 // Menüye dönüş yalnız kısa mesajda (en çok 3 sözcük): uzun ve açık niyetli cümlede "menü" geçmesi puanlamayı kesmez.
-// "dur" ve "durdur" da dönüştür (konsey2 madde 13); "durum" eşleşmez.
-const MENUYE_DONUS = /vazgeç|iptal|menü|(?<!\p{L})(dur|durdur)(?!\p{L})|(?<!\p{L})geri(?!\p{L})(?! bildirim)/iu;
+// "dur" ve "durdur" da dönüştür (konsey2 madde 13); "durum" eşleşmez. Konsey 3 madde 8: durun, durdurun, bekle(yin),
+// yapma(yın), bırak(ın), stop ve kısa mesajda "hayır" da dönüştür; "beklenti", "bıraktım", "yapmak" eşleşmez.
+const MENUYE_DONUS =
+  /vazgeç|iptal|menü|(?<!\p{L})(dur|durun|durdur|durdurun|bekle|bekleyin|yapma|yapmayın|bırak|bırakın|stop|hayır)(?!\p{L})|(?<!\p{L})geri(?!\p{L})(?! bildirim)/iu;
 const kisaMesaj = (m: string) => m.split(/\s+/u).filter(Boolean).length <= 3;
-/** Kısa vazgeçme mesajı mı ("dur", "vazgeç", "iptal", "menü", "geri"): menüye döner, peşin onay kapanır. */
+/** Kısa vazgeçme mesajı mı ("dur", "vazgeç", "iptal", "menü", "geri", "hayır"...): menüye döner, verilen peşin onay kapanır. */
 export function menuyeDonus(mesaj: string | undefined): boolean {
   const m = (mesaj ?? "").toLocaleLowerCase("tr").trim();
   return kisaMesaj(m) && MENUYE_DONUS.test(m);
@@ -580,6 +582,13 @@ export const akreditBaslaAraci = arac({
       .describe(
         "Kullanıcının yazdığı mesaj, olduğu gibi (uzunsa sunucu keser). Sunucu hangi akışın çalışacağını bundan çözer.",
       ),
+    pesinOnay: z
+      .string()
+      .max(200)
+      .optional()
+      .describe(
+        "Hoca 'dur' ya da vazgeçme sözü yazdıysa elinizdeki peşin onay belirteci (pesinOnay.belirtec); verilirse kapatılır.",
+      ),
     arac: z
       .enum(ARAC_LISTESI.map((_, i) => String(i + 1)) as [string, ...string[]])
       .optional()
@@ -593,14 +602,15 @@ export const akreditBaslaAraci = arac({
         "Genelde 'otomatik' bırakın: sunucu kullaniciMesaji'ndan çözer, çözemezse menü gösterir. Menüyü zorlamak için 'menu'.",
       ),
   }),
-  calistir: ({ odak, kullaniciMesaji: hamMesaj, arac: aracNo }, b) => {
+  calistir: ({ odak, kullaniciMesaji: hamMesaj, arac: aracNo, pesinOnay: durdurulacak }, b) => {
     if (aracNo) return aracSecimi(aracNo);
     // Konsey 2 madde 7: yapıştırılan tablo reddedilmez; girdi kararı tam metinle verilir, geri kalan iş kesilmiş metinle yapılır.
     const girdiVar = girdiGeldi(hamMesaj);
     const kullaniciMesaji = hamMesaj?.slice(0, KULLANICI_MESAJI_SINIRI);
     const no = odak === "otomatik" ? niyetCoz(kullaniciMesaji) : odak === "menu" ? null : odak;
-    // Konsey2 madde 13: hocanın "dur"u (ve vazgeçme sözü) bu süreçte verilmiş peşin onay belirteçlerini kapatır.
-    const durduruldu = menuyeDonus(kullaniciMesaji) && pesinOnayDurdur(b.simdi()) > 0;
+    // Konsey2 madde 13, konsey3 madde 8: hocanın "dur"u yalnız istemcinin verdiği belirteci kapatır; paylaşılan
+    // sunucuda başka kullanıcıların peşin onayı etkilenmez.
+    const durduruldu = menuyeDonus(kullaniciMesaji) && pesinOnayDurdur(durdurulacak, b.simdi());
     const temelHam = no ? odakBaslangici(no) : baslangic();
     const temel = durduruldu
       ? {
@@ -623,7 +633,7 @@ export const akreditBaslaAraci = arac({
           pesinOnay: {
             metin: kullaniciMesaji ?? "",
             ...pesinOnayBelirteciUret(b.simdi()),
-            not: "Bologna araçlarına (obs_ders_listesi, bologna_ayristir, bologna_kopya_metni, bologna_toplu_ozet) pesinOnay olarak belirtec'i olduğu gibi verin. Süre dolunca ya da ders sınırı aşılınca her yazma için hocadan bir kez onay alın.",
+            not: "Bologna araçlarına (obs_ders_listesi, bologna_ayristir, bologna_kopya_metni, bologna_toplu_ozet) pesinOnay olarak belirtec'i olduğu gibi verin. Süre dolunca ya da ders sınırı aşılınca her yazma için hocadan bir kez onay alın. Hoca 'dur' derse akredit_basla'yı mesajıyla ve pesinOnay=belirtec ile çağırın, belirteci bir daha kullanmayın.",
           },
         }
       : pesinIstendi

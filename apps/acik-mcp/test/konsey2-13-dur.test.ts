@@ -10,8 +10,9 @@ const SIMDI = new Date("2026-12-29T09:00:00Z");
 const b = { simdi: () => SIMDI };
 const basla = ACIK_ARACLAR.find((x) => x.ad === "akredit_basla");
 if (!basla) throw new Error("akredit_basla");
-// biome-ignore lint/suspicious/noExplicitAny: test erişimi
-const calistir = (kullaniciMesaji: string) => aracCalistir(basla, { kullaniciMesaji }, b).veri as any;
+const calistir = (kullaniciMesaji: string, pesinOnay?: string) =>
+  // biome-ignore lint/suspicious/noExplicitAny: test erişimi
+  aracCalistir(basla, { kullaniciMesaji, pesinOnay }, b).veri as any;
 const belirtecAl = () => calistir("akredit ders paketlerimi hepsini yap ve kaydet").sonuc.pesinOnay.belirtec as string;
 
 describe("'dur' peşin onayı kapatır", () => {
@@ -24,7 +25,7 @@ describe("'dur' peşin onayı kapatır", () => {
   it("akredit_basla'ya 'dur' gelince belirteç iptal olur, neden hocanın durdurmasıdır", () => {
     const bel = belirtecAl();
     expect(pesinOnayDenetle(bel, SIMDI).durum).toBe("gecerli");
-    const r = calistir("dur");
+    const r = calistir("dur", bel);
     expect(r.sonuc.pesinOnayKapandi).toMatch(/kapatıldı/u);
     const d = pesinOnayDenetle(bel, SIMDI);
     expect(d.durum).toBe("iptal");
@@ -36,7 +37,7 @@ describe("'dur' peşin onayı kapatır", () => {
 
   it("'dur' sonrası hoca yeniden isterse yeni belirteç geçerlidir", () => {
     const eski = belirtecAl();
-    calistir("dur");
+    calistir("dur", eski);
     const yeni = belirtecAl();
     expect(pesinOnayDenetle(eski, SIMDI).durum).toBe("iptal");
     expect(pesinOnayDenetle(yeni, SIMDI).durum).toBe("gecerli");

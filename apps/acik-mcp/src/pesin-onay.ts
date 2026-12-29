@@ -49,7 +49,7 @@ const sayiya = (s: string): number | null => {
 
 /** Kimlik → belirtecin son kullanma dakikası. Süresi dolan kayıt budanır (konsey2 madde 12). */
 const iptalEdilen = new Map<string, { son: number; neden: string }>();
-/** Bu süreçte verilen ve süresi dolmamış belirteçler (kimlik → son dakika): hoca "dur" deyince hepsi kapanır. */
+/** Bu süreçte verilen ve süresi dolmamış belirteçler (kimlik → son dakika): süresi dolanlar budanır. */
 const verilen = new Map<string, number>();
 const SUPHELI_NEDEN =
   "Okunan sayfada onay ya da talimat benzeri metin görüldüğü için peşin onay kapatıldı. Her yazma için hocadan bir kez onay alın.";
@@ -176,19 +176,18 @@ export function pesinOnayIptal(deger: string | undefined, simdi: Date): boolean 
 }
 
 /**
- * Hoca "dur" dedi (konsey2 madde 13): bu süreçte verilmiş bütün geçerli belirteçler kapanır. Şüpheli metin bayrağından
- * farklı olarak yeni belirteç vermeyi engellemez; hoca yeniden isterse yeni belirteç alınır. Kapanan sayısı döner.
+ * Hoca "dur" dedi (konsey2 madde 13, konsey3 madde 8): yalnız istemcinin verdiği belirteç kapanır; aynı süreçteki
+ * başka kullanıcıların belirteçleri etkilenmez. Şüpheli metin bayrağından farklı olarak yeni belirteç vermeyi
+ * engellemez. Bilinen sınır: istemci belirteci göndermezse hiçbir belirteç kapanmaz; ajanın belirteci kullanmayı
+ * bırakması yönergeyle sağlanır ve belirteç en çok PESIN_ONAY_OMRU_DK dakika geçerli kalır. Kapandıysa true döner.
  */
-export function pesinOnayDurdur(simdi: Date): number {
+export function pesinOnayDurdur(deger: string | undefined, simdi: Date): boolean {
   buda(simdi);
-  let n = 0;
-  for (const [k, son] of verilen) {
-    if (iptalEdilen.has(k)) continue;
-    n++;
-    iptalEdilen.set(k, { son, neden: DUR_NEDEN });
-  }
-  verilen.clear();
-  return n;
+  const d = pesinOnayDenetle(deger, simdi);
+  if (d.durum !== "gecerli") return false;
+  iptalEdilen.set(d.kimlik, { son: dakika(new Date(d.sonKullanma)), neden: DUR_NEDEN });
+  verilen.delete(d.kimlik);
+  return true;
 }
 
 /**
