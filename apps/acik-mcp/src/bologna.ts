@@ -2544,6 +2544,8 @@ const topluOzetAraci = arac({
     const kodsuz = satirlar.filter((s) => kodBilinmiyor(s.kod));
     const tablo = satirlar.map(({ paket: _p, ...kalan }) => kalan);
     const sorunlu = satirlar.filter((s) => s.yazilamayan.length || s.kalanEksik);
+    const yazilacak = satirlar.filter((s) => !kodBilinmiyor(s.kod));
+    const anis = (s: { no: number; kod?: string }) => (kodBilinmiyor(s.kod) ? `${s.no}. ders (kodsuz)` : s.kod);
     return {
       sonuc: {
         tablo,
@@ -2551,17 +2553,18 @@ const topluOzetAraci = arac({
         hocayaGoster: [
           `${satirlar.length} dersin değişiklik özeti yukarıda. Dayanak: sayfa = OBS'den okundu, hoca = siz söylediniz, öneri = ders adından üretildi.`,
           ...(sorunlu.length
-            ? [
-                `Pakete alınmayan ya da eksik kalan alanı olan dersler: ${sorunlu.map((s) => `${s.no}) ${s.kod}`).join(", ")}.`,
-              ]
+            ? [`Pakete alınmayan ya da eksik kalan alanı olan dersler: ${sorunlu.map(anis).join(", ")}.`]
             : []),
           // Peşin onayda seçenek sorulmaz; özet sondaki raporda yer alır.
           ...(pesin
             ? []
             : [
-                `1) ${satirlar.length} dersin tamamını OBS'ye yaz ve kaydet (önerilen; bu seçim 'kaydet' onayıdır)`,
-                "2) Yalnız şu dersleri yaz: numaralarını yazın (ör. 1, 3)",
-                "3) Bir dersin tam metnini göster: numarasını yazın (ör. detay 2)",
+                // Ders numaraları seçenek numaralarıyla karışmasın: dersler kodla anılır, toplu kayıt
+                // numarayla değil açık sözcükle onaylanır (konsey3 madde 4).
+                `Hepsini yazıp kaydetmek için 'hepsini kaydet' yazın: ${yazilacak.length} ders (${yazilacak.map((s) => s.kod).join(", ")}) OBS'ye yazılıp kaydedilir (önerilen; bu söz 'kaydet' onayıdır).`,
+                `1) Yalnız bazı dersleri yaz: kodlarını yazın (ör. ${yazilacak[0]?.kod ?? "ders kodu"})`,
+                `2) Bir dersin tam metnini göster: kodunu yazın (ör. detay ${yazilacak[0]?.kod ?? "ders kodu"})`,
+                "0) Hiçbirini yazma, menüye dön",
               ]),
           "Onaya Gönder'e siz basarsınız.",
         ].join("\n"),
@@ -2576,7 +2579,7 @@ const topluOzetAraci = arac({
           satirlar.some((x) => x.kalanEksik)
             ? `Biçim denetiminden geçmeyen alanı olan dersler var: ${satirlar
                 .filter((x) => x.kalanEksik)
-                .map((x) => `${x.no}) ${x.kod}`)
+                .map(anis)
                 .join(", ")}; onlar için 'geçti' denmez.`
             : BICIM_GECTI_TEYIT
         } Her ders kaydedildikten sonra geri okunup obs_karsilastir ile doğrulanır.`,

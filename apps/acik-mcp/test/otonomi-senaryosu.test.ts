@@ -160,8 +160,8 @@ describe("toplu mod: birden çok ders, tek özet, tek onay", () => {
     // Paketler obs_karsilastir girdisidir; teyitsiz yüzde ikinci paketin beklenenlerinde yoktur.
     const p2 = r.sonuc.paketler.KRG9002 as { beklenen: { alan: string }[] };
     expect(p2.beklenen.map((x) => x.alan)).not.toContain("Değerlendirme (ad, sayı, katkı %)");
-    expect(r.sonuc.hocayaGoster).toContain("1) 2 dersin tamamını OBS'ye yaz ve kaydet");
-    expect(r.sonuc.hocayaGoster).toContain("2) KRG9002");
+    expect(r.sonuc.hocayaGoster).toContain("'hepsini kaydet' yazın: 2 ders (KRG9001, KRG9002)");
+    expect(r.sonuc.hocayaGoster).toMatch(/eksik kalan alanı olan dersler: [^\n]*KRG9002/);
     // Tek durak: toplu özet.
     expect(a.duraklar).toEqual(["bologna_toplu_ozet"]);
   });
@@ -336,7 +336,7 @@ describe("peşin onay (tam otonom kip): hoca başta bir kez 'hepsini yap ve kayd
       dersler: [{ ders: { kod: "KRG9001", ad: "Kurgu 1" }, obsAilesi: "proliz", alanlar: { amac } }],
       pesinOnay: BEL,
     });
-    expect(toplu.sonuc.hocayaGoster).not.toContain("1) 1 dersin tamamını");
+    expect(toplu.sonuc.hocayaGoster).not.toContain("'hepsini kaydet'");
     expect(toplu.sonuc.hocayaGoster).toContain("Onaya Gönder'e siz basarsınız.");
     expect(a.duraklar).toEqual([]);
   });

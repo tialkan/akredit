@@ -120,7 +120,7 @@ describe("'Biçim denetiminden geçti' notu yalnız geçince", () => {
       ],
     });
     expect(v.sonuc.not).not.toMatch(/^Biçim denetiminden geçti/u);
-    expect(v.sonuc.not).toMatch(/2\) KRG102/u);
+    expect(v.sonuc.not).toMatch(/geçmeyen alanı olan dersler var: KRG102;/u);
     const temiz = calistir("bologna_toplu_ozet", { dersler: [{ ders, alanlar: ska }] });
     // Konsey 19 (e): 'içerik teyidi: hoca' ifadesi numaralı teyit sorusuna dönüştü; beklenti bu yüzden değişti.
     expect(temiz.sonuc.not).toMatch(/^Biçim denetiminden geçti\. İçeriği hoca teyit eder: .*1\) Doğru/u);
