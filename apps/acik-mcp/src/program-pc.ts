@@ -233,15 +233,36 @@ function metindekiSayilar(metin: string): Set<number> {
   return s;
 }
 
-/** Beyan kanıt metninde geçmeyen sayı ya da PÇ kodu; boşsa beyan tutarlı. */
+const kacir = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+/** Kodun sözcük sınırıyla geçtiği yerler: "PÇ1", "PÇ10" ya da "XPÇ1" içinde bulunmaz (konsey3 2). */
+const kodDeseni = (kod: string) => new RegExp(`(?<![\\p{L}\\p{N}])${kacir(kod)}(?![\\p{L}\\p{N}])`, "giu");
+
+/**
+ * Beyan kanıt metninde geçmeyen sayı ya da PÇ kodu; boşsa beyan tutarlı. PÇ değeri yalnız kodun geçtiği satırda,
+ * koddan sonra ve aynı satırdaki bir sonraki beyan kodundan önce aranır (konsey3 2).
+ */
 export function beyanSorunlari(b: Beyan): string[] {
-  const sayilar = metindekiSayilar(b.kanit);
   const kucuk = b.kanit.toLocaleLowerCase("tr");
+  const kodlar = Object.keys(b.pcDegerleri).map((k) => k.toLocaleLowerCase("tr"));
   const sorunlar: string[] = [];
-  if (!sayilar.has(b.ogrenciSayisi)) sorunlar.push(`öğrenci sayısı (${b.ogrenciSayisi})`);
+  if (!metindekiSayilar(b.kanit).has(b.ogrenciSayisi)) sorunlar.push(`öğrenci sayısı (${b.ogrenciSayisi})`);
   for (const [pc, v] of Object.entries(b.pcDegerleri)) {
-    if (!kucuk.includes(pc.toLocaleLowerCase("tr"))) sorunlar.push(`${pc} kodu`);
-    if (!sayilar.has(v)) sorunlar.push(`${pc} değeri (${v})`);
+    const kod = pc.toLocaleLowerCase("tr");
+    let bulundu = false;
+    let degerVar = false;
+    for (const satir of kucuk.split(/\r?\n/u)) {
+      for (const m of satir.matchAll(kodDeseni(kod))) {
+        bulundu = true;
+        const bas = m.index + m[0].length;
+        let son = satir.length;
+        for (const diger of kodlar) {
+          for (const d of satir.slice(bas).matchAll(kodDeseni(diger))) son = Math.min(son, bas + d.index);
+        }
+        if (metindekiSayilar(satir.slice(bas, son)).has(v)) degerVar = true;
+      }
+    }
+    if (!bulundu) sorunlar.push(`${pc} kodu`);
+    if (!degerVar) sorunlar.push(`${pc} değeri (${v})`);
   }
   return sorunlar;
 }
