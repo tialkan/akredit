@@ -6,6 +6,8 @@
 //   n < 10: oran 5 puana (0,05) yuvarlanır ve oranın payı (esikGecenSayisi) null olur; pay yanında
 //          kalsaydı kesin oran pay/n'den yeniden hesaplanırdı.
 //   PÇ'de n < 5: değer (deger), oran ve pay null olur (konsey2 4).
+//   ÇK'da n < 5: oran da null olur; ders notunda n < 5 iken geçme oranı, harf dağılımı ve histogram null
+//          olur (konsey3 5: tek öğrencide oran 0/1, tek dolu kutu o öğrencinin notunu verir).
 // Sınır: n < 20'de 0,05 adımı 1/n'den küçük olduğundan, n bilinirse yuvarlanmış oran payı yine tek
 // değere indirir. Yuvarlama sayıyı gizlemez, kesinliği gösterimden kaldırır; tek öğrenciyi koruyan n < 5
 // gizlemesidir. İmzalı kayıt (programKaydi, apps/acik-mcp) n < 5 PÇ satırını açık yazmaz, sunucu anahtarıyla
@@ -28,11 +30,12 @@ type Gizli<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
 
 export type GizliCkBasarisi = Gizli<CkBasarisi, "esikGecenSayisi">;
 export type GizliPcSaglanmasi = Gizli<PcSaglanmasi, "esikGecenSayisi">;
+export type GizliNotIstatistikleri = Gizli<NotIstatistikleri, "histogram" | "harfDagilimi">;
 
 export type GizliDersSonucu<T extends DersOlcmeSonucu> = Omit<T, "ckBasarilari" | "pcSaglanmasi"> & {
   ckBasarilari: GizliCkBasarisi[];
   pcSaglanmasi: GizliPcSaglanmasi[];
-  notIstatistikleri: NotIstatistikleri;
+  notIstatistikleri: GizliNotIstatistikleri;
   gizlilikNotu?: string;
 };
 
@@ -51,7 +54,7 @@ export function kucukGrupGizle<T extends DersOlcmeSonucu>(s: T): GizliDersSonucu
       ...c,
       ...(kucuk ? DAGILIM_YOK : {}),
       esikGecenSayisi: c.n < YUVARLAMA_ESIGI ? null : c.esikGecenSayisi,
-      esikGecenOrani: oranGizle(c.esikGecenOrani, c.n),
+      esikGecenOrani: kucuk ? null : oranGizle(c.esikGecenOrani, c.n),
     };
   });
   const pcSaglanmasi = s.pcSaglanmasi.map((p): GizliPcSaglanmasi => {
@@ -77,8 +80,18 @@ export function kucukGrupGizle<T extends DersOlcmeSonucu>(s: T): GizliDersSonucu
     pcSaglanmasi,
     notIstatistikleri: {
       ...ni,
-      gecmeOrani: oranGizle(ni.gecmeOrani, n),
-      ...(dersKucuk ? { ...DAGILIM_YOK, enKucuk: null, enBuyuk: null, ceyrek1: null, ceyrek3: null } : {}),
+      gecmeOrani: dersKucuk ? null : oranGizle(ni.gecmeOrani, n),
+      ...(dersKucuk
+        ? {
+            ...DAGILIM_YOK,
+            enKucuk: null,
+            enBuyuk: null,
+            ceyrek1: null,
+            ceyrek3: null,
+            harfDagilimi: null,
+            histogram: null,
+          }
+        : {}),
     },
     ...(gizlendi ? { gizlilikNotu: GIZLILIK_NOTU } : {}),
   };

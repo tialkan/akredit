@@ -176,8 +176,8 @@ describe("küçük grupta gizleme", () => {
     if (!ck) throw new Error("ÇK yok");
     const ham = { ...s, ckBasarilari: [{ ...ck, n: 3, esikGecenSayisi: 2, esikGecenOrani: 2 / 3 }] };
     const g = kucukGrupGizle(ham);
-    // 2/3 = 0,667 → en yakın 0,05 katı 0,65; n=3 < 5: ortalama, ortanca, sapma gizli.
-    expect(g.ckBasarilari[0]?.esikGecenOrani).toBeCloseTo(0.65, 10);
+    // n=3 < 5: oran (2/3), ortalama, ortanca, sapma gizli (konsey3 5: PÇ'deki kural).
+    expect(g.ckBasarilari[0]?.esikGecenOrani).toBeNull();
     expect(g.ckBasarilari[0]?.esikGecenSayisi).toBeNull();
     expect(g.ckBasarilari[0]).toMatchObject({ ortalama: null, ortanca: null, standartSapma: null });
     expect(g.gizlilikNotu).toBe("Küçük grup: gizlilik için gösterilmedi.");
@@ -192,6 +192,17 @@ describe("küçük grupta gizleme", () => {
     const g = kucukGrupGizle(s);
     expect(g.ckBasarilari[0]).toMatchObject({ ortalama: null, ortanca: null, standartSapma: null });
     expect(g.notIstatistikleri).toMatchObject({ ortalama: null, ortanca: null, standartSapma: null });
+  });
+
+  it("n=1: ÇK oranı, geçme oranı, harf dağılımı ve histogram gizli (konsey3 5)", () => {
+    // Tek öğrenci, puan 73: oran 1 ya da 0 olur, harf ve histogram tek dolu kutuyla o öğrencinin notunu verir.
+    const s = dersiOlc(veri(["CK1"], { a: [73] }));
+    expect(s.notIstatistikleri.histogram.some((h) => h.sayi === 1)).toBe(true);
+    const g = kucukGrupGizle(s);
+    expect(g.ckBasarilari[0]?.esikGecenOrani).toBeNull();
+    expect(g.notIstatistikleri.gecmeOrani).toBeNull();
+    expect(g.notIstatistikleri.harfDagilimi).toBeNull();
+    expect(g.notIstatistikleri.histogram).toBeNull();
   });
 
   it("n=1: PÇ değeri ve oranı gizli (değer o öğrencinin ÇK puanından gelir)", () => {
