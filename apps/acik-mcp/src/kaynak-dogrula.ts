@@ -17,7 +17,7 @@
 // İmza: bulunan her kayıt, sürecin gizli anahtarıyla künye+bağlantı üzerinden imzalanır. Bologna araçları kaynağı
 // "doğrulanmış" saymak için bu imzayı arar; asistan imzayı kendisi üretemez.
 
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { kunyeBicimle } from "./kaynak.ts";
 import { AracHatasi, arac, type Kaynak, KOD_KAYNAGI } from "./temel.ts";
@@ -90,6 +90,42 @@ export function surecImzasiDogru(alan: string, metin: string, imza: string): boo
   const beklenen = Buffer.from(surecImzasi(alan, metin));
   const verilen = Buffer.from(String(imza));
   return beklenen.length === verilen.length && timingSafeEqual(beklenen, verilen);
+}
+
+// Onaltılık ↔ harf (0-f → g-v): mühürde rakam olmasın (surecImzasi ile aynı gerekçe).
+const harfe = (b: Buffer) =>
+  b.toString("hex").replace(/[0-9a-f]/gu, (h) => String.fromCharCode(103 + Number.parseInt(h, 16)));
+const harften = (s: string) =>
+  /^(?:[g-v]{2})+$/u.test(s)
+    ? Buffer.from(
+        s.replace(/[g-v]/gu, (c) => (c.charCodeAt(0) - 103).toString(16)),
+        "hex",
+      )
+    : undefined;
+const muhurAnahtari = (alan: string) => createHmac("sha256", anahtar()).update(`muhur\n${alan}`).digest();
+
+/**
+ * Metni sunucu anahtarıyla mühürler (AES-256-GCM; anahtar alan adıyla türetilir). Yanıtta açık yazılmaması gereken
+ * ama sonra aynı sunucuya geri verilecek değerler için (konsey2 4: küçük grubun PÇ satırları). Çıktı yalnız g-v harfi.
+ */
+export function surecMuhurle(alan: string, metin: string): string {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", muhurAnahtari(alan), iv);
+  const govde = Buffer.concat([c.update(metin, "utf8"), c.final()]);
+  return harfe(Buffer.concat([iv, c.getAuthTag(), govde]));
+}
+
+/** surecMuhurle'nin tersi; mühür bozuk, başka alanın ya da başka anahtarın ise undefined. */
+export function surecMuhurAc(alan: string, muhur: string): string | undefined {
+  const b = harften(String(muhur));
+  if (!b || b.length < 28) return undefined;
+  try {
+    const d = createDecipheriv("aes-256-gcm", muhurAnahtari(alan), b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
+  } catch {
+    return undefined;
+  }
 }
 
 /** İmza bu sürecin kaynak_dogrula çıktısına mı ait? */

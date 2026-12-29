@@ -27,10 +27,8 @@ function ders(puan: number) {
     araclar: [
       { id: "f", agirlik: 100, sorular: [{ no: "1", tamPuan: 10, eslemeler: [{ ciktiKod: "Ö1", agirlik: 1 }] }] },
     ],
-    puanlar: [
-      { ogrenci: "o1", aracId: "f", soruNo: "1", puan },
-      { ogrenci: "o2", aracId: "f", soruNo: "1", puan: 6 },
-    ],
+    // Beş öğrenci (o1 = puan, o2-o5 = 6): 5'ten az ölçülen PÇ satırı kayıtta mühürlenirdi (konsey2 4).
+    puanlar: [puan, 6, 6, 6, 6].map((p, i) => ({ ogrenci: `o${i + 1}`, aracId: "f", soruNo: "1", puan: p })),
     matris: { Ö1: { P1: 3 } },
   });
   expect(r.hata).toBe(false);
@@ -50,7 +48,7 @@ describe("imzalı ders kaydı bağlamı (konsey 13)", () => {
   });
 
   it("aynı sayılı ama farklı girdili iki dersin girdi özeti farklıdır; özeti değişen kayıt doğrulanmaz", () => {
-    // o1 = 8 ya da 4, o2 = 6: Ö1 ortalaması değişir, özet de değişir.
+    // o1 = 8 ya da 4, o2-o5 = 6: Ö1 ortalaması değişir, özet de değişir.
     const a = ders(8);
     const b = ders(4);
     expect(a.girdiOzeti).not.toBe(b.girdiOzeti);

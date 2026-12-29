@@ -8,7 +8,8 @@
 //   PÇ'de n < 5: değer (deger), oran ve pay null olur (konsey2 4).
 // Sınır: n < 20'de 0,05 adımı 1/n'den küçük olduğundan, n bilinirse yuvarlanmış oran payı yine tek
 // değere indirir. Yuvarlama sayıyı gizlemez, kesinliği gösterimden kaldırır; tek öğrenciyi koruyan n < 5
-// gizlemesidir. İmzalı kayıt (programKaydi) ham pay ve paydayı taşır (docs/olcme-yontemi.md).
+// gizlemesidir. İmzalı kayıt (programKaydi, apps/acik-mcp) n < 5 PÇ satırını açık yazmaz, sunucu anahtarıyla
+// mühürler; program hesabı açar ve küçük dersin kendi değerini göstermez (konsey2 4 denetimi).
 // Hedef karşılaştırmaları dersiOlc'de yuvarlanmamış değerle yapılmıştır; bu işlev yalnız gösterimi değiştirir.
 // Saf: girdiyi değiştirmez, kopya döner.
 

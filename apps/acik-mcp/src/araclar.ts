@@ -796,32 +796,37 @@ const programPcHesaplaAraci = arac({
       .array(
         z.union([
           z.object({
-            kayit: z.object({
-              dersKodu: kimlik,
-              donem: z.string().trim().min(1).max(40),
-              ogrenciSayisi: z.number().int().min(0).max(100_000),
-              hesapSurumu: z.string().min(1).max(40),
-              aracAgirligiKullan: z.boolean().optional(),
-              esik: z.number().min(0).max(100).optional(),
-              zayifDayanak: z.array(z.string().min(1).max(40)).max(10).optional(),
-              girmeyeniSifirSay: z.boolean().optional(),
-              girdiOzeti: z.string().min(1).max(64).optional(),
-              hesapZamani: z.string().datetime().optional(),
-              pcSaglanmasi: z
-                .array(
-                  z.object({
-                    pcKod: kimlik,
-                    deger: pcDegeri,
-                    katkiToplami: z.number().min(0).max(10_000),
-                    ckSayisi: z.number().int().min(0).max(100),
-                    esikGecenSayisi: z.number().int().min(0).max(100_000).optional(),
-                    olculenOgrenciSayisi: z.number().int().min(0).max(100_000).optional(),
-                  }),
-                )
-                .min(1)
-                .max(60),
-              imza: z.string().min(1).max(64),
-            }),
+            kayit: z
+              .object({
+                dersKodu: kimlik,
+                donem: z.string().trim().min(1).max(40),
+                ogrenciSayisi: z.number().int().min(0).max(100_000),
+                hesapSurumu: z.string().min(1).max(40),
+                aracAgirligiKullan: z.boolean().optional(),
+                esik: z.number().min(0).max(100).optional(),
+                zayifDayanak: z.array(z.string().min(1).max(40)).max(10).optional(),
+                girmeyeniSifirSay: z.boolean().optional(),
+                girdiOzeti: z.string().min(1).max(64).optional(),
+                hesapZamani: z.string().datetime().optional(),
+                pcSaglanmasi: z
+                  .array(
+                    z.object({
+                      pcKod: kimlik,
+                      deger: pcDegeri,
+                      katkiToplami: z.number().min(0).max(10_000),
+                      ckSayisi: z.number().int().min(0).max(100),
+                      esikGecenSayisi: z.number().int().min(0).max(100_000).optional(),
+                      olculenOgrenciSayisi: z.number().int().min(0).max(100_000).optional(),
+                    }),
+                  )
+                  .max(60),
+                // Küçük grubun (n < 5) mühürlü PÇ satırları (konsey2 4); sunucu açar.
+                kucukGrup: z.string().min(1).max(40_000).optional(),
+                imza: z.string().min(1).max(64),
+              })
+              .refine((k) => k.pcSaglanmasi.length > 0 || k.kucukGrup !== undefined, {
+                message: "Kayıtta PÇ değeri yok. Dersi ck_pc_hesapla ile yeniden hesaplayıp yeni kaydı verin.",
+              }),
             akts: z.number().positive().max(60).optional(),
           }),
           z.object({

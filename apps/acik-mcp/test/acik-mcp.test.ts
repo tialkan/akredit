@@ -324,14 +324,16 @@ describe("araçlar", () => {
     const s = r.veri.sonuc as {
       ckBasarilari: Record<string, unknown>[];
       pcSaglanmasi: { pcKod: string; deger: number | null }[];
-      programKaydi: { pcSaglanmasi: { pcKod: string; deger: number }[] };
+      programKaydi: { pcSaglanmasi: { pcKod: string; deger: number }[]; kucukGrup?: string };
     };
     // n=2 < 5: paylaşılan sonuçta ÇK ortalaması ve PÇ değeri gizlenir (konsey 11 denetimi, konsey2 4; n=1'de
-    // ortalama o öğrencinin puanı olurdu). Değer imzalı kayıttan (tek ÇK, P1 = Ö1 ortalaması = (80+40)/2) sınanır.
+    // ortalama o öğrencinin puanı olurdu). İmzalı kayıtta da açık yazılmaz, mühürlenir (konsey2 4 denetimi);
+    // mühürlü değerin program hesabına doğru girdiği konsey2-4-kayit-gizlilik.test.ts'te sınanır.
     expect(s.ckBasarilari[0]?.ortalama).toBeNull();
     expect(s.ckBasarilari[0]).not.toHaveProperty("ogrenciler");
     expect(s.pcSaglanmasi[0]).toMatchObject({ pcKod: "P1", deger: null });
-    expect(s.programKaydi.pcSaglanmasi[0]).toMatchObject({ pcKod: "P1", deger: 60 });
+    expect(s.programKaydi.pcSaglanmasi).toEqual([]);
+    expect(s.programKaydi.kucukGrup).toMatch(/^[g-v]+$/u);
   });
 
   it("ck_pc_hesapla girmeyen öğrenciyi ayrı sayar; istenirse 0 sayar", () => {

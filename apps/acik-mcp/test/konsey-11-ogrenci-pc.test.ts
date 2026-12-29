@@ -13,6 +13,7 @@ const calistir = (ad: string, girdi: unknown) => {
 };
 
 type Kayit = Record<string, unknown> & {
+  kucukGrup?: string;
   pcSaglanmasi: { pcKod: string; deger: number; esikGecenSayisi?: number; olculenOgrenciSayisi?: number }[];
 };
 
@@ -45,15 +46,17 @@ describe("ck_pc_hesapla: öğrenci düzeyinde PÇ oranı", () => {
   it("oran 3/4 ve imzalı kayıtta pay/payda", () => {
     expect(r.hata).toBe(false);
     // Paylaşılan sonuçta payda 4 < 10: pay gösterilmez (pay ile payda yan yana kesin oranı verir; konsey 11
-    // denetimi). Ham pay ve payda yalnız imzalı kayıtta (program birleştirmesi için; belgelenmiş sınır).
-    // Payda 4 < 5: oran ve PÇ değeri de gizlenir (konsey2 4).
+    // denetimi). Payda 4 < 5: oran ve PÇ değeri de gizlenir (konsey2 4). İmzalı kayıtta da açık değil, mühürlü
+    // (konsey2 4 denetimi); pay ve payda program birleştirmesinde (aşağıda Σ 4/10) sınanır.
     expect(s.pcSaglanmasi[0]).toMatchObject({
       esikGecenSayisi: null,
       olculenOgrenciSayisi: 4,
       esikGecenOrani: null,
       deger: null,
     });
-    expect(s.programKaydi.pcSaglanmasi[0]).toMatchObject({ esikGecenSayisi: 3, olculenOgrenciSayisi: 4 });
+    expect(s.programKaydi.pcSaglanmasi).toEqual([]);
+    expect(typeof s.programKaydi.kucukGrup).toBe("string");
+    expect(JSON.stringify(s.programKaydi)).not.toMatch(/esikGecenSayisi|olculenOgrenciSayisi/u);
     expect(s.programKaydi).toMatchObject({ aracAgirligiKullan: false, esik: 60 });
   });
 
@@ -86,14 +89,14 @@ describe("ck_pc_hesapla: araç ağırlığı (psikometri örneği)", () => {
       { id: "K", agirlik: 30, sorular: [{ no: "1", tamPuan: 10, eslemeler: [{ ciktiKod: "CK1", agirlik: 1 }] }] },
       { id: "F", agirlik: 70, sorular: [{ no: "1", tamPuan: 100, eslemeler: [{ ciktiKod: "CK1", agirlik: 1 }] }] },
     ],
-    puanlar: [
-      { ogrenci: "o1", aracId: "K", soruNo: "1", puan: 10 },
-      { ogrenci: "o1", aracId: "F", soruNo: "1", puan: 40 },
-    ],
+    // Beş öğrenci aynı puanları alır: ortalama tek öğrencininkiyle aynı, n = 5 olduğundan kayıtta açık yazılır.
+    puanlar: ["o1", "o2", "o3", "o4", "o5"].flatMap((ogrenci) => [
+      { ogrenci, aracId: "K", soruNo: "1", puan: 10 },
+      { ogrenci, aracId: "F", soruNo: "1", puan: 40 },
+    ]),
     matris: { CK1: { P1: 2 } },
     ...(aracAgirligiKullan === undefined ? {} : { aracAgirligiKullan }),
   });
-  // Tek öğrenci (n=1 < 5): ÇK ortalaması ve PÇ değeri paylaşılan sonuçta gizlenir (konsey 11, konsey2 4).
   // Değer imzalı kayıttan okunur (iki ondalığa yuvarlı): tek ÇK, P1 = ÇK1. 500/11 = 45,4545… → 45,45.
   const ck1 = (r: ReturnType<typeof calistir>) =>
     (r.veri.sonuc as { programKaydi: Kayit }).programKaydi.pcSaglanmasi[0]?.deger;
@@ -103,7 +106,8 @@ describe("ck_pc_hesapla: araç ağırlığı (psikometri örneği)", () => {
   it("false (varsayılan) 45,5; true 58,0 ve kayıtta yazılır", () => {
     expect(ck1(calistir("ck_pc_hesapla", girdi()))).toBe(45.45);
     expect(ck1(calistir("ck_pc_hesapla", girdi(false)))).toBe(45.45);
-    expect(paylasilan(calistir("ck_pc_hesapla", girdi()))).toBeNull();
+    // n = 5: paylaşılan sonuçta da değer gösterilir (bir ondalık değil, ham değer; yuvarlama kayıttadır).
+    expect(paylasilan(calistir("ck_pc_hesapla", girdi()))).toBeCloseTo(500 / 11, 10);
     const t = calistir("ck_pc_hesapla", girdi(true));
     expect(ck1(t)).toBe(58);
     expect((t.veri.sonuc as { programKaydi: Kayit }).programKaydi.aracAgirligiKullan).toBe(true);
@@ -149,8 +153,10 @@ describe("program_pc_hesapla: oran pay ve paydalar toplanarak", () => {
   });
 
   it("pay değiştirilmiş kayıt reddedilir", () => {
-    const k = a();
+    // A (n=4) kaydında açık satır yok (mühürlü); açık pay B'de (n=6, 1 geçer).
+    const k = b();
     const p0 = k.pcSaglanmasi[0];
+    expect(p0).toMatchObject({ esikGecenSayisi: 1, olculenOgrenciSayisi: 6 });
     const sahte = { ...k, pcSaglanmasi: [{ ...p0, esikGecenSayisi: 4 }] };
     expect(calistir("program_pc_hesapla", { dersler: [{ kayit: sahte }] }).hata).toBe(true);
   });
@@ -175,9 +181,9 @@ describe("program_pc_hesapla: oran pay ve paydalar toplanarak", () => {
     const r = calistir("program_pc_hesapla", { dersler: [{ kayit: eski }, { kayit: a() }] });
     expect(r.hata).toBe(false);
     const p = (r.veri.sonuc as { pcSonuclari: P[] }).pcSonuclari[0];
-    // Yalnız A orana girer: 3/4; payda 4 < 10 → 5 puana yuvarlanır (0,75 zaten katı).
-    // Payda 4 < 10: pay gösterilmez (konsey 11 denetimi), oran yuvarlanmış gösterilir.
+    // Yalnız A orana girer: 3/4. Payda 4 < 10: pay gösterilmez (konsey 11 denetimi); payda 4 < 5: oran da
+    // gösterilmez, A'nın kendi oranı olurdu (konsey2 4 denetimi).
     expect(p).toMatchObject({ esikGecenSayisi: null, olculenOgrenciSayisi: 4, oranDersSayisi: 1 });
-    expect(p?.esikGecenOrani).toBe(0.75);
+    expect(p?.esikGecenOrani).toBeNull();
   });
 });

@@ -12,17 +12,23 @@
 import {
   AZ_OGRENCI,
   esikGecti,
+  GIZLEME_ESIGI,
+  GIZLILIK_NOTU,
   HESAP_SURUMU,
   oranYuvarla5,
   type PcSaglanmasi,
   programPcHesapla,
   YUVARLAMA_ESIGI,
 } from "@akredit/olcme";
-import { surecImzasi, surecImzasiDogru } from "./kaynak-dogrula.ts";
+import { z } from "zod";
+import { surecImzasi, surecImzasiDogru, surecMuhurAc, surecMuhurle } from "./kaynak-dogrula.ts";
 import { AracHatasi } from "./temel.ts";
 
 const ALAN = "akredit-program-kaydi-1";
 const GIRDI_ALANI = "akredit-program-girdisi-1";
+const KUCUK_ALANI = "akredit-program-kucuk-grup-1";
+/** n bunun altındaysa PÇ satırı kayıtta açık yazılmaz, mühürlenir (@akredit/olcme GIZLEME_ESIGI ile aynı). */
+const KUCUK_GRUP = GIZLEME_ESIGI;
 /**
  * İmza anahtarı sürümü (konsey 13). Anahtar döndürülürse sonraki harfe geçilir (kb, kc...); öneksiz kayıtlar konsey
  * 13 öncesidir. Rakamsızdır: imzanın tamamı kişisel veri taramasında kimlik numarası sanılmasın. Önek imzaya da
@@ -69,7 +75,40 @@ export interface ProgramKaydi {
     /** Ölçülen öğrenci sayısı (oranın paydası). Eski kayıtlarda yok. */
     olculenOgrenciSayisi?: number | undefined;
   }[];
+  /**
+   * Ölçülen öğrencisi 5'ten az PÇ satırları, sunucu anahtarıyla mühürlü (konsey2 4). Açık yazılsaydı paylaşılan
+   * sonuçta gizlenen değer ve pay aynı yanıttan okunurdu (n=1'de öğrencinin kendi puanı). program_pc_hesapla açar.
+   */
+  kucukGrup?: string | undefined;
   imza: string;
+}
+
+type KayitSatiri = ProgramKaydi["pcSaglanmasi"][number];
+
+const kucukSatirlar = z
+  .array(
+    z.object({
+      pcKod: z.string().min(1).max(40),
+      deger: z.number().min(0).max(100),
+      katkiToplami: z.number().min(0),
+      ckSayisi: z.number().int().min(0),
+      esikGecenSayisi: z.number().int().min(0),
+      olculenOgrenciSayisi: z.number().int().min(1),
+    }),
+  )
+  .min(1)
+  .max(60);
+
+/** Mühürlü küçük grup satırları; mühür bozuksa undefined (imza denetimi zaten reddeder). */
+function kucukGrupAc(muhur: string): KayitSatiri[] | undefined {
+  const metin = surecMuhurAc(KUCUK_ALANI, muhur);
+  if (metin === undefined) return undefined;
+  try {
+    const s = kucukSatirlar.safeParse(JSON.parse(metin));
+    return s.success ? s.data : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -100,6 +139,8 @@ function imzaMetni(k: Omit<ProgramKaydi, "imza">): string {
     ...(k.girmeyeniSifirSay !== undefined || k.girdiOzeti !== undefined || k.hesapZamani !== undefined
       ? [k.girmeyeniSifirSay ?? null, k.girdiOzeti ?? null, k.hesapZamani ?? null]
       : []),
+    // Konsey2 4: etiketle eklenir (yalnız varsa); silinir ya da değiştirilirse imza geçmez.
+    ...(k.kucukGrup !== undefined ? ["kucukGrup", k.kucukGrup] : []),
   ]);
 }
 
@@ -118,7 +159,7 @@ export function programKaydiUret(s: {
   bulgular: readonly { kural: string }[];
   pcSaglanmasi: readonly PcSaglanmasi[];
 }): ProgramKaydi | null {
-  const pc = s.pcSaglanmasi
+  const satirlar = s.pcSaglanmasi
     .filter((p): p is PcSaglanmasi & { deger: number } => p.deger !== null)
     // Değer iki ondalığa yuvarlanır: kayıt kopyalanıp elle taşınabilir; 17 haneli ondalık yeniden yazılırken bozulur
     // ve imza geçmez. Program değeri zaten bir ondalıkla gösterilir.
@@ -130,7 +171,10 @@ export function programKaydiUret(s: {
       esikGecenSayisi: p.esikGecenSayisi,
       olculenOgrenciSayisi: p.olculenOgrenciSayisi,
     }));
-  if (!pc.length) return null;
+  if (!satirlar.length) return null;
+  // n < 5: satır açık yazılmaz, mühürlenir (konsey2 4); paylaşılan sonuçta da değer, oran ve pay gizlidir.
+  const pc = satirlar.filter((p) => !(p.olculenOgrenciSayisi < KUCUK_GRUP));
+  const kucuk = satirlar.filter((p) => p.olculenOgrenciSayisi < KUCUK_GRUP);
   const govde = {
     dersKodu: s.dersKodu,
     donem: s.donem,
@@ -143,6 +187,7 @@ export function programKaydiUret(s: {
     ...(s.girdiOzeti !== undefined ? { girdiOzeti: anahtarliGirdiOzeti(s.girdiOzeti) } : {}),
     ...(s.hesapZamani !== undefined ? { hesapZamani: s.hesapZamani } : {}),
     pcSaglanmasi: pc,
+    ...(kucuk.length ? { kucukGrup: surecMuhurle(KUCUK_ALANI, JSON.stringify(kucuk)) } : {}),
   };
   return { ...govde, imza: `${ANAHTAR_SURUMU}.${surecImzasi(`${ALAN}.${ANAHTAR_SURUMU}`, imzaMetni(govde))}` };
 }
@@ -236,7 +281,8 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
     if (gorulen.has(anahtar(kaynak))) sorunlar.push(`${ad} iki kez verilmiş. Her dersi bir kez verin.`);
     gorulen.add(anahtar(kaynak));
     if ("kayit" in d) {
-      const durum = programKaydiDenetle(d.kayit);
+      let durum = programKaydiDenetle(d.kayit);
+      if (durum === "gecerli" && d.kayit.kucukGrup !== undefined && !kucukGrupAc(d.kayit.kucukGrup)) durum = "gecersiz";
       if (durum !== "gecerli")
         sorunlar.push(
           `${ad}: kayıt doğrulanamadı (${KAYIT_SORUNU[durum]}). Bu dersi ck_pc_hesapla ile yeniden hesaplayıp yeni programKaydi'ni verin.`,
@@ -256,7 +302,10 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
       sorunlar.push(`${ad}: AKTS yok. AKTS'yi yazın ya da eşit ağırlık seçin.`);
     const pc: ProgramKaydi["pcSaglanmasi"] =
       "kayit" in d
-        ? d.kayit.pcSaglanmasi.map((p) => ({ ...p }))
+        ? [
+            ...d.kayit.pcSaglanmasi.map((p) => ({ ...p })),
+            ...(d.kayit.kucukGrup !== undefined ? (kucukGrupAc(d.kayit.kucukGrup) ?? []) : []),
+          ]
         : Object.entries(d.beyan.pcDegerleri).map(([pcKod, deger]) => ({ pcKod, deger, katkiToplami: 0, ckSayisi: 0 }));
     return {
       dersKodu: anahtar(kaynak),
@@ -289,9 +338,22 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
   const bilgi = new Map(satirlar.map((s) => [s.dersKodu, s]));
   const hesap = programPcHesapla(satirlar, { agirlik: g.agirlik });
 
+  // Konsey2 4: ölçülen öğrencisi 5'ten az ders-PÇ satırının kendi değeri gösterilmez. Program değeri yalnız bu
+  // satırlardan geliyor ve toplam öğrenci 5'ten azsa o da gösterilmez; oranın paydası 5'ten azsa oran gösterilmez.
+  // Sınır: büyük bir dersle birleşmiş küçük dersin değeri, büyük dersinki bilinirse ağırlıklı ortalamadan çıkarılabilir.
+  const kucukOlculen = (dersKodu: string, pcKod: string): number | undefined => {
+    const o = bilgi.get(dersKodu)?.pcSaglanmasi.find((x) => x.pcKod === pcKod)?.olculenOgrenciSayisi;
+    return o !== undefined && o < GIZLEME_ESIGI ? o : undefined;
+  };
   const pcSonuclari = hesap.map((p) => {
-    const deger = p.deger === null ? null : yuvarla(p.deger);
-    const oran = p.esikGecenOrani;
+    const kucukler = p.dersler.map((x) => kucukOlculen(x.dersKodu, p.pcKod));
+    const hepsiKucuk =
+      kucukler.length > 0 &&
+      kucukler.every((o) => o !== undefined) &&
+      kucukler.reduce<number>((t, o) => t + (o ?? 0), 0) < GIZLEME_ESIGI;
+    const deger = p.deger === null || hepsiKucuk ? null : yuvarla(p.deger);
+    const oranGizli = p.olculenOgrenciSayisi > 0 && p.olculenOgrenciSayisi < GIZLEME_ESIGI;
+    const oran = oranGizli ? null : p.esikGecenOrani;
     return {
       pcKod: p.pcKod,
       deger,
@@ -304,17 +366,20 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
       olculenOgrenciSayisi: p.olculenOgrenciSayisi,
       esikGecenOrani: oran !== null && p.olculenOgrenciSayisi < YUVARLAMA_ESIGI ? oranYuvarla5(oran) : oran,
       oranDersSayisi: p.oranDersSayisi,
+      ...(hepsiKucuk || oranGizli ? { gizlilikNotu: GIZLILIK_NOTU } : {}),
       ...(g.oranHedefi !== undefined && oran !== null
         ? { oranHedefiKarsilandi: esikGecti(100 * oran, g.oranHedefi) }
         : {}),
       // Karşılaştırma yuvarlanmamış değerle ve yalnız kayan nokta toleransıyla (esikGecti): 64,96 hedef 65'i karşılamaz.
-      ...(g.hedef !== undefined && p.deger !== null ? { hedefKarsilandi: esikGecti(p.deger, g.hedef) } : {}),
+      ...(g.hedef !== undefined && p.deger !== null && !hepsiKucuk
+        ? { hedefKarsilandi: esikGecti(p.deger, g.hedef) }
+        : {}),
       dersler: p.dersler.map((x) => {
         const b = bilgi.get(x.dersKodu);
         return {
           dersKodu: b?.gorunenKod ?? x.dersKodu,
           donem: b?.donem ?? "",
-          deger: yuvarla(x.deger),
+          deger: kucukOlculen(x.dersKodu, p.pcKod) !== undefined ? null : yuvarla(x.deger),
           agirlik: x.agirlik,
           dayanak: b?.dayanak ?? "hesap",
         };
@@ -323,7 +388,8 @@ export function programPcBirlestir(g: ProgramPcGirdisi) {
   });
 
   // 3) Bulgular: yalnız sayım ve karşılaştırma; yorum ve karar programındır.
-  const olculen = new Set(pcSonuclari.filter((p) => p.deger !== null).map((p) => p.pcKod));
+  // Gizlenen değer de ölçülmüştür: "ölçülmedi" sayımı hesaptan yapılır.
+  const olculen = new Set(hesap.filter((p) => p.deger !== null).map((p) => p.pcKod));
   const olculmeyen = (g.programCiktilari ?? []).filter((pc) => !olculen.has(pc));
   const tanimsiz = g.programCiktilari?.length ? [...olculen].filter((pc) => !g.programCiktilari?.includes(pc)) : [];
   const bulgular: { tur: string; pcKod?: string; aciklama: string }[] = [];

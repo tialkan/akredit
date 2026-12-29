@@ -33,7 +33,10 @@ type Sonuc = {
   kapsam: { hesapliDers: number; beyanliDers: number };
 };
 
-/** Tek sorulu araçlarla iki öğrencilik ders. puanlar: ÇK kodu → [o1, o2] puanı (tam puan 10). */
+/**
+ * Tek sorulu araçlarla altı öğrencilik ders. puanlar: ÇK kodu → [a, b] puanı (tam puan 10); o1-o3 a, o4-o6 b alır,
+ * ortalama (a + b)/2 olur. Altı öğrenci: 5'ten az ölçülen PÇ satırı kayıtta mühürlenir (konsey2 4), burada açık kalır.
+ */
 function dersHesapla(
   dersKodu: string,
   puanlar: Record<string, [number, number]>,
@@ -51,10 +54,14 @@ function dersHesapla(
         sorular: ckler.map((ck, i) => ({ no: String(i + 1), tamPuan: 10, eslemeler: [{ ciktiKod: ck, agirlik: 1 }] })),
       },
     ],
-    puanlar: ckler.flatMap((ck, i) => [
-      { ogrenci: "o1", aracId: "f", soruNo: String(i + 1), puan: puanlar[ck]?.[0] ?? null },
-      { ogrenci: "o2", aracId: "f", soruNo: String(i + 1), puan: puanlar[ck]?.[1] ?? null },
-    ]),
+    puanlar: ckler.flatMap((ck, i) =>
+      [0, 0, 0, 1, 1, 1].map((j, o) => ({
+        ogrenci: `o${o + 1}`,
+        aracId: "f",
+        soruNo: String(i + 1),
+        puan: puanlar[ck]?.[j as 0 | 1] ?? null,
+      })),
+    ),
     matris,
   });
   expect(r.hata).toBe(false);
@@ -69,11 +76,11 @@ const kayitB = () => dersHesapla("ORN202", { Ö1: [9, 7], Ö2: [6, 4] }, { Ö1: 
 describe("ck_pc_hesapla programKaydi", () => {
   it("PÇ değerlerini taşır; imzada rakam yok (kişisel veri taraması kimlik sanmasın)", () => {
     const k = kayitA();
-    expect(k).toMatchObject({ dersKodu: "ORN101", ogrenciSayisi: 2, pcSaglanmasi: [{ pcKod: "P1", deger: 60 }] });
+    expect(k).toMatchObject({ dersKodu: "ORN101", ogrenciSayisi: 6, pcSaglanmasi: [{ pcKod: "P1", deger: 60 }] });
     // Konsey 13 denetimi: önek rakamsız "ka." oldu (ilk biçimde "k1." idi); artık imzanın tamamı rakamsız.
     expect(k.imza).toMatch(/^ka\.[g-v]{32}$/u);
     expect(k.imza).not.toMatch(/\d/u);
-    // İki öğrencili, tek sorulu ders: az-ogrenci ve ck-tek-soru bulguları imzalı kayda zayıf dayanak olarak girer (konsey 12).
+    // Altı öğrencili, tek sorulu ders: az-ogrenci ve ck-tek-soru bulguları imzalı kayda zayıf dayanak olarak girer (konsey 12).
     expect(k).toMatchObject({ zayifDayanak: ["az-ogrenci", "ck-tek-soru"] });
   });
 
@@ -201,7 +208,7 @@ describe("program_pc_hesapla", () => {
   });
 
   it("tekrarlayan ondalık iki haneye yuvarlanıp imzalanır; hedef yuvarlanmamış değerle karşılaştırılır", () => {
-    // Ö1 = (7+6+7)/3·10 = 66,666… → kayıtta 66,67 (iki ondalık); program değeri bu kayıttan 66,67, gösterimde 66,7.
+    // Ö1 = (7+6+7+7+6+7)/6·10 = 66,666… → kayıtta 66,67 (iki ondalık); program değeri bu kayıttan 66,67, gösterimde 66,7.
     const r = calistir("ck_pc_hesapla", {
       dersKodu: "ORN303",
       donem: "2025-2026 Güz",
@@ -209,7 +216,8 @@ describe("program_pc_hesapla", () => {
       araclar: [
         { id: "f", agirlik: 100, sorular: [{ no: "1", tamPuan: 10, eslemeler: [{ ciktiKod: "Ö1", agirlik: 1 }] }] },
       ],
-      puanlar: ["o1", "o2", "o3"].map((o, i) => ({ ogrenci: o, aracId: "f", soruNo: "1", puan: [7, 6, 7][i] })),
+      // Altı öğrenci: 5'ten az ölçülen PÇ satırı kayıtta mühürlenirdi (konsey2 4).
+      puanlar: [7, 6, 7, 7, 6, 7].map((puan, i) => ({ ogrenci: `o${i + 1}`, aracId: "f", soruNo: "1", puan })),
       matris: { Ö1: { P1: 2 } },
     });
     const k = (r.veri.sonuc as { programKaydi: Kayit }).programKaydi;
