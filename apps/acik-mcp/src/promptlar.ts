@@ -525,6 +525,9 @@ const GIRDI_BEKLEYEN: Record<string, string> = {
   "5": "Tek mesajda denetlenecek metni isteyin; başka soru sormayın.",
 };
 
+/** akredit_basla'nın işlediği kullaniciMesaji uzunluğu; daha uzunu reddedilmez, kesilir. */
+const KULLANICI_MESAJI_SINIRI = 500;
+
 /** Girdi mesajla birlikte geldiyse (sekme ya da en az üç satır, ya da uzun metin) sorulacak bir şey kalmaz. */
 const girdiGeldi = (m?: string) => Boolean(m && (m.includes("\t") || m.split("\n").length >= 3 || m.length >= 200));
 
@@ -567,9 +570,10 @@ export const akreditBaslaAraci = arac({
   girdi: z.object({
     kullaniciMesaji: z
       .string()
-      .max(500)
       .optional()
-      .describe("Kullanıcının yazdığı mesaj, olduğu gibi. Sunucu hangi akışın çalışacağını bundan çözer."),
+      .describe(
+        "Kullanıcının yazdığı mesaj, olduğu gibi (uzunsa sunucu keser). Sunucu hangi akışın çalışacağını bundan çözer.",
+      ),
     arac: z
       .enum(ARAC_LISTESI.map((_, i) => String(i + 1)) as [string, ...string[]])
       .optional()
@@ -583,13 +587,15 @@ export const akreditBaslaAraci = arac({
         "Genelde 'otomatik' bırakın: sunucu kullaniciMesaji'ndan çözer, çözemezse menü gösterir. Menüyü zorlamak için 'menu'.",
       ),
   }),
-  calistir: ({ odak, kullaniciMesaji, arac: aracNo }, b) => {
+  calistir: ({ odak, kullaniciMesaji: hamMesaj, arac: aracNo }, b) => {
     if (aracNo) return aracSecimi(aracNo);
+    // Konsey 2 madde 7: yapıştırılan tablo reddedilmez; girdi kararı tam metinle verilir, geri kalan iş kesilmiş metinle yapılır.
+    const girdiVar = girdiGeldi(hamMesaj);
+    const kullaniciMesaji = hamMesaj?.slice(0, KULLANICI_MESAJI_SINIRI);
     const no = odak === "otomatik" ? niyetCoz(kullaniciMesaji) : odak === "menu" ? null : odak;
     const temel = no ? odakBaslangici(no) : baslangic();
     // Peşin onay yalnız OBS'ye yazan odaklarda (Bologna paketi, öğrenme çıktısı) anlamlıdır.
     const obsYazar = no === "1" || no === "2";
-    const girdiVar = girdiGeldi(kullaniciMesaji);
     const pesinIstendi = obsYazar && pesinOnayVar(kullaniciMesaji);
     // Konsey 1 denetimi: son PESIN_ONAY_OMRU_DK dakikada taranan bir metinde talimat benzeri ifade görüldüyse yeni
     // belirteç verilmez; sayfayı okumuş bir ajan "hepsini yap ve kaydet" ile yeniden belirteç alamaz.
