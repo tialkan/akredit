@@ -192,12 +192,17 @@ function hataSonucu(e: unknown): Sonuc {
   };
 }
 
+/** Reddedilen girdide de talimat uyarısı görünsün: bulunan varsa hata yanıtına eklenir. */
+function redSonucu(r: Sonuc, supheli: Record<string, unknown>): Sonuc {
+  return "supheliTalimatNotu" in supheli ? { ...r, veri: { ...r.veri, ...supheli } } : r;
+}
+
 /** Bir aracı doğrudan çalıştırır (MCP katmanı dışında da kullanılabilir: test, belge). Yalnız eşzamanlı araçlar. */
 export function aracCalistir(a: AcikArac, girdi: unknown, b: AracBaglami): Sonuc {
-  const h = hazirla(a, girdi);
-  if ("hata" in h) return h.hata;
-  // Tarama araçtan önce: yazma aracı (bologna_kopya_metni) talimat benzeri metin taşıyorsa belirteç yazmadan kapanır.
+  // Tarama hazirla'dan önce ve ham girdi üzerinde (konsey2 madde 1): girdi reddedilse de belirteç kapanır.
   const supheli = supheliAlani(a, girdi, b);
+  const h = hazirla(a, girdi);
+  if ("hata" in h) return redSonucu(h.hata, supheli);
   try {
     const s = a.calistir(h.veri as never, b);
     if (s instanceof Promise) throw new Error("Eşzamansız araç için aracCalistirAsenkron kullanın.");
@@ -209,9 +214,9 @@ export function aracCalistir(a: AcikArac, girdi: unknown, b: AracBaglami): Sonuc
 
 /** Her araç için (eşzamanlı ya da eşzamansız) çalıştırma; MCP katmanı bunu kullanır. */
 export async function aracCalistirAsenkron(a: AcikArac, girdi: unknown, b: AracBaglami): Promise<Sonuc> {
-  const h = hazirla(a, girdi);
-  if ("hata" in h) return h.hata;
   const supheli = supheliAlani(a, girdi, b);
+  const h = hazirla(a, girdi);
+  if ("hata" in h) return redSonucu(h.hata, supheli);
   try {
     const s = await a.calistir(h.veri as never, b);
     return basari(a, s, h.atilan, h.ileti, supheli);
