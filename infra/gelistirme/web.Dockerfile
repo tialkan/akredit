@@ -27,6 +27,8 @@ COPY --from=derleme --chown=node:node /depo/apps/web/public ./apps/web/public
 RUN mkdir -p /veri/kanit && chown node:node /veri/kanit
 USER node
 EXPOSE 3000
+# Sağlık: ana sayfa ve açık MCP kurulumu (/mcp/saglik, konsey2 madde 8). İmza anahtarı eksikse yeni konteyner
+# sağlıksız sayılır; dağıtım eski konteyneri tutar, /mcp sessizce 503'e düşmez.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+  CMD node -e "const a='http://127.0.0.1:'+process.env.PORT;Promise.all(['/','/mcp/saglik'].map(y=>fetch(a+y))).then(r=>process.exit(r.every(x=>x.ok)?0:1),()=>process.exit(1))"
 CMD ["node", "apps/web/server.js"]
