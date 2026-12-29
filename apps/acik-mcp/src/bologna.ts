@@ -1926,10 +1926,6 @@ const sadeMetin = (s: string) =>
   kucukVeSade(varlikCoz(s.replace(/<(script|style)\b[\s\S]*?<\/\1>/giu, " ").replace(/<[^>]*>/gu, " ")));
 /** Etiket atmadan sadeleştirme: beklenen değer ve düz metin olarak geri okunan sayfa için (konsey2 madde 10). */
 const etiketsizSade = (s: string) => kucukVeSade(varlikCoz(s));
-/** Öznitelikli etiketlerden öznitelikleri atar: colspan="5" gibi değerler sayfada geçmiş sayılmaz. */
-const ozniteliksiz = (s: string) =>
-  s.replace(/<([a-z][\w:-]*)(?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))+\s*\/?>/giu, "<$1>");
-
 /** Beklenen değeri satır satır karşılaştırılabilir parçalara böler (sekme boşluk sayılır; tablo satırı tek parça). */
 const parcalar = (deger: string) =>
   deger
@@ -1960,7 +1956,11 @@ export function obsKarsilastir(g: {
   geriOkunan: { metin: string; dersKodu?: string | undefined; donem?: string | undefined };
 }) {
   const sayfa = sadeMetin(g.geriOkunan.metin);
-  const sayfaDuz = etiketsizSade(ozniteliksiz(g.geriOkunan.metin));
+  // Etiket atmadan karşılaştırma yalnız düz metin geri okumada: HTML'de etiket adı ve öznitelik ("td", "p",
+  // colspan="6") kısa beklenen değerle eşleşmesin. HTML'deki &lt;...&gt; metni sadeMetin'de zaten korunur.
+  // HTML sayılması için kapanış etiketi ya da öznitelikli etiket gerekir; "a <b> c" gibi düz metin HTML değildir.
+  const htmlMi = /<\/[a-z]|<[a-z][\w:-]*\s[^>]*=/iu.test(g.geriOkunan.metin);
+  const sayfaDuz = htmlMi ? "" : etiketsizSade(g.geriOkunan.metin);
   const nedenler: string[] = [];
   const kod = sadeMetin(g.dersKodu);
   let kodDogrulama: Dogrulama;

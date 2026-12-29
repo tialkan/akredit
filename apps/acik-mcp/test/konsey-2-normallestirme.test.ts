@@ -35,6 +35,15 @@ describe("obsKarsilastir normalleştirme", () => {
     // <...> içeren beklenen değerde de öznitelik eşleşmesi sayılmaz.
     expect(kontrol('<td title="a <b> c">BIL101</td>', "a <b> c")?.durum).toBe("farkli");
   });
+  it("HTML'de etiket adı kısa değerle eşleşmez, düz metinde <...> korunur", () => {
+    // "td" ve "p" etiket adıdır, görünen metinde yoktur.
+    expect(kontrol("<td>BIL101</td>", "td")?.durum).toBe("farkli");
+    expect(kontrol("<p>BIL101</p>", "p")?.durum).toBe("farkli");
+    // HTML'de varlıkla yazılmış <b> metni görünen metindir.
+    expect(kontrol("<p>BIL101 a &lt;b&gt; c</p>", "a <b> c")?.durum).toBe("eslesti");
+    // Düz metin geri okumada <b> metni etiket sayılmaz.
+    expect(kontrol("BIL101 a <b> c", "a <b> c")?.durum).toBe("eslesti");
+  });
   it("yalnız boşluk olan değer boş sayılır", () => {
     expect(kontrol("<p>BIL101</p>", "  \n ")?.durum).toBe("bos");
   });
